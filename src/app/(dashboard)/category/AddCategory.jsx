@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 import DataContext from '@/Context/DataContext';
 import axios from 'axios';
 import React, { useContext, useEffect, useRef, useState } from 'react';
@@ -85,7 +85,7 @@ const AddCategory = ({ className, children, refetch }) => {
                                         type="text"
                                         placeholder="e.g. Smartphones, Laptops"
                                         name='name'
-                                        className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                        className="input input-bordered w-full focus:border-indigo-500 focus:outline-none transition-colors duration-150"
                                         required
                                         value={name}
                                     />
@@ -100,15 +100,15 @@ const AddCategory = ({ className, children, refetch }) => {
                                         onChange={(e) => setDescription(e.target.value)}
                                         placeholder="Briefly describe this category..."
                                         rows={3}
-                                        className="textarea textarea-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150 resize-none"
+                                        className="textarea textarea-bordered w-full focus:border-indigo-500 focus:outline-none transition-colors duration-150 resize-none"
                                         value={description}
                                     />
                                 </div>
 
                                 {/* Actions */}
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button type="button" onClick={() => modalRef.current.close()} className="btn btn-ghost btn-sm">Cancel</button>
-                                    <button onClick={handleSubmit} className="btn btn-sm bg-violet-600 hover:bg-violet-700 text-white border-none shadow-sm">Add Category</button>
+                                    <button type="button" onClick={() => modalRef.current.close()} className="btn btn-ghost btn-sm rounded-lg text-slate-600 hover:bg-slate-100">Cancel</button>
+                                    <button onClick={handleSubmit} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-lg px-4 font-semibold">Add Category</button>
                                 </div>
 
                             </div>
