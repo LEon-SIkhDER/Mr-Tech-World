@@ -130,7 +130,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                                     : "border-rose-200 bg-slate-50/60 opacity-60 cursor-not-allowed"
                             }`}
                         >
-                            <div className="relative bg-slate-50 border border-slate-100 rounded-xl p-2 aspect-square flex justify-center items-center">
+                            <div className="relative bg-slate-50 border border-slate-100 rounded-xl overflow-hidden aspect-square flex justify-center items-center">
                                 {product.brand && (
                                     <span className="absolute top-0 left-0 z-10 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase bg-slate-900/85 text-white rounded-tl-xl rounded-br-lg rounded-tr-none rounded-bl-none shadow-2xs">
                                         {product.brand}

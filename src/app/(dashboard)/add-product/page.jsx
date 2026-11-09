@@ -283,6 +283,7 @@ const AddProduct = () => {
             const imageURLs = await upLoadImagesToCloudinary(compressedImagesRef.current);
             toast.loading('Uploading Product', { id: "toastId" });
             formData.images = imageURLs;
+            formData.status = "active"
             const { data } = await axios.post("http://localhost:5000/product", formData);
             if (!data.insertedId) {
                 throw new Error("Failed to add product");

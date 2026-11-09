@@ -1,176 +1,534 @@
 "use client";
-import React from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { Edit, Eye, Package, Plus, Trash2 } from 'lucide-react';
+import {
+    Edit,
+    Eye,
+    Package,
+    Plus,
+    Trash2,
+    Search,
+    X,
+    FolderTree,
+    Boxes,
+    AlertCircle,
+    ChevronLeft,
+    ChevronRight,
+    SlidersHorizontal,
+    RotateCcw,
+    Trash
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
 import ActionDropdown from '@/Components/ActionDropdown';
+import DeleteProduct from './DeleteProduct';
+
+const limit = 10;
 
 const Products = () => {
-    const { data: products, isLoading } = useQuery({
-        queryKey: ["products"],
+    // Search & Filter State
+    const [searchInput, setSearchInput] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("all");
+    const [selectedStockStatus, setSelectedStockStatus] = useState("all");
+    const [sortOption, setSortOption] = useState("createdAt:desc");
+    const [currentPage, setCurrentPage] = useState(1);
+    const debounceTimer = useRef(null);
+
+    // Debounce search input for instant, non-blocking API querying
+    const handleSearchChange = (e) => {
+        const val = e.target.value;
+        setSearchInput(val);
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        debounceTimer.current = setTimeout(() => {
+            setDebouncedSearch(val);
+            setCurrentPage(1);
+        }, 350);
+    };
+
+    const clearSearch = () => {
+        setSearchInput("");
+        setDebouncedSearch("");
+        setCurrentPage(1);
+    };
+
+    useEffect(() => {
+        return () => {
+            if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        };
+    }, []);
+
+    // Category options for filter combobox
+    const { data: categories } = useQuery({
+        queryKey: ["categoriesName"],
         queryFn: async () => {
-            const { data: result } = await axios.get("http://localhost:5000/products");
-            return Array.isArray(result) ? result : [];
+            const { data } = await axios.get("http://localhost:5000/categories/names");
+            return Array.isArray(data) ? data : [];
         }
     });
-    
+
+    // Parse sorting option
+    const [sortBy, sortOrder] = useMemo(() => {
+        const parts = sortOption.split(":");
+        return [parts[0] || "createdAt", parts[1] || "desc"];
+    }, [sortOption]);
+
+    // Fetch paginated, filtered, sorted products
+    const { data: productsData, isLoading, isFetching, refetch } = useQuery({
+        queryKey: ["products", debouncedSearch, selectedCategory, selectedStockStatus, sortBy, sortOrder, currentPage],
+        queryFn: async () => {
+            const params = new URLSearchParams();
+            if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+            if (selectedCategory && selectedCategory !== "all") params.set("category", selectedCategory);
+            if (selectedStockStatus && selectedStockStatus !== "all") params.set("stockStatus", selectedStockStatus);
+            if (sortBy) params.set("sortBy", sortBy);
+            if (sortOrder) params.set("sortOrder", sortOrder);
+            params.set("page", currentPage);
+            params.set("limit", limit);
+
+            const { data } = await axios.get(`http://localhost:5000/products?${params.toString()}`);
+            return data;
+        }
+    });
+
+    const products = useMemo(() => {
+        return productsData?.products || (Array.isArray(productsData) ? productsData : []);
+    }, [productsData]);
+    const totalProductCounts = productsData?.totalProductCounts ?? products.length;
+    const totalPages = productsData?.totalPages || Math.ceil((totalProductCounts || 0) / limit) || 1;
+
+    const startIndex = totalProductCounts === 0 ? 0 : (currentPage - 1) * limit + 1;
+    const endIndex = Math.min(totalProductCounts, currentPage * limit);
+
+    const isFiltered = Boolean(debouncedSearch || (selectedCategory && selectedCategory !== "all") || (selectedStockStatus && selectedStockStatus !== "all"));
+
+    const handleResetFilters = () => {
+        setSearchInput("");
+        setDebouncedSearch("");
+        setSelectedCategory("all");
+        setSelectedStockStatus("all");
+        setSortOption("createdAt:desc");
+        setCurrentPage(1);
+    };
+
+    // Calculate total stock on current visible page
+    const visibleStockTotal = useMemo(() => {
+        return products.reduce((acc, p) => acc + (Number(p.totalStock) || 0), 0);
+    }, [products]);
+
+    // Generate responsive pagination page range
+    const paginationRange = useMemo(() => {
+        const delta = 2;
+        const range = [];
+        const rangeWithDots = [];
+        let l;
+
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - delta && i <= currentPage + delta)) {
+                range.push(i);
+            }
+        }
+
+        for (const i of range) {
+            if (l) {
+                if (i - l === 2) {
+                    rangeWithDots.push(l + 1);
+                } else if (i - l !== 1) {
+                    rangeWithDots.push('...');
+                }
+            }
+            rangeWithDots.push(i);
+            l = i;
+        }
+
+        return rangeWithDots;
+    }, [totalPages, currentPage]);
 
     return (
-        <div className="space-y-6 p-4"> 
+        <div className="space-y-6 p-4">
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-base-200">
                 <div>
                     <h1 className="text-2xl lg:text-3xl font-bold text-base-content tracking-tight">Products</h1>
                     <h2 className="text-sm font-normal text-base-content/60 mt-1">
-                        Manage your product catalog, stock levels, variants, and pricing
+                        Manage your product catalog, live stock levels, variants, and pricing
                     </h2>
                 </div>
-                <Link href="/add-product" className="btn bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm inline-flex items-center gap-2 cursor-pointer transition-colors duration-150">
+                <Link
+                    href="/add-product"
+                    className="btn bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-xl inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md"
+                >
                     <Plus size={18} />
                     <span>Add Product</span>
                 </Link>
             </div>
 
-            {/* Products Table Card */}
-            <div className="overflow-x-auto bg-base-100 rounded-2xl border border-base-200 shadow-xs">
-                <table className="table">
-                    <thead>
-                        <tr className="border-b border-base-200 text-xs font-semibold uppercase text-base-content/70">
-                            <th className="w-12 text-center">S/N</th>
-                            <th>Product</th>
-                            <th>Category</th>
-                            <th className="">Variants</th>
-                            <th className="">Stock</th>
-                            <th className="">Retail Price</th>
-                            <th className="">MRP</th>
-                            <th className="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {isLoading ? (
-                            <tr>
-                                <td colSpan={8} className="text-center py-12 text-sm text-base-content/50">
-                                    <div className="flex flex-col items-center justify-center gap-2">
-                                        <span className="loading loading-spinner loading-md text-indigo-600" />
-                                        <span>Loading products...</span>
-                                    </div>
-                                </td>
-                            </tr>
-                        ) : !products || products.length === 0 ? (
-                            <tr>
-                                <td colSpan={8} className="text-center py-12 text-sm text-base-content/50">
-                                    <div className="flex flex-col items-center justify-center gap-3">
-                                        <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                                            <Package size={24} />
-                                        </div>
-                                        <div>
-                                            <p className="font-medium text-slate-700">No products found</p>
-                                            <p className="text-xs text-slate-400 mt-0.5">Click &quot;Add Product&quot; to register your first catalog item.</p>
-                                        </div>
-                                        <Link href="/add-product" className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none mt-1">
-                                            <Plus size={14} /> Add Product
-                                        </Link>
-                                    </div>
-                                </td>
-                            </tr>
-                        ) : (
-                            products.map((product, index) => {
-                                const stock = Number(product.totalStock) || 0;
-                                const variantsCount = Number(product.variantsCount) || 0;
-                                const retailPrice = product.retailPriceRange?.formatted && product.retailPriceRange.formatted !== "N/A"
-                                    ? product.retailPriceRange.formatted
-                                    : "—";
-                                const mrpPrice = product.mrpRange?.formatted && product.mrpRange.formatted !== "N/A"
-                                    ? product.mrpRange.formatted
-                                    : "—";
+            {/* Quick Metrics Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs flex items-center justify-between">
+                    <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            {isFiltered ? "Matching Products" : "Catalog Products"}
+                        </p>
+                        <p className="text-xl font-extrabold text-slate-900 mt-0.5">{totalProductCounts}</p>
+                    </div>
+                    <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                        <Package size={18} />
+                    </div>
+                </div>
 
-                                return (
-                                    <tr key={product._id || index} className="hover:bg-base-200/40 border-b border-base-200/60 transition-colors">
-                                        <th className="text-center font-normal text-base-content/60">{index + 1}</th>
-                                        <td className="min-w-[240px]">
-                                            <div className="flex items-center gap-3">
-                                                <div className="avatar">
-                                                    <div className="mask mask-squircle h-12 w-12 bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200/80">
-                                                        {product.image ? (
-                                                            <Image
-                                                                src={customizeImageWidth(product.image, 58)}
-                                                                alt={product.name || "Product image"}
-                                                                width={48}
-                                                                height={48}
-                                                                unoptimized
-                                                                className="h-full w-full object-cover" />
-                                                        ) : (
-                                                            <Package size={22} className="text-slate-400 m-auto" />
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <div className="font-bold text-slate-900 leading-tight">{product.name}</div>
-                                                    <div className="text-xs text-slate-500 mt-0.5">
-                                                        {[product.brand, product.model].filter(Boolean).join(" • ") || "—"}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <span className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">
-                                                {product.categoryName || "Uncategorized"}
-                                            </span>
-                                        </td>
-                                        <td className="">
-                                            <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
-                                                {variantsCount} {variantsCount === 1 ? "Variant" : "Variants"}
-                                            </span>
-                                        </td>
-                                        <td className="">
-                                            {stock > 10 ? (
-                                                <span className="badge badge-sm badge-success/15 text-emerald-700 font-semibold border-emerald-200">
-                                                    {stock} In Stock
-                                                </span>
-                                            ) : stock > 0 ? (
-                                                <span className="badge badge-sm badge-warning/20 text-amber-700 font-semibold border-amber-200">
-                                                    {stock} Low Stock
-                                                </span>
-                                            ) : (
-                                                <span className="badge badge-sm bg-rose-50 text-rose-600 font-semibold border-rose-200">
-                                                    Out of Stock
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className=" text-xs text-slate-500 font-medium">
-                                            {retailPrice}
-                                        </td>
-                                        <td className=" font-bold text-slate-800">
-                                            {mrpPrice}
-                                        </td>
-                                        <th className="text-center">
-                                            <ActionDropdown>
-                                                <li>
-                                                    <a className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg">
-                                                        <Eye size={15} /> View Details
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg">
-                                                        <Edit size={15} /> Edit Product
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a className="flex items-center gap-2 py-2 text-rose-600 hover:bg-rose-50 rounded-lg">
-                                                        <Trash2 size={15} /> Delete
-                                                    </a>
-                                                </li>
-                                            </ActionDropdown>
-                                        </th>
-                                    </tr>
-                                );
-                            })
+                <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs flex items-center justify-between">
+                    <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Page Visible Stock
+                        </p>
+                        <p className="text-xl font-extrabold text-slate-900 mt-0.5">{visibleStockTotal} Units</p>
+                    </div>
+                    <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                        <Boxes size={18} />
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs flex items-center justify-between">
+                    <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Categories Available
+                        </p>
+                        <p className="text-xl font-extrabold text-slate-900 mt-0.5">{categories?.length || 0}</p>
+                    </div>
+                    <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shrink-0">
+                        <FolderTree size={18} />
+                    </div>
+                </div>
+            </div>
+
+            {/* Products Table Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                {/* Table Toolbar */}
+                <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                        {/* Search Bar */}
+                        <div className="relative w-full sm:w-72">
+                            <input
+                                type="text"
+                                value={searchInput}
+                                onChange={handleSearchChange}
+                                placeholder="Search by name, brand, model, barcode..."
+                                className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all"
+                            />
+                            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    onClick={clearSearch}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Category Filter */}
+                        <select
+                            value={selectedCategory}
+                            onChange={(e) => {
+                                setSelectedCategory(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="all">All Categories</option>
+                            {categories?.map((cat) => (
+                                <option key={cat._id} value={cat._id}>
+                                    {cat.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        {/* Stock Status Filter */}
+                        <select
+                            value={selectedStockStatus}
+                            onChange={(e) => {
+                                setSelectedStockStatus(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="all">All Stock Status</option>
+                            <option value="inStock">In Stock (&gt;0)</option>
+                            <option value="lowStock">Low Stock (1-10)</option>
+                            <option value="outOfStock">Out of Stock (0)</option>
+                        </select>
+
+                        {/* Sort Option */}
+                        <select
+                            value={sortOption}
+                            onChange={(e) => {
+                                setSortOption(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="createdAt:desc">Newest First</option>
+                            <option value="createdAt:asc">Oldest First</option>
+                            <option value="name:asc">Name (A-Z)</option>
+                            <option value="name:desc">Name (Z-A)</option>
+                            <option value="totalStock:desc">Stock: High to Low</option>
+                            <option value="totalStock:asc">Stock: Low to High</option>
+                        </select>
+
+                        {/* Reset Filter Button */}
+                        {isFiltered && (
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="btn btn-sm h-9 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 rounded-lg text-xs font-semibold gap-1 inline-flex items-center"
+                                title="Reset all filters"
+                            >
+                                <RotateCcw size={13} />
+                                <span className="hidden xl:inline">Reset</span>
+                            </button>
                         )}
-                    </tbody>
-                </table>
+                    </div>
+
+                    {/* Status Badge */}
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 shrink-0">
+                        {isFetching && (
+                            <span className="badge badge-sm bg-indigo-50 border-indigo-200 text-indigo-600 gap-1 font-medium">
+                                <span className="loading loading-spinner loading-xs text-indigo-600" />
+                                Searching...
+                            </span>
+                        )}
+                        <span>
+                            Showing <span className="font-bold text-slate-800">{totalProductCounts === 0 ? 0 : `${startIndex}-${endIndex}`}</span> of <span className="font-bold text-slate-800">{totalProductCounts}</span> products
+                        </span>
+                    </div>
+                </div>
+
+                {/* Table */}
+                <div className="overflow-x-auto">
+                    <table className="table table-sm md:table-md w-full">
+                        <thead>
+                            <tr className="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider">
+                                <th className="w-12 text-center">S/N</th>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Variants</th>
+                                <th>Live Stock</th>
+                                <th>Retail Price</th>
+                                <th>MRP</th>
+                                <th className="text-center w-20">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {isLoading ? (
+                                <tr>
+                                    <td colSpan={8} className="text-center py-16 text-sm text-slate-400">
+                                        <div className="flex flex-col items-center justify-center gap-2">
+                                            <span className="loading loading-spinner loading-md text-indigo-600" />
+                                            <span>Loading products with live stock...</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : !products || products.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="text-center py-16 text-sm text-slate-400">
+                                        <div className="flex flex-col items-center justify-center gap-3">
+                                            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                                                <Package size={24} />
+                                            </div>
+                                            <div>
+                                                <p className="font-medium text-slate-700">No products found</p>
+                                                <p className="text-xs text-slate-400 mt-0.5">
+                                                    {isFiltered
+                                                        ? "No catalog items matched your active search or filters."
+                                                        : 'Click "Add Product" to register your first catalog item.'}
+                                                </p>
+                                            </div>
+                                            {isFiltered ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleResetFilters}
+                                                    className="btn btn-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 mt-1"
+                                                >
+                                                    Clear filters
+                                                </button>
+                                            ) : (
+                                                <Link
+                                                    href="/add-product"
+                                                    className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-xl px-3.5 gap-1.5 mt-2"
+                                                >
+                                                    <Plus size={15} />
+                                                    <span>Add Product</span>
+                                                </Link>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : (
+                                products.map((product, index) => {
+                                    const serialNumber = startIndex + index;
+                                    const stock = Number(product.totalStock) || 0;
+                                    const variantsCount = Number(product.variantsCount) || 0;
+                                    const retailPrice = product.retailPriceRange?.formatted && product.retailPriceRange.formatted !== "N/A"
+                                        ? product.retailPriceRange.formatted
+                                        : "—";
+                                    const mrpPrice = product.mrpRange?.formatted && product.mrpRange.formatted !== "N/A"
+                                        ? product.mrpRange.formatted
+                                        : "—";
+
+                                    return (
+                                        <tr key={product._id || index} className="hover:bg-slate-50/70 border-b border-slate-200/80 transition-colors">
+                                            <th className="text-center font-normal text-slate-500">{serialNumber}</th>
+                                            <td className="min-w-[240px]">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="avatar">
+                                                        <div className="mask mask-squircle h-12 w-12 bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200/80">
+                                                            {product.image ? (
+                                                                <Image
+                                                                    src={customizeImageWidth(product.image, 58)}
+                                                                    alt={product.name || "Product image"}
+                                                                    width={48}
+                                                                    height={48}
+                                                                    unoptimized
+                                                                    className="h-full w-full object-cover"
+                                                                />
+                                                            ) : (
+                                                                <Package size={22} className="text-slate-400 m-auto" />
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="font-bold text-slate-900 leading-tight">{product.name}</div>
+                                                        <div className="text-xs text-slate-500 mt-0.5">
+                                                            {[product.brand, product.model].filter(Boolean).join(" • ") || "—"}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">
+                                                    {product.categoryName || "Uncategorized"}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                                                    {variantsCount} {variantsCount === 1 ? "Variant" : "Variants"}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {stock > 10 ? (
+                                                    <span className="badge badge-sm badge-success/15 text-emerald-700 font-semibold border-emerald-200">
+                                                        {stock} In Stock
+                                                    </span>
+                                                ) : stock > 0 ? (
+                                                    <span className="badge badge-sm badge-warning/20 text-amber-700 font-semibold border-amber-200">
+                                                        {stock} Low Stock
+                                                    </span>
+                                                ) : (
+                                                    <span className="badge badge-sm bg-rose-50 text-rose-600 font-semibold border-rose-200">
+                                                        Out of Stock
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="text-xs text-slate-600 font-medium">
+                                                {retailPrice}
+                                            </td>
+                                            <td className="font-bold text-slate-800 text-sm">
+                                                {mrpPrice}
+                                            </td>
+                                            <th className="text-center">
+                                                <ActionDropdown>
+                                                    <li>
+                                                        <Link
+                                                            href={`/product/${product._id}`}
+                                                            className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg"
+                                                        >
+                                                            <Eye size={15} /> View Details
+                                                        </Link>
+                                                    </li>
+                                                    <li>
+                                                        <a className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+                                                            <Edit size={15} /> Edit Product
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <DeleteProduct id={product._id} productName={product.name} refetch={refetch} className="flex items-center gap-2 py-2 w-full hover:bg-rose-50 text-rose-600 rounded-lg cursor-pointer text-left">
+                                                            <Trash size={15} /> Delete
+                                                        </DeleteProduct>
+                                                    </li>
+                                                </ActionDropdown>
+                                            </th>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Pagination Footer */}
+                {totalPages > 1 && (
+                    <div className="p-3.5 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div className="text-xs text-slate-500 font-medium">
+                            Showing <span className="font-bold text-slate-800">{startIndex}</span> to{" "}
+                            <span className="font-bold text-slate-800">{endIndex}</span> of{" "}
+                            <span className="font-bold text-slate-800">{totalProductCounts}</span> products
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={currentPage <= 1 || isFetching}
+                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                className="btn btn-xs h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40 disabled:bg-slate-50 gap-1 font-medium cursor-pointer"
+                            >
+                                <ChevronLeft size={14} />
+                                <span className="hidden sm:inline">Prev</span>
+                            </button>
+
+                            <div className="flex items-center gap-1">
+                                {paginationRange.map((item, idx) => {
+                                    if (item === '...') {
+                                        return (
+                                            <span key={`dots-${idx}`} className="px-1 text-slate-400 text-xs font-bold">
+                                                ...
+                                            </span>
+                                        );
+                                    }
+                                    const pageNum = Number(item);
+                                    const isActive = currentPage === pageNum;
+                                    return (
+                                        <button
+                                            key={pageNum}
+                                            type="button"
+                                            disabled={isFetching}
+                                            onClick={() => setCurrentPage(pageNum)}
+                                            className={`btn btn-xs h-7 w-7 p-0 rounded-lg border font-bold text-xs cursor-pointer ${isActive
+                                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                                }`}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <button
+                                type="button"
+                                disabled={currentPage >= totalPages || isFetching}
+                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                className="btn btn-xs h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40 disabled:bg-slate-50 gap-1 font-medium cursor-pointer"
+                            >
+                                <span className="hidden sm:inline">Next</span>
+                                <ChevronRight size={14} />
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
