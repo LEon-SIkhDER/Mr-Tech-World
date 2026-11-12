@@ -29,6 +29,8 @@ const AddCategoryPage = () => {
             confirmButtonColor: "#4f46e5",
             cancelButtonColor: "#64748b",
             reverseButtons: true,
+            scrollbarPadding: false,
+            heightAuto: false,
         }).then((result) => {
             if (result.isConfirmed) {
                 router.push("/category");

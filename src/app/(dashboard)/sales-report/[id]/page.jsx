@@ -170,7 +170,7 @@ export default function SaleDetailsPage() {
                 </div>
 
                 {/* Customer & Payment Meta Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs">
                     <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                             Customer
@@ -183,6 +183,18 @@ export default function SaleDetailsPage() {
                             <Phone size={13} className="text-slate-400 shrink-0" />
                             <span>{sale.customer?.phone || "No phone provided"}</span>
                         </div>
+                    </div>
+
+                    <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                            Price Type
+                        </span>
+                        <div>
+                            <span className={`badge badge-sm font-bold uppercase ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-amber-100 text-amber-800 border-amber-300'}`}>
+                                {(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'Retail' : 'MRP'}
+                            </span>
+                        </div>
+                        <span className="text-[11px] text-slate-500 mt-1 block">Invoice tier</span>
                     </div>
 
                     <div>

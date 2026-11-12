@@ -2,14 +2,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { authClient } from '../lib/auth-client';
 
 const SignIn = () => {
+    const [loading, setLoading] = useState(false)
     const router = useRouter()
     const handleSingIn = async (e) => {
         e.preventDefault()
+        setLoading(true)
         const formData = Object.fromEntries(new FormData(e.target))
         formData.rememberMe = formData.remember === "on"
         delete formData.remember
@@ -20,8 +22,8 @@ const SignIn = () => {
         if (error) {
             toast.error(error.message || error.statusText || "Something went wrong")
         }
-
         console.log(data, error);
+        setLoading(false)
     }
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
@@ -76,7 +78,11 @@ const SignIn = () => {
 
                             {/* Submit */}
                             <button type="submit" className="btn w-full bg-violet-600 hover:bg-violet-700 text-white border-none shadow-sm mt-2">
-                                Sign In
+                                {
+                                    loading ?
+                                        <span className="loading loading-spinner loading-md"></span> :
+                                        "Sign In"
+                                }
                             </button>
                         </form>
 

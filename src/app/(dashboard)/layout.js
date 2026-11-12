@@ -1,12 +1,14 @@
-﻿"use client"
+﻿"use client";
 import { AnimatePresence, motion } from "motion/react";
 import NavLink from '@/Components/NavLink/NavLink';
-import { Boxes, ChevronDown, LayoutDashboard, List, ListPlus, Package, PackagePlus, PanelLeftClose, Plus, PlusCircle, ScanBarcode, ShoppingCart, ShoppingCartPlus, Timeline, TrendingUp, Users } from 'lucide-react';
+import { Boxes, ChevronDown, ChevronUp, LayoutDashboard, List, ListPlus, LogOut, Moon, Package, PackagePlus, PanelLeftClose, Plus, PlusCircle, Repeat, ScanBarcode, Settings, ShoppingCart, ShoppingCartPlus, Timeline, TrendingUp, UserRound, Users } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
-import { useSession } from '../lib/auth-client';
-import userImage from "../../../public/user.png"
+import React, { useEffect, useState, useRef } from 'react';
+import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
+import { authClient, useSession } from '../lib/auth-client';
+import userImage from "../../../public/user.png";
 import Authenticating from '@/Components/Loading/Authenticating';
 
 const NAV_LINKS = [
@@ -39,15 +41,42 @@ const NAV_LINKS = [
             { icon: ShoppingCartPlus, label: "New Purchase", to: "/new-purchase" }
         ]
     },
-    { icon: TrendingUp, label: "Sales Report", to: "/sales-report" }
+    { icon: TrendingUp, label: "Sales Report", to: "/sales-report" },
+    {
+        icon: Repeat,
+        label: "Exchange",
+        subLinks: [
+            { icon: List, label: "All Exchange", to: "/all-exchange" },
+            { icon: Repeat, label: "New Exchange", to: "/exchange" }
+        ]
+    },
+
 ];
 
 const DashboardLayout = ({ children }) => {
-    const router = useRouter()
-    const { data: user, isPending } = useSession()
-    console.log(user);
+    // Dropdown state and ref
+    const [dropdown, setDropdown] = useState(false);
+    const dropdownRef = useRef(null);
 
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+    // Close dropdown on click outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setDropdown(false);
+            }
+        };
+        if (dropdown) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [dropdown]);
+
+    const router = useRouter();
+    const { data: user, isPending } = useSession();
+
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const pathname = usePathname();
 
     // Track open state for each dropdown menu independently
@@ -70,17 +99,51 @@ const DashboardLayout = ({ children }) => {
             }
         });
     }, [pathname]);
-    console.log(user, isPending)
+
     useEffect(() => {
         if (!isPending && !user) {
-            return router.push('/sign-in')
+            return router.push('/sign-in');
         }
-    }, [user, isPending, router])
+    }, [user, isPending, router]);
 
     if (isPending || !user) {
-        return <Authenticating></Authenticating>
+        return <Authenticating></Authenticating>;
     }
+    // logout
+    const logOut = async () => {
+        const result = await Swal.fire({
+            title: "Log out?",
+            text: "Are you sure you want to end your session?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#e11d48",
+            cancelButtonColor: "#64748b",
+            confirmButtonText: "Yes, log out",
+            cancelButtonText: "Cancel",
+            reverseButtons: true,
+            scrollbarPadding: false, // <-- Prevents extra padding & jumping
+            heightAuto: false,
+        });
 
+        if (result.isConfirmed) {
+            setDropdown(false);
+            // const toastId = toast.loading("Logging out...");
+            try {
+                await authClient.signOut({
+                    fetchOptions: {
+                        onSuccess: () => {
+                            // toast.success("Logged out successfully", { id: toastId });
+                            router.push('/sign-in');
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Logout error:", err);
+                // toast.success("Logged out", { id: toastId });
+                router.push('/sign-in');
+            }
+        }
+    };
     return (
         <div className="drawer lg:drawer-open min-h-screen">
             <input id="my-drawer-3" type="checkbox" className="drawer-toggle" />
@@ -88,7 +151,7 @@ const DashboardLayout = ({ children }) => {
             {/* ── Main content ── */}
             <div className="drawer-content flex flex-col">
                 {/* Page content */}
-                <main className="flex-1  space-y-8">
+                <main className="flex-1 space-y-8">
                     {children}
                 </main>
             </div>
@@ -153,7 +216,6 @@ const DashboardLayout = ({ children }) => {
 
                                     {/* Submenu Links */}
                                     <AnimatePresence initial={false} >
-
                                         {isOpen && (
                                             <motion.ul
                                                 initial={{ height: 0, opacity: 0 }}
@@ -194,22 +256,116 @@ const DashboardLayout = ({ children }) => {
                         );
                     })}
 
-                    <div className='mt-auto pt-4 border-t border-base-300'>
-                        <div className='flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-base-200 transition-colors duration-150 cursor-default'>
-                            <div className='relative shrink-0'>
+                    {/* Bottom Profile and Dropdown */}
+                    <div ref={dropdownRef} className="mt-auto relative pt-3 border-t border-base-200">
+                        <AnimatePresence>
+                            {dropdown && (
+                                <motion.div
+                                    initial={{ opacity: 0, scaleY: 0 }}
+                                    animate={{ opacity: 1, scaleY: 1 }}
+                                    exit={{
+                                        opacity: 0,
+                                        scaleY: 0,
+                                        transition: { duration: 0.15, ease: "easeIn" }
+                                    }}
+                                    transition={{
+                                        scaleY: {
+                                            type: "spring",
+                                            damping: 20,
+                                            stiffness: 280,
+                                            mass: 0.8
+                                        },
+                                        opacity: { duration: 0.15 }
+                                    }}
+                                    style={{ originY: 1 }}
+                                    className="!origin-bottom absolute bottom-full left-0 right-0 mb-2.5 bg-base-100 rounded-2xl border border-base-200 shadow-xl shadow-slate-900/10 p-1.5 z-50 overflow-hidden"
+                                >
+                                    {/* User Info Header */}
+                                    <div className="px-3 py-2 border-b border-base-200 mb-1">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-base-content/40">Signed in as</p>
+                                        <p className="text-xs font-semibold text-base-content truncate mt-0.5">{user?.user?.name || "Admin"}</p>
+                                        <p className="text-[11px] text-base-content/50 truncate">{user?.user?.email}</p>
+                                    </div>
+
+                                    <ul className="space-y-0.5">
+                                        <li>
+                                            <button
+                                                type="button"
+                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer text-left"
+                                            >
+                                                <UserRound size={15} className="shrink-0 opacity-70" />
+                                                <span>Profile</span>
+                                            </button>
+                                        </li>
+                                        {/* Settings */}
+                                        <li>
+                                            <button
+                                                type="button"
+                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer text-left"
+                                            >
+                                                <Settings size={15} className="shrink-0 opacity-70" />
+                                                <span>Settings</span>
+                                            </button>
+                                        </li>
+
+                                        {/* Dark Theme */}
+                                        <li>
+                                            <label className="flex items-center justify-between w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer">
+                                                <div className="flex items-center gap-2.5">
+                                                    <Moon size={15} className="shrink-0 opacity-70" />
+                                                    <span>Dark Theme</span>
+                                                </div>
+                                                <input
+                                                    type="checkbox"
+                                                    className="toggle toggle-xs toggle-primary"
+                                                />
+                                            </label>
+                                        </li>
+
+                                        {/* Divider */}
+                                        {/* <li className="my-1 border-t border-base-200" /> */}
+
+                                        {/* Log Out */}
+                                        <li>
+                                            <button
+                                                type="button"
+                                                onClick={logOut}
+                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer text-left"
+                                            >
+                                                <LogOut size={15} className="shrink-0 text-rose-500" />
+                                                <span>Log Out</span>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        {/* Profile Bar Trigger */}
+                        <div
+                            onClick={() => setDropdown((prev) => !prev)}
+                            className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-colors duration-150 cursor-pointer ${dropdown ? "bg-base-200 shadow-xs" : "hover:bg-base-200"
+                                }`}
+                        >
+                            <div className="relative shrink-0">
                                 <Image
                                     src={user?.user?.image || userImage}
                                     alt={user?.user?.name || "user"}
                                     width={38}
                                     height={38}
-                                    className='rounded-full object-cover ring-2 ring-base-300'
+                                    className="rounded-full object-cover ring-2 ring-base-300"
                                 />
-                                <span className='absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full ring-2 ring-base-100'></span>
+                                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full ring-2 ring-base-100"></span>
                             </div>
-                            <div className='flex-1 min-w-0'>
-                                <p className='text-sm font-semibold text-base-content truncate'>{user?.user?.name}</p>
-                                <p className='text-xs text-base-content/40 truncate'>{user?.user?.email}</p>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-base-content truncate">{user?.user?.name}</p>
+                                <p className="text-xs text-base-content/40 truncate">{user?.user?.email}</p>
                             </div>
+                            <ChevronUp
+                                size={16}
+                                className={`text-base-content/40 transition-transform duration-200 shrink-0 ${dropdown ? "rotate-180 text-indigo-600" : ""
+                                    }`}
+                            />
                         </div>
                     </div>
 

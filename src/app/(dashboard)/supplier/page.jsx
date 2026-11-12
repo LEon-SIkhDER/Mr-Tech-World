@@ -79,7 +79,9 @@ const Supplier = () => {
                 </div>`,
                 icon: "warning",
                 confirmButtonText: "Understood",
-                confirmButtonColor: "#4f46e5"
+                confirmButtonColor: "#4f46e5",
+                scrollbarPadding: false,
+                heightAuto: false,
             });
             return;
         }
@@ -95,6 +97,8 @@ const Supplier = () => {
             confirmButtonColor: "#e11d48",
             cancelButtonColor: "#64748b",
             reverseButtons: true,
+            scrollbarPadding: false,
+            heightAuto: false,
         }).then(async (result) => {
             if (result.isConfirmed) {
                 const toastId = toast.loading("Deleting supplier...");
@@ -381,11 +385,10 @@ const Supplier = () => {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleDelete(supplier)}
-                                                            className={`flex items-center gap-2 py-2 rounded-lg w-full text-left cursor-pointer ${
-                                                                !isDeletable
-                                                                    ? "text-slate-400 hover:bg-amber-50 hover:text-amber-700"
-                                                                    : "text-rose-600 hover:bg-rose-50"
-                                                            }`}
+                                                            className={`flex items-center gap-2 py-2 rounded-lg w-full text-left cursor-pointer ${!isDeletable
+                                                                ? "text-slate-400 hover:bg-amber-50 hover:text-amber-700"
+                                                                : "text-rose-600 hover:bg-rose-50"
+                                                                }`}
                                                             title={!isDeletable ? "Cannot delete: products brought from this supplier" : "Delete supplier"}
                                                         >
                                                             <Trash2 size={15} /> Delete

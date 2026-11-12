@@ -47,6 +47,12 @@ const RETURN_STATUSES = [
     { value: "fully_returned", label: "Fully Returned" }
 ];
 
+const PRICE_TYPE_OPTIONS = [
+    { value: "all", label: "All Price Types" },
+    { value: "mrp", label: "MRP" },
+    { value: "retailPrice", label: "Retail Price" }
+];
+
 const SORT_OPTIONS = [
     { value: "createdAt-desc", label: "Sale Date: Newest First" },
     { value: "createdAt-asc", label: "Sale Date: Oldest First" },
@@ -74,6 +80,7 @@ export default function SalesReportPage() {
     const [paymentMethod, setPaymentMethod] = useState("all");
     const [orderStatus, setOrderStatus] = useState("all");
     const [returnStatus, setReturnStatus] = useState("all");
+    const [priceType, setPriceType] = useState("all");
     const [minAmount, setMinAmount] = useState("");
     const [maxAmount, setMaxAmount] = useState("");
 
@@ -184,6 +191,7 @@ export default function SalesReportPage() {
             paymentMethod !== "all" ||
             orderStatus !== "all" ||
             returnStatus !== "all" ||
+            priceType !== "all" ||
             Boolean(minAmount) ||
             Boolean(maxAmount) ||
             datePreset !== "all"
@@ -196,6 +204,7 @@ export default function SalesReportPage() {
         paymentMethod,
         orderStatus,
         returnStatus,
+        priceType,
         minAmount,
         maxAmount,
         datePreset
@@ -212,6 +221,7 @@ export default function SalesReportPage() {
         setPaymentMethod("all");
         setOrderStatus("all");
         setReturnStatus("all");
+        setPriceType("all");
         setMinAmount("");
         setMaxAmount("");
         setSortSetting("createdAt-desc");
@@ -230,6 +240,7 @@ export default function SalesReportPage() {
         if (paymentMethod !== "all") params.append("paymentMethod", paymentMethod);
         if (orderStatus !== "all") params.append("orderStatus", orderStatus);
         if (returnStatus !== "all") params.append("returnStatus", returnStatus);
+        if (priceType !== "all") params.append("priceType", priceType);
         if (minAmount) params.append("minAmount", minAmount);
         if (maxAmount) params.append("maxAmount", maxAmount);
         params.append("page", currentPage);
@@ -245,6 +256,7 @@ export default function SalesReportPage() {
         paymentMethod,
         orderStatus,
         returnStatus,
+        priceType,
         minAmount,
         maxAmount,
         currentPage,
@@ -486,7 +498,21 @@ export default function SalesReportPage() {
 
                 {/* Advanced Collapsible Filters */}
                 {showAdvancedFilters && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200/80 animate-in fade-in duration-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t border-slate-200/80 animate-in fade-in duration-200">
+                        {/* Price Type */}
+                        <div>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
+                                Price Type
+                            </label>
+                            <select value={priceType} onChange={(e) => { setPriceType(e.target.value); setCurrentPage(1); }} className="select select-sm h-9 w-full bg-slate-50 border-slate-300 hover:border-slate-400 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-500 focus:outline-none transition-colors">
+                                {PRICE_TYPE_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
                         {/* Order Status */}
                         <div>
                             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">
@@ -571,6 +597,12 @@ export default function SalesReportPage() {
                             <span className="badge badge-sm bg-orange-50 text-orange-700 border-orange-200 gap-1 font-medium capitalize">
                                 Return: {returnStatus}
                                 <X size={12} className="cursor-pointer hover:text-orange-900" onClick={() => setReturnStatus("all")} />
+                            </span>
+                        )}
+                        {priceType !== "all" && (
+                            <span className="badge badge-sm bg-amber-50 text-amber-700 border-amber-200 gap-1 font-medium">
+                                Price: {priceType === "retailPrice" ? "Retail" : "MRP"}
+                                <X size={12} className="cursor-pointer hover:text-amber-900" onClick={() => setPriceType("all")} />
                             </span>
                         )}
                         {(minAmount || maxAmount) && (
@@ -850,6 +882,11 @@ export default function SalesReportPage() {
                                                         {sale.invoiceNo || "N/A"}
                                                     </span>
                                                 </Link>
+                                                <div className="mt-0.5">
+                                                    <span className={`badge badge-xs font-semibold ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+                                                        {(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'Retail' : 'MRP'}
+                                                    </span>
+                                                </div>
                                             </td>
 
                                             {/* Date & Time */}

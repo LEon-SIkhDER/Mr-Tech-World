@@ -2,28 +2,13 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import {
-    Edit,
-    Eye,
-    Package,
-    Plus,
-    Trash2,
-    Search,
-    X,
-    FolderTree,
-    Boxes,
-    AlertCircle,
-    ChevronLeft,
-    ChevronRight,
-    SlidersHorizontal,
-    RotateCcw,
-    Trash
-} from 'lucide-react';
+import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Trash, Power } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
 import ActionDropdown from '@/Components/ActionDropdown';
 import DeleteProduct from './DeleteProduct';
+import ToggleStatus from './ToggleStatus';
 
 const limit = 10;
 
@@ -32,6 +17,7 @@ const Products = () => {
     const [searchInput, setSearchInput] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("all");
+    const [selectedSupplier, setSelectedSupplier] = useState("all");
     const [selectedStockStatus, setSelectedStockStatus] = useState("all");
     const [sortOption, setSortOption] = useState("createdAt:desc");
     const [currentPage, setCurrentPage] = useState(1);
@@ -69,6 +55,15 @@ const Products = () => {
         }
     });
 
+    // Supplier options for filter combobox
+    const { data: suppliers } = useQuery({
+        queryKey: ["suppliersName"],
+        queryFn: async () => {
+            const { data } = await axios.get("http://localhost:5000/suppliers/names");
+            return Array.isArray(data) ? data : [];
+        }
+    });
+
     // Parse sorting option
     const [sortBy, sortOrder] = useMemo(() => {
         const parts = sortOption.split(":");
@@ -77,11 +72,12 @@ const Products = () => {
 
     // Fetch paginated, filtered, sorted products
     const { data: productsData, isLoading, isFetching, refetch } = useQuery({
-        queryKey: ["products", debouncedSearch, selectedCategory, selectedStockStatus, sortBy, sortOrder, currentPage],
+        queryKey: ["products", debouncedSearch, selectedCategory, selectedSupplier, selectedStockStatus, sortBy, sortOrder, currentPage],
         queryFn: async () => {
             const params = new URLSearchParams();
             if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
             if (selectedCategory && selectedCategory !== "all") params.set("category", selectedCategory);
+            if (selectedSupplier && selectedSupplier !== "all") params.set("supplierId", selectedSupplier);
             if (selectedStockStatus && selectedStockStatus !== "all") params.set("stockStatus", selectedStockStatus);
             if (sortBy) params.set("sortBy", sortBy);
             if (sortOrder) params.set("sortOrder", sortOrder);
@@ -102,12 +98,13 @@ const Products = () => {
     const startIndex = totalProductCounts === 0 ? 0 : (currentPage - 1) * limit + 1;
     const endIndex = Math.min(totalProductCounts, currentPage * limit);
 
-    const isFiltered = Boolean(debouncedSearch || (selectedCategory && selectedCategory !== "all") || (selectedStockStatus && selectedStockStatus !== "all"));
+    const isFiltered = Boolean(debouncedSearch || (selectedCategory && selectedCategory !== "all") || (selectedSupplier && selectedSupplier !== "all") || (selectedStockStatus && selectedStockStatus !== "all"));
 
     const handleResetFilters = () => {
         setSearchInput("");
         setDebouncedSearch("");
         setSelectedCategory("all");
+        setSelectedSupplier("all");
         setSelectedStockStatus("all");
         setSortOption("createdAt:desc");
         setCurrentPage(1);
@@ -208,7 +205,7 @@ const Products = () => {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 {/* Table Toolbar */}
                 <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
                         {/* Search Bar */}
                         <div className="relative w-full sm:w-72">
                             <input
@@ -237,12 +234,29 @@ const Products = () => {
                                 setSelectedCategory(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
                         >
                             <option value="all">All Categories</option>
                             {categories?.map((cat) => (
                                 <option key={cat._id} value={cat._id}>
                                     {cat.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        {/* Supplier Filter */}
+                        <select
+                            value={selectedSupplier}
+                            onChange={(e) => {
+                                setSelectedSupplier(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="all">All Suppliers</option>
+                            {suppliers?.map((sup) => (
+                                <option key={sup._id} value={sup._id}>
+                                    {sup.name}
                                 </option>
                             ))}
                         </select>
@@ -254,7 +268,7 @@ const Products = () => {
                                 setSelectedStockStatus(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
                         >
                             <option value="all">All Stock Status</option>
                             <option value="inStock">In Stock (&gt;0)</option>
@@ -269,7 +283,7 @@ const Products = () => {
                                 setSortOption(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
                         >
                             <option value="createdAt:desc">Newest First</option>
                             <option value="createdAt:asc">Oldest First</option>
@@ -295,7 +309,7 @@ const Products = () => {
 
                     {/* Status Badge */}
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 shrink-0">
-                        {isFetching && (
+                        {isLoading && (
                             <span className="badge badge-sm bg-indigo-50 border-indigo-200 text-indigo-600 gap-1 font-medium">
                                 <span className="loading loading-spinner loading-xs text-indigo-600" />
                                 Searching...
@@ -378,6 +392,7 @@ const Products = () => {
                                     const mrpPrice = product.mrpRange?.formatted && product.mrpRange.formatted !== "N/A"
                                         ? product.mrpRange.formatted
                                         : "—";
+                                    const isInactive = product?.status?.toLowerCase() === "inactive";
 
                                     return (
                                         <tr key={product._id || index} className="hover:bg-slate-50/70 border-b border-slate-200/80 transition-colors">
@@ -453,6 +468,21 @@ const Products = () => {
                                                         <a className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
                                                             <Edit size={15} /> Edit Product
                                                         </a>
+                                                    </li>
+                                                    <li>
+                                                        <ToggleStatus
+                                                            productId={product._id}
+                                                            currentStatus={product.status}
+                                                            productName={product.name}
+                                                            refetch={refetch}
+                                                            className={`flex items-center gap-2 py-2 w-full rounded-lg cursor-pointer text-left transition-colors ${
+                                                                isInactive
+                                                                    ? "text-emerald-600 hover:bg-emerald-50"
+                                                                    : "text-amber-600 hover:bg-amber-50"
+                                                            }`}
+                                                        >
+                                                            <Power size={15} /> {isInactive ? "Activate" : "Deactivate"}
+                                                        </ToggleStatus>
                                                     </li>
                                                     <li>
                                                         <DeleteProduct id={product._id} productName={product.name} refetch={refetch} className="flex items-center gap-2 py-2 w-full hover:bg-rose-50 text-rose-600 rounded-lg cursor-pointer text-left">

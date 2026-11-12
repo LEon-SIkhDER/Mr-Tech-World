@@ -93,7 +93,7 @@ const Pos = () => {
 
         if (key === "Enter") {
             try {
-                const { data } = await axios.get(`http://localhost:5000/product/scan/barcode/${value}`)
+                const { data } = await axios.get(`http://localhost:5000/product/scan/barcode/${value}?priceType=${priceType}`)
                 if (!data || !data.itemKey) {
                     throw new Error("Product not found")
                 }
@@ -101,6 +101,17 @@ const Pos = () => {
                     throw new Error(`"${data.name} is out of stock!"`)
                 }
                 e.target.value = ""
+
+                const scannedUnitPrice = priceType === 'retailPrice'
+                    ? (Number(data.retailPrice) || Number(data.unitPrice) || 0)
+                    : (Number(data.mrp) || Number(data.retailPrice) || Number(data.unitPrice) || 0);
+
+                const scannedItem = {
+                    ...data,
+                    priceType,
+                    unitPrice: scannedUnitPrice,
+                    total: scannedUnitPrice
+                };
 
                 let toastMessage = "";
                 let isError = false;
@@ -126,7 +137,7 @@ const Pos = () => {
                     }
                     // New item added to cart
                     // toastMessage = `Added ${data.name} to cart`;
-                    return [data, ...currentCart];
+                    return [scannedItem, ...currentCart];
                 });
                 // Trigger toast cleanly outside render
                 setTimeout(() => {
@@ -287,6 +298,24 @@ const Pos = () => {
             })
         );
     };
+
+    // Switch invoice-level price type and update prices for all items in current sale
+    const handleInvoicePriceTypeChange = (newType) => {
+        setPriceType(newType);
+        setCart((prevCart) =>
+            (prevCart || []).map((item) => {
+                const newUnitPrice = newType === 'retailPrice'
+                    ? (Number(item.retailPrice) || Number(item.unitPrice) || 0)
+                    : (Number(item.mrp) || Number(item.retailPrice) || Number(item.unitPrice) || 0);
+                return {
+                    ...item,
+                    priceType: newType,
+                    unitPrice: newUnitPrice,
+                    total: newUnitPrice * (Number(item.quantity) || 1)
+                };
+            })
+        );
+    };
     // * DISCOUNT & TOTALS RELATED CODE
     const [discountValue, setDiscountValue] = useState(0);
     const [deliveryFee, setDeliveryFee] = useState(0);
@@ -401,6 +430,7 @@ const Pos = () => {
 
         const finalPaid = paidAmount === '' ? totalPayable : Number(paidAmount);
         const finalDue = Math.max(0, totalPayable - finalPaid);
+        const invoicePriceType = priceType || 'mrp';
 
         // Standardized enterprise Sale Payload with full return & warranty tracking support
         const saleData = {
@@ -408,6 +438,7 @@ const Pos = () => {
                 name: customerName.trim() || 'Walk-In Customer',
                 phone: customerPhone.trim() || ''
             },
+            priceType: invoicePriceType,
             items: cart.map((item) => {
                 const itemImeis = (item.selectedImeis || []).map((i) => {
                     if (typeof i === 'object' && i !== null) {
@@ -427,7 +458,7 @@ const Pos = () => {
                     image: item.image || '',
                     variantTitle: item.variantTitle || '',
                     barcode: item.barcode || '',
-                    priceType: item.priceType || priceType,
+                    priceType: invoicePriceType,
                     unitPrice: Number(item.unitPrice) || 0,
                     quantity: Number(item.quantity) || 1,
                     total: Number(item.total) || 0,
@@ -473,6 +504,7 @@ const Pos = () => {
             setDeliveryFee(0);
             setCustomerName("Walk-In Customer");
             setCustomerPhone("");
+            setPriceType("mrp");
             // (Optional: Open Invoice/Print Modal here)
         } catch (error) {
             console.error("Sale error:", error);
@@ -596,7 +628,7 @@ const Pos = () => {
                     )}
                 </div>
                 {/* right section ==========================================================================================  */}
-                <div className='bg-white flex flex-col  rounded-2xl border border-slate-200 shadow-xs w-full lg:w-105 xl:w-115'>
+                <div className='bg-white flex flex-col min-h-0  rounded-2xl border border-slate-200 shadow-xs w-full lg:w-105 xl:w-125'>
                     <div className=' p-3.5 bg-slate-50/70 rounded-t-2xl border-b border-b-slate-200'>
                         <div className='flex justify-between items-center'>
                             <div>
@@ -610,7 +642,7 @@ const Pos = () => {
                                 <div className="flex items-center bg-slate-200/90 p-0.5 rounded-lg border border-slate-300/70 text-[11px]">
                                     <button
                                         type="button"
-                                        onClick={() => setPriceType('retailPrice')}
+                                        onClick={() => handleInvoicePriceTypeChange('retailPrice')}
                                         title="Apply standard Retail Price to current sale"
                                         className={`cursor-pointer px-2 py-0.5 rounded-md transition-all font-bold ${priceType === 'retailPrice' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
                                     >
@@ -618,7 +650,7 @@ const Pos = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setPriceType('mrp')}
+                                        onClick={() => handleInvoicePriceTypeChange('mrp')}
                                         title="Apply Maximum Retail Price (MRP) to current sale"
                                         className={`cursor-pointer px-2 py-0.5 rounded-md transition-all font-bold ${priceType === 'mrp' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
                                     >
@@ -647,7 +679,7 @@ const Pos = () => {
                         </div>
                     </div>
 
-                    <div className='flex-1 space-y-2 p-2'>
+                    <div className='flex-1 space-y-2 p-2 overflow-y-auto min-h-0'>
                         {
                             cart?.length > 0 ?
                                 cart.map((product, index) => {
