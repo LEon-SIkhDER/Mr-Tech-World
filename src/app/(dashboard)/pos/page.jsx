@@ -108,6 +108,7 @@ const Pos = () => {
 
                 const scannedItem = {
                     ...data,
+                    variantId: data.variantId || '',
                     priceType,
                     unitPrice: scannedUnitPrice,
                     total: scannedUnitPrice
@@ -452,6 +453,7 @@ const Pos = () => {
 
                 return {
                     productId: item.productId,
+                    variantId: item.variantId || '',
                     name: item.name,
                     brand: item.brand || '',
                     model: item.model || '',

@@ -17,7 +17,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
             return;
         }
 
-        const itemKey = `${product._id}-${variant?.barcode || variant?.title || 'default'}`;
+        const itemKey = `${product._id}-${variant?.variantId || variant?.barcode || variant?.title || 'default'}`;
         const retailPrice = Number(variant?.retailPrice) || 0;
         const mrp = Number(variant?.mrp) || retailPrice;
         const currentPriceType = priceType || 'mrp';
@@ -51,6 +51,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
             const newItem = {
                 itemKey,
                 productId: product._id,
+                variantId: variant?.variantId || '',
                 name: product.name || 'Unnamed Product',
                 brand: product.brand || '',
                 model: product.model || '',
@@ -209,7 +210,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
 
                                 return (
                                     <div
-                                        key={variant._id || index}
+                                        key={variant.variantId || variant._id || index}
                                         onClick={() => {
                                             if (vStock > 0) {
                                                 addItemToCart(selectedProductForModal, variant);

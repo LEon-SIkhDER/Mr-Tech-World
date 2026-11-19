@@ -492,7 +492,7 @@ const ProductDetails = () => {
                                     </button>
                                     {variantsList.map((v, idx) => (
                                         <button
-                                            key={idx}
+                                            key={v.variantId || idx}
                                             type="button"
                                             onClick={() => setSelectedVariantFilter(v.title || `Variant ${idx + 1}`)}
                                             className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${selectedVariantFilter.toLowerCase() === (v.title || "").toLowerCase() ? "bg-indigo-600 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"}`}
@@ -534,7 +534,7 @@ const ProductDetails = () => {
 
                                             return (
                                                 <tr
-                                                    key={index}
+                                                    key={v.variantId || index}
                                                     onClick={() => setSelectedVariantFilter(selectedVariantFilter.toLowerCase() === (v.title || "").toLowerCase() ? "all" : v.title)}
                                                     className={`hover:bg-slate-50/60 transition-colors cursor-pointer ${isSelected ? "bg-indigo-50/20" : "opacity-60"}`}
                                                 >

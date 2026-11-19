@@ -47,7 +47,7 @@ const NAV_LINKS = [
         label: "Exchange",
         subLinks: [
             { icon: List, label: "All Exchange", to: "/all-exchange" },
-            { icon: Repeat, label: "New Exchange", to: "/exchange" }
+            { icon: Repeat, label: "New Exchange", to: "/new-exchange" }
         ]
     },
 

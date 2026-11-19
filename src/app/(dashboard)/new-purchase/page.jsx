@@ -10,6 +10,19 @@ import Swal from 'sweetalert2';
 import AddSupplier from '../supplier/AddSupplier';
 
 const NewPurchase = () => {
+    // -------------------------------------------------------------
+    // Live Pricing, Costs & Payment State
+    // -------------------------------------------------------------
+    const [shippingCost, setShippingCost] = useState(0);
+    const [extraCost, setExtraCost] = useState(0);
+    const [includeShippingInTotal, setIncludeShippingInTotal] = useState(false);
+    const [includeExtraInTotal, setIncludeExtraInTotal] = useState(false);
+    const [rowPrices, setRowPrices] = useState({});       // { [comboKey]: price }
+    const [rowQuantities, setRowQuantities] = useState({}); // { [comboKey]: qty }
+    const [paidAmount, setPaidAmount] = useState("");      // user-entered paid amount
+    const [paymentMethod, setPaymentMethod] = useState("Cash");
+    const [paymentNote, setPaymentNote] = useState("");
+
     const router = useRouter();
     const [submitting, setSubmitting] = useState(false);
 
@@ -56,6 +69,28 @@ const NewPurchase = () => {
     const [hasIMEI, setHasIMEI] = useState(false);
     const [activeComboModal, setActiveComboModal] = useState("");
     const [IMEIs, setIMEIs] = useState([]);
+
+    // Live Subtotal (sum of purchasePrice * quantity across all combinations)
+    const subtotal = combinations.reduce((sum, combo) => {
+        const key = combo.join(",");
+        const price = Number(rowPrices[key]) || 0;
+        const qty = hasIMEI
+            ? (IMEIs.find(obj => obj[key])?.[key]?.length || 0)
+            : (Number(rowQuantities[key]) || 0);
+        return sum + (price * qty);
+    }, 0);
+
+    // Grand Total (Goods + optionally included Shipping & Extra Cost)
+    const effectiveShippingInTotal = includeShippingInTotal ? (Number(shippingCost) || 0) : 0;
+    const effectiveExtraInTotal = includeExtraInTotal ? (Number(extraCost) || 0) : 0;
+    const grandTotal = subtotal + effectiveShippingInTotal + effectiveExtraInTotal;
+
+    // Live Paid & Due Calculation
+    const currentPaid = paidAmount === "" ? 0 : (Number(paidAmount) || 0);
+    const dueAmount = Math.max(0, grandTotal - currentPaid);
+
+    // Dynamic Payment Status
+    const paymentStatus = grandTotal === 0 ? "paid" : (currentPaid >= grandTotal ? "paid" : (currentPaid > 0 ? "partial" : "due"));
 
     // Close dropdown on outside click
     useEffect(() => {
@@ -110,6 +145,9 @@ const NewPurchase = () => {
         removedCombination.current = [];
         setCombinations([]);
         setIMEIs([]);
+        setRowPrices({});
+        setRowQuantities({});
+        setPaidAmount("");
 
         if (!prod?._id) return;
 
@@ -144,16 +182,30 @@ const NewPurchase = () => {
         setVariantAttributes([]);
         setCombinations([]);
         setIMEIs([]);
+        setRowPrices({});
+        setRowQuantities({});
+        setPaidAmount("");
         setIsSimpleProduct(false);
         removedCombination.current = [];
     };
 
     const removeCombination = (single) => {
         if (isSimpleProduct) return;
+        const key = single.join(",");
         removedCombination.current.push(single);
         setCombinations((prev) =>
-            prev.filter((combination) => combination.join(",") !== single.join(","))
+            prev.filter((combination) => combination.join(",") !== key)
         );
+        setRowPrices(prev => {
+            const copy = { ...prev };
+            delete copy[key];
+            return copy;
+        });
+        setRowQuantities(prev => {
+            const copy = { ...prev };
+            delete copy[key];
+            return copy;
+        });
     };
 
     const regenerateCombination = () => {
@@ -311,6 +363,15 @@ const NewPurchase = () => {
         setIsDropdownOpen(false);
         setSelectedSupplierId("");
         setPurchaseDate(new Date().toLocaleDateString('en-CA'));
+        setRowPrices({});
+        setRowQuantities({});
+        setPaidAmount("");
+        setShippingCost(0);
+        setExtraCost(0);
+        setIncludeShippingInTotal(false);
+        setIncludeExtraInTotal(false);
+        setPaymentMethod("Cash");
+        setPaymentNote("");
     };
 
     // Form Submission
@@ -329,21 +390,53 @@ const NewPurchase = () => {
             return;
         }
 
+        if (!formData.condition) {
+            toast.error("Please select product condition!");
+            return;
+        }
+
         if (combinations.length === 0) {
             toast.error("No variant combinations available to purchase for this product!");
             return;
         }
 
+        if (paidAmount === "" || paidAmount === null || paidAmount === undefined) {
+            toast.error("Paid amount is required and cannot be empty! (Enter 0 if unpaid)");
+            return;
+        }
+
+        if (Number(paidAmount) < 0) {
+            toast.error("Paid amount cannot be negative!");
+            return;
+        }
+
+        if (Number(paidAmount) > grandTotal) {
+            toast.error(`Paid amount cannot exceed Grand Total (৳${grandTotal.toLocaleString()})!`);
+            return;
+        }
+
+        if (!paymentMethod) {
+            toast.error("Please select a payment method!");
+            return;
+        }
+
         const matchedSupplier = suppliersName?.find(s => s._id === formData.supplierId);
         if (matchedSupplier) {
-            formData.supplier = matchedSupplier.name;
+            formData.supplier = {
+                supplierId: formData.supplierId,
+                name: matchedSupplier.name,
+                type: "vendor"
+            };
             formData.supplierName = matchedSupplier.name;
         }
         formData.productName = selectedProduct.name;
 
         const activeVariants = isSimpleProduct ? [] : variantAttributes.filter(v => getAttributeValues(v).length > 0);
 
-        const variants = combinations.map((combination, index) => {
+        const variants = [];
+        for (let index = 0; index < combinations.length; index++) {
+            const combination = combinations[index];
+            const comboKey = combination.join(",");
             const attributes = isSimpleProduct
                 ? []
                 : combination.map((val, i) => ({
@@ -351,36 +444,109 @@ const NewPurchase = () => {
                     value: val
                 }));
 
-            const variantObj = {
+            const rowNum = index + 1;
+            const title = isSimpleProduct ? "Standard Item" : combination.join(" / ");
+
+            const rawBarcode = (formData[`barcode${rowNum}`] || "").trim();
+            if (!rawBarcode) {
+                toast.error(`Barcode is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const rawPurchasePrice = rowPrices[comboKey] !== undefined && rowPrices[comboKey] !== ""
+                ? rowPrices[comboKey]
+                : formData[`purchasePrice${rowNum}`];
+            if (rawPurchasePrice === undefined || rawPurchasePrice === "" || isNaN(Number(rawPurchasePrice)) || Number(rawPurchasePrice) < 0) {
+                toast.error(`Purchase Price is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const rawRetailPrice = formData[`retailPrice${rowNum}`];
+            if (rawRetailPrice === undefined || rawRetailPrice === "" || isNaN(Number(rawRetailPrice)) || Number(rawRetailPrice) < 0) {
+                toast.error(`Retail Price is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const rawMrp = formData[`mrp${rowNum}`];
+            if (rawMrp === undefined || rawMrp === "" || isNaN(Number(rawMrp)) || Number(rawMrp) < 0) {
+                toast.error(`MRP is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const imeiList = IMEIs.find(obj => obj[comboKey])?.[comboKey] || [];
+            let quantity = 0;
+
+            if (hasIMEI) {
+                if (imeiList.length === 0) {
+                    toast.error(`Please add at least one IMEI for ${title} (Row ${rowNum})!`);
+                    return;
+                }
+                quantity = imeiList.length;
+            } else {
+                const rawQty = rowQuantities[comboKey] !== undefined && rowQuantities[comboKey] !== ""
+                    ? rowQuantities[comboKey]
+                    : formData[`quantity${rowNum}`];
+                if (rawQty === undefined || rawQty === "" || isNaN(Number(rawQty)) || Number(rawQty) <= 0) {
+                    toast.error(`Quantity must be at least 1 for ${title} (Row ${rowNum})!`);
+                    return;
+                }
+                quantity = Number(rawQty);
+            }
+
+            delete formData[`barcode${rowNum}`];
+            delete formData[`purchasePrice${rowNum}`];
+            delete formData[`retailPrice${rowNum}`];
+            delete formData[`mrp${rowNum}`];
+            delete formData[`quantity${rowNum}`];
+
+            variants.push({
                 combination: isSimpleProduct ? [] : combination,
                 title: isSimpleProduct ? "Standard" : combination.join(" / "),
                 attributes,
-                barcode: formData[`barcode${index + 1}`] || "",
-                purchasePrice: Number(formData[`purchasePrice${index + 1}`]) || 0,
-                retailPrice: Number(formData[`retailPrice${index + 1}`]) || 0,
-                mrp: Number(formData[`mrp${index + 1}`]) || 0,
-                imeis: IMEIs.find(obj => obj[combination.join(",")])?.[combination.join(",")] || [],
-                quantity: Number(formData[`quantity${index + 1}`]) || 0,
-            };
+                barcode: rawBarcode,
+                purchasePrice: Number(rawPurchasePrice),
+                retailPrice: Number(rawRetailPrice),
+                mrp: Number(rawMrp),
+                imeis: imeiList,
+                quantity,
+            });
+        }
 
-            delete formData[`barcode${index + 1}`];
-            delete formData[`purchasePrice${index + 1}`];
-            delete formData[`retailPrice${index + 1}`];
-            delete formData[`mrp${index + 1}`];
-            delete formData[`quantity${index + 1}`];
-
-            return variantObj;
-        });
+        const totalQuantity = variants.reduce((sum, v) => sum + (Number(v.quantity) || 0), 0);
+        if (totalQuantity === 0) {
+            toast.error("Please enter quantity or add IMEIs for at least one item!");
+            return;
+        }
 
         // Numeric conversions & structure
         formData.productType = isSimpleProduct ? "simple" : "variable";
         formData.warranty = Number(formData.warranty) || 0;
-        formData.shippingCost = Number(formData.shippingCost) || 0;
-        formData.extraCost = Number(formData.extraCost) || 0;
+        formData.shippingCost = Number(shippingCost) || 0;
+        formData.extraCost = Number(extraCost) || 0;
+        formData.includeShippingInTotal = includeShippingInTotal;
+        formData.includeExtraInTotal = includeExtraInTotal;
         formData.variantTypes = isSimpleProduct ? [] : activeVariants.map(v => v.name);
         formData.variantAttributes = isSimpleProduct ? [] : variantAttributes;
         formData.variants = variants;
-        formData.hasImei = formData.hasImei === "on";
+        formData.hasImei = hasIMEI;
+        formData.purchaseType = "wholesale";
+
+        // Payment & Settlement Accounting
+        formData.subtotal = subtotal;
+        formData.totalCost = grandTotal;
+        formData.paidAmount = currentPaid;
+        formData.dueAmount = dueAmount;
+        formData.paymentStatus = paymentStatus;
+        formData.paymentMethod = paymentMethod || "Cash";
+        formData.paymentNote = paymentNote.trim();
+        formData.payments = currentPaid > 0 ? [
+            {
+                amount: currentPaid,
+                method: paymentMethod || "Cash",
+                date: purchaseDate ? new Date(purchaseDate) : new Date(),
+                note: paymentNote.trim() || "Initial payment upon purchase"
+            }
+        ] : [];
 
         const toastId = toast.loading("Saving purchase record...");
         setSubmitting(true);
@@ -517,9 +683,9 @@ const NewPurchase = () => {
                         {/* Condition */}
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-                                Condition
+                                Condition <span className="text-rose-500">*</span>
                             </label>
-                            <select name="condition" className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm">
+                            <select required name="condition" defaultValue="new" className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm">
                                 <option value="new">New</option>
                                 <option value="refurbished">Refurbished</option>
                                 <option value="used">Used</option>
@@ -539,7 +705,16 @@ const NewPurchase = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Shipping Cost
                             </label>
-                            <input name="shippingCost" type="number" step="0.01" min="0" placeholder="0.00" className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input
+                                name="shippingCost"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="0.00"
+                                value={shippingCost || ""}
+                                onChange={(e) => setShippingCost(e.target.value)}
+                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                            />
                         </div>
 
                         {/* Extra Cost */}
@@ -547,7 +722,16 @@ const NewPurchase = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Extra Cost
                             </label>
-                            <input name="extraCost" type="number" step="0.01" min="0" placeholder="0.00" className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input
+                                name="extraCost"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="0.00"
+                                value={extraCost || ""}
+                                onChange={(e) => setExtraCost(e.target.value)}
+                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                            />
                         </div>
                     </div>
                 </div>
@@ -605,12 +789,12 @@ const NewPurchase = () => {
                                 <tr className="text-xs text-slate-600 uppercase tracking-wide border-b border-slate-200 *:px-3">
                                     <th>S/N</th>
                                     <th>Variant Combination</th>
-                                    <th>Barcode</th>
-                                    <th>Purchase Price</th>
-                                    <th>Retail Price</th>
-                                    <th>MRP</th>
-                                    <th>QTY</th>
-                                    {hasIMEI && <th>IMEI</th>}
+                                    <th>Barcode <span className="text-rose-500">*</span></th>
+                                    <th>Purchase Price <span className="text-rose-500">*</span></th>
+                                    <th>Retail Price <span className="text-rose-500">*</span></th>
+                                    <th>MRP <span className="text-rose-500">*</span></th>
+                                    <th>QTY <span className="text-rose-500">*</span></th>
+                                    {hasIMEI && <th>IMEI <span className="text-rose-500">*</span></th>}
                                     <th className="text-center">Action</th>
                                 </tr>
                             </thead>
@@ -653,22 +837,42 @@ const NewPurchase = () => {
                                                     )}
                                                 </td>
                                                 <td>
-                                                    <input name={`barcode${index + 1}`} type="text" placeholder="Scan or enter barcode" className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
+                                                    <input required name={`barcode${index + 1}`} type="text" placeholder="Scan or enter barcode" className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
                                                 </td>
                                                 <td>
-                                                    <input name={`purchasePrice${index + 1}`} type="number" step="0.01" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
+                                                    <input
+                                                        required
+                                                        name={`purchasePrice${index + 1}`}
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        placeholder="0.00"
+                                                        value={rowPrices[combination.join(",")] ?? ""}
+                                                        onChange={(e) => setRowPrices(prev => ({ ...prev, [combination.join(",")]: e.target.value }))}
+                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    />
                                                 </td>
                                                 <td>
-                                                    <input name={`retailPrice${index + 1}`} type="number" step="0.01" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
+                                                    <input required name={`retailPrice${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
                                                 </td>
                                                 <td>
-                                                    <input name={`mrp${index + 1}`} type="number" step="0.01" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
+                                                    <input required name={`mrp${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
                                                 </td>
                                                 <td>
                                                     {hasIMEI ? (
                                                         <input key="imei-qty" name={`quantity${index + 1}`} value={IMEI.length} type="number" min="0" readOnly className="input input-sm input-bordered w-20 bg-indigo-50 font-bold text-indigo-700 border-indigo-200 cursor-not-allowed focus:outline-none" />
                                                     ) : (
-                                                        <input key="manual-qty" name={`quantity${index + 1}`} defaultValue="0" type="number" min="0" placeholder="0" className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-indigo-400 focus:outline-none" />
+                                                        <input
+                                                            required
+                                                            key="manual-qty"
+                                                            name={`quantity${index + 1}`}
+                                                            value={rowQuantities[combination.join(",")] ?? ""}
+                                                            onChange={(e) => setRowQuantities(prev => ({ ...prev, [combination.join(",")]: e.target.value }))}
+                                                            type="number"
+                                                            min="1"
+                                                            placeholder="0"
+                                                            className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                        />
                                                     )}
                                                 </td>
                                                 {hasIMEI && (
@@ -693,6 +897,214 @@ const NewPurchase = () => {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+                </div>
+                {/* Section 3: Payment & Settlement */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+                    {/* Section Header */}
+                    <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">
+                                3
+                            </span>
+                            <div>
+                                <h2 className="text-base font-semibold text-slate-900">Payment &amp; Settlement</h2>
+                                <p className="text-xs text-slate-500 mt-0.5">Settle upfront supplier payment and track outstanding due.</p>
+                            </div>
+                        </div>
+
+                        {/* Dynamic Payment Status Badge */}
+                        <div>
+                            {paymentStatus === "paid" && (
+                                <span className="badge badge-sm bg-emerald-50 text-emerald-700 border-emerald-200 font-bold px-3 py-1">
+                                    FULL PAID
+                                </span>
+                            )}
+                            {paymentStatus === "partial" && (
+                                <span className="badge badge-sm bg-amber-50 text-amber-700 border-amber-200 font-bold px-3 py-1">
+                                    PARTIAL DUE
+                                </span>
+                            )}
+                            {paymentStatus === "due" && (
+                                <span className="badge badge-sm bg-rose-50 text-rose-700 border-rose-200 font-bold px-3 py-1">
+                                    100% DUE
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* 2-Column Grid: Left Inputs (Payment Method & Paid Amount in same line, Note in single row), Right Line-by-Line Breakdown */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start pt-1">
+                        {/* Left Side: Payment Inputs */}
+                        <div className="space-y-4">
+                            {/* Checkboxes: Include Shipping & Extra Cost in Supplier Bill */}
+                            <div className="flex flex-wrap items-center gap-4 p-2.5 bg-slate-50/80 border border-slate-200/80 rounded-xl">
+                                <label className="flex items-center gap-2 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        checked={includeShippingInTotal}
+                                        onChange={(e) => setIncludeShippingInTotal(e.target.checked)}
+                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-indigo-600 checked:border-indigo-600 cursor-pointer"
+                                    />
+                                    <span className="text-xs font-semibold text-slate-700">
+                                        Include shipping cost
+                                        {Number(shippingCost) > 0 && (
+                                            <span className="text-slate-400 font-normal ml-1">(৳{Number(shippingCost).toLocaleString()})</span>
+                                        )}
+                                    </span>
+                                </label>
+
+                                <label className="flex items-center gap-2 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        checked={includeExtraInTotal}
+                                        onChange={(e) => setIncludeExtraInTotal(e.target.checked)}
+                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-indigo-600 checked:border-indigo-600 cursor-pointer"
+                                    />
+                                    <span className="text-xs font-semibold text-slate-700">
+                                        Include extra cost
+                                        {Number(extraCost) > 0 && (
+                                            <span className="text-slate-400 font-normal ml-1">(৳{Number(extraCost).toLocaleString()})</span>
+                                        )}
+                                    </span>
+                                </label>
+                            </div>
+                            {/* <div className='flex-1'></div> */}
+                            {/* Row 1: Payment Method (select) and Paid Amount in the same line */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                                {/* Input 1: Payment Method Select */}
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                                        Payment Method <span className="text-rose-500">*</span>
+                                    </label>
+                                    <select
+                                        required
+                                        name="paymentMethod"
+                                        value={paymentMethod}
+                                        onChange={(e) => setPaymentMethod(e.target.value)}
+                                        className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm font-medium"
+                                    >
+                                        <option value="Cash">Cash</option>
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                        <option value="bKash">bKash</option>
+                                        <option value="Nagad">Nagad</option>
+                                        <option value="Rocket">Rocket</option>
+                                        <option value="Cheque">Cheque</option>
+                                    </select>
+                                </div>
+
+                                {/* Input 2: Paid Amount in same line */}
+                                <div className="flex flex-col gap-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                                            Paid Amount <span className="text-rose-500">*</span>
+                                        </label>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPaidAmount(0)}
+                                                className={`px-2 py-0.5 text-[10px] font-bold rounded transition-colors cursor-pointer ${paidAmount === 0 || paidAmount === "0"
+                                                    ? "bg-rose-100 text-rose-700 border border-rose-200"
+                                                    : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                                                    }`}
+                                                title="Set 0 (Due)"
+                                            >
+                                                0 (Due)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPaidAmount(grandTotal)}
+                                                className={`px-2 py-0.5 text-[10px] font-bold rounded transition-colors cursor-pointer ${Number(paidAmount) === grandTotal
+                                                    ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                                    : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200"
+                                                    }`}
+                                                title="Set Full Amount"
+                                            >
+                                                Full
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="relative flex items-center">
+                                        <span className="absolute left-3.5 text-sm font-bold text-slate-400 select-none">৳</span>
+                                        <input
+                                            required
+                                            name="paidAmount"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            placeholder="0.00"
+                                            value={paidAmount}
+                                            onChange={(e) => setPaidAmount(e.target.value)}
+                                            className="w-full input pl-8 border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm font-bold"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Row 2: Note / Reference in one single full row */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide flex items-center justify-between">
+                                    <span>Payment Reference / Note</span>
+                                    <span className="text-[10px] text-slate-400 font-normal lowercase">optional</span>
+                                </label>
+                                <input
+                                    name="paymentNote"
+                                    type="text"
+                                    placeholder={
+                                        paymentMethod === "Cash"
+                                            ? "e.g. Counter Cash Drawer / Petty cash"
+                                            : paymentMethod === "Cheque"
+                                                ? "e.g. Cheque #4521 / DBBL Bank"
+                                                : paymentMethod === "Bank Transfer"
+                                                    ? "e.g. Bank Account / Deposit Slip #"
+                                                    : "e.g. TrxID / Transaction Reference #"
+                                    }
+                                    value={paymentNote}
+                                    onChange={(e) => setPaymentNote(e.target.value)}
+                                    className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm placeholder:text-slate-400"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Right Side: Line-by-Line Breakdown Summary Card */}
+                        <div className="bg-slate-50/90 rounded-2xl border border-slate-200 p-5 space-y-3.5">
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="text-slate-500 font-medium">Subtotal (Goods)</span>
+                                <span className="font-semibold text-slate-800">৳{subtotal.toLocaleString()}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="text-slate-500 font-medium flex items-center gap-1.5">
+                                    <span>Shipping &amp; Extra</span>
+                                    {!includeShippingInTotal && !includeExtraInTotal && (Number(shippingCost) > 0 || Number(extraCost) > 0) && (
+                                        <span className="text-[10px] text-slate-400 font-normal">(Excluded)</span>
+                                    )}
+                                </span>
+                                <span className="font-semibold text-slate-800">
+                                    ৳{(effectiveShippingInTotal + effectiveExtraInTotal).toLocaleString()}
+                                </span>
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
+                                <div>
+                                    <span className="text-sm font-bold text-slate-900 block">Grand Total</span>
+                                    <span className="text-[11px] text-slate-400 block">Payable to supplier</span>
+                                </div>
+                                <span className="text-xl font-black ">৳{grandTotal.toLocaleString()}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="text-slate-500 font-medium">Paid Upfront</span>
+                                <span className="font-bold text-emerald-600">৳{currentPaid.toLocaleString()}</span>
+                            </div>
+
+                            <div className="pt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between">
+                                <span className="text-sm font-bold text-slate-700">Due Amount</span>
+                                <span className={`text-lg font-black ${dueAmount > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                                    ৳{dueAmount.toLocaleString()}
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

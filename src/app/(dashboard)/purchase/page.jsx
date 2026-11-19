@@ -1069,7 +1069,7 @@ export default function PurchasesPage() {
                                                 const imeis = Array.isArray(v.imeis) ? v.imeis : [];
 
                                                 return (
-                                                    <React.Fragment key={i}>
+                                                    <React.Fragment key={v.variantId || i}>
                                                         <tr className="hover:bg-slate-50/50">
                                                             <td className="font-semibold text-slate-900">
                                                                 {v.title || "Standard"}

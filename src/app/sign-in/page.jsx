@@ -18,6 +18,8 @@ const SignIn = () => {
         const { data, error } = await authClient.signIn.email(formData);
         if (data) {
             router.push("/")
+            router.refresh()
+            // window.location.href = "/"
         }
         if (error) {
             toast.error(error.message || error.statusText || "Something went wrong")
