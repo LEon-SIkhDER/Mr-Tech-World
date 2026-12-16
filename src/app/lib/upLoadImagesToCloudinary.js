@@ -12,7 +12,5 @@ const upLoadImagesToCloudinary = async (images) => {
         })
     )
     return imageURLs
-
 };
-
 export default upLoadImagesToCloudinary;

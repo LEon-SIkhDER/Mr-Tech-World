@@ -36,6 +36,7 @@ import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } fro
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import ActionDropdown from "@/Components/ActionDropdown";
+import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditExchangeModal from "./EditExchangeModal";
 import CompleteRepairModal from "./CompleteRepairModal";
 import SettleDueModal from "./SettleDueModal";
@@ -1293,7 +1294,7 @@ export default function AllExchangePage() {
                                                         <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
                                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                                             <img
-                                                                src={ex.productThumbnail}
+                                                                src={customizeImageWidth(ex.productThumbnail, 80)}
                                                                 alt={ex.productName || "Device"}
                                                                 className="w-full h-full object-cover"
                                                             />

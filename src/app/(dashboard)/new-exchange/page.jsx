@@ -7,6 +7,7 @@ import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCc
 import toast from 'react-hot-toast';
 import imageCompression from 'browser-image-compression';
 import upLoadImagesToCloudinary from '@/app/lib/upLoadImagesToCloudinary';
+import customizeImageWidth from '@/app/lib/customizeImageWidth';
 
 // Physical Condition Grading Tiers
 const CONDITION_GRADES = [
@@ -1377,7 +1378,7 @@ const NewExchangePage = () => {
                                         {selectedTargetProduct.image ? (
                                             /* eslint-disable-next-line @next/next/no-img-element */
                                             <img
-                                                src={selectedTargetProduct.image}
+                                                src={customizeImageWidth(selectedTargetProduct.image, 128)}
                                                 alt={selectedTargetProduct.name}
                                                 className="w-full h-full object-contain p-1"
                                             />
@@ -1614,7 +1615,7 @@ const NewExchangePage = () => {
                                                         {prod.image ? (
                                                             /* eslint-disable-next-line @next/next/no-img-element */
                                                             <img
-                                                                src={prod.image}
+                                                                src={customizeImageWidth(prod.image, 112)}
                                                                 alt={prod.name}
                                                                 className="w-full h-full object-contain p-1"
                                                             />

@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import { ArrowLeft, ArrowRightLeft, Printer, Edit, DollarSign, CheckCircle2, AlertCircle, Wrench, Trash2, User, Phone, MapPin, CreditCard, Smartphone, Package, FileText, BatteryCharging, ShieldAlert, Clock, Tag, Barcode, RotateCcw, Image as ImageIcon, ExternalLink, Check, X } from "lucide-react";
+import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditExchangeModal from "../EditExchangeModal";
 import SettleDueModal from "../SettleDueModal";
 import CompleteRepairModal from "../CompleteRepairModal";
@@ -255,10 +256,6 @@ export default function ExchangeDetailsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" onClick={() => router.push("/all-exchange")} className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 gap-1.5 rounded-xl cursor-pointer">
-                        <ArrowLeft size={14} /> Back
-                    </button>
-
                     {!isSettled && (
                         <button type="button" onClick={() => setIsSettleOpen(true)} className="btn btn-sm bg-rose-600 hover:bg-rose-700 text-white border-none gap-1.5 rounded-xl shadow-xs cursor-pointer">
                             <DollarSign size={14} /> Settle Due ({formatCurrency(totalDue)})
@@ -559,7 +556,7 @@ export default function ExchangeDetailsPage() {
                             {exchange.productThumbnail || photos[0]?.url ? (
                                 <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={exchange.productThumbnail || photos[0]?.url} alt={exchange.productName || "Inbound Device"} className="w-full h-full object-cover" />
+                                    <img src={customizeImageWidth(exchange.productThumbnail || photos[0]?.url, 128)} alt={exchange.productName || "Inbound Device"} className="w-full h-full object-cover" />
                                 </div>
                             ) : (
                                 <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
@@ -702,7 +699,7 @@ export default function ExchangeDetailsPage() {
                                     {exchange.targetProduct.image ? (
                                         <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img src={exchange.targetProduct.image} alt={exchange.targetProduct.name || "Store Device"} className="w-full h-full object-cover" />
+                                            <img src={customizeImageWidth(exchange.targetProduct.image, 128)} alt={exchange.targetProduct.name || "Store Device"} className="w-full h-full object-cover" />
                                         </div>
                                     ) : (
                                         <div className="w-16 h-16 rounded-xl border border-slate-200 bg-indigo-50 text-indigo-500 flex items-center justify-center shrink-0">
@@ -811,7 +808,7 @@ export default function ExchangeDetailsPage() {
                                 <button key={idx} type="button" onClick={() => setPreviewPhoto(photo)} className="group text-left rounded-xl border border-slate-200 overflow-hidden bg-slate-50 hover:border-indigo-400 transition-colors cursor-pointer">
                                     <div className="aspect-square overflow-hidden bg-slate-100">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src={photo.url} alt={photo.label} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+                                        <img src={customizeImageWidth(photo.url, 400)} alt={photo.label} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
                                     </div>
                                     <div className="px-2 py-1.5 text-[11px] font-medium text-slate-600 truncate">
                                         {photo.label}

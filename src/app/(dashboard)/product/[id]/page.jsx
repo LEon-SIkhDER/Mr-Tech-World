@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import customizeImageWidth from '@/app/lib/customizeImageWidth';
 import { ArrowLeft, Package, Boxes, Tag, Barcode, Layers, ShieldCheck, Printer, Edit, Plus, RotateCcw, AlertCircle, Copy, Check, Search, DollarSign, Calendar, Truck, TrendingUp, CheckCircle2, Info, ExternalLink, Clock, X, Filter } from 'lucide-react';
 
 const ProductDetails = () => {
@@ -344,7 +345,7 @@ const ProductDetails = () => {
                             {activeMainImage ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
-                                    src={activeMainImage}
+                                    src={customizeImageWidth(activeMainImage, 800)}
                                     alt={product.name || "Product image"}
                                     className="max-h-full max-w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
                                 />
@@ -373,7 +374,7 @@ const ProductDetails = () => {
                                         className={`w-20 h-20 rounded-xl bg-slate-50 p-1.5 cursor-pointer shrink-0 transition-all flex items-center justify-center border-2 ${selectedImageIndex === idx ? "border-indigo-600 shadow-xs" : "border-slate-200 hover:border-slate-300 opacity-80 hover:opacity-100"}`}
                                     >
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-contain" />
+                                        <img src={customizeImageWidth(imgUrl, 160)} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-contain" />
                                     </button>
                                 ))}
                             </div>

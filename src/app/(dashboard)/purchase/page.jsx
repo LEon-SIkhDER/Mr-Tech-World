@@ -9,6 +9,7 @@ import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
+import customizeImageWidth from "@/app/lib/customizeImageWidth";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -719,7 +720,7 @@ export default function PurchasesPage() {
                                                     {p.productThumbnail ? (
                                                         <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 shrink-0 relative">
                                                             <img
-                                                                src={p.productThumbnail}
+                                                                src={customizeImageWidth(p.productThumbnail, 80)}
                                                                 alt={p.productName || "Product"}
                                                                 className="w-full h-full object-cover"
                                                             />
