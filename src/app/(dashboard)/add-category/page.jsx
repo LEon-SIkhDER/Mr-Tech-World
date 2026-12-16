@@ -118,6 +118,7 @@ const AddCategoryPage = () => {
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g. Smartphones, Laptops, Audio, Accessories..."
                             className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                            
                         />
                     </div>
 

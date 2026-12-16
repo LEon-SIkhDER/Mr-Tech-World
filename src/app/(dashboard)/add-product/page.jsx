@@ -250,15 +250,43 @@ const AddProduct = () => {
         formData.productType = productType;
 
         if (productType === "variable") {
-            const activeVariants = variantCount.filter(v => v.name?.trim() && v.value && v.value.length > 0);
-            if (activeVariants.length === 0) {
-                toast.error("Please add at least one variant attribute (with name and values), or switch to Simple Product.");
+            if (!variantCount || variantCount.length === 0) {
+                toast.error("Please add at least one variant attribute, or switch to Simple Product.");
                 return;
             }
-            formData.variantTypes = activeVariants.map(v => v.name.trim());
-            formData.variantAttributes = activeVariants.map(v => ({
+
+            for (let i = 0; i < variantCount.length; i++) {
+                const v = variantCount[i];
+                const rowNum = i + 1;
+                const trimmedName = (v.name || "").trim();
+
+                if (!trimmedName) {
+                    toast.error(`Variant Name cannot be empty (Attribute #${rowNum})! Please enter a name or remove the row.`);
+                    return;
+                }
+
+                const cleanValues = Array.isArray(v.value)
+                    ? v.value.map(val => String(val).trim()).filter(Boolean)
+                    : [];
+
+                if (cleanValues.length === 0) {
+                    toast.error(`Please add at least one Variant Value for "${trimmedName}" (type value & press Enter).`);
+                    return;
+                }
+            }
+
+            // Check for duplicate variant names
+            const lowerNames = variantCount.map(v => v.name.trim().toLowerCase());
+            const hasDuplicateNames = lowerNames.some((name, idx) => lowerNames.indexOf(name) !== idx);
+            if (hasDuplicateNames) {
+                toast.error("Variant names must be unique! Please check for duplicate attributes.");
+                return;
+            }
+
+            formData.variantTypes = variantCount.map(v => v.name.trim());
+            formData.variantAttributes = variantCount.map(v => ({
                 name: v.name.trim(),
-                values: v.value
+                values: v.value.map(val => String(val).trim()).filter(Boolean)
             }));
             formData.variants = [];
         } else {
@@ -492,7 +520,24 @@ const AddProduct = () => {
                                                         </button>
                                                     </div>
                                                 ))}
-                                            <input onKeyDown={(e) => addVariantValue(e, variant.id)} type="text" placeholder="Type a value & press Enter" className="w-full text-sm text-slate-800 placeholder:text-slate-400 outline-none bg-transparent" />
+                                            <input
+                                                onKeyDown={(e) => addVariantValue(e, variant.id)}
+                                                onBlur={(e) => {
+                                                    const theInput = e.target.value.trim();
+                                                    if (!theInput) return;
+                                                    const currentVariant = variantCount.find(v => v.id === variant.id);
+                                                    const isDuplicate = currentVariant?.value?.some(
+                                                        val => val.toLowerCase() === theInput.toLowerCase()
+                                                    );
+                                                    if (!isDuplicate) {
+                                                        setVariantCount(prev => prev.map(item => item.id === variant.id ? { ...item, value: [...(item.value || []), theInput] } : item));
+                                                    }
+                                                    e.target.value = "";
+                                                }}
+                                                type="text"
+                                                placeholder="Type a value & press Enter"
+                                                className="w-full text-sm text-slate-800 placeholder:text-slate-400 outline-none bg-transparent"
+                                            />
                                         </div>
                                     </div>
                                     <button type="button" onClick={() => removeVariant(variant.id)} className="cursor-pointer hover:bg-rose-100 hover:text-rose-600 text-slate-400 p-2 rounded-lg duration-200 hover:scale-110 mb-0.5">

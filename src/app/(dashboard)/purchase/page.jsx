@@ -4,35 +4,8 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import axios from "axios";
 import Link from "next/link";
 import Image from "next/image";
-import {
-    Plus,
-    Search,
-    X,
-    Calendar,
-    FileText,
-    Package,
-    Users,
-    DollarSign,
-    Wallet,
-    TrendingUp,
-    Boxes,
-    Eye,
-    Trash2,
-    Printer,
-    ShieldCheck,
-    Smartphone,
-    Barcode,
-    ArrowUpDown,
-    RefreshCw,
-    ChevronLeft,
-    ChevronRight,
-    SlidersHorizontal,
-    RotateCcw,
-    AlertCircle,
-    CheckCircle2,
-    Copy,
-    Check
-} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet, TrendingUp, Boxes, Eye, Trash2, ShieldCheck, Smartphone, Barcode, ArrowUpDown, RefreshCw, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, AlertCircle, CheckCircle2 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
@@ -62,6 +35,8 @@ const SORT_OPTIONS = [
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 export default function PurchasesPage() {
+    const router = useRouter();
+
     // -------------------------------------------------------------
     // Filter State
     // -------------------------------------------------------------
@@ -83,10 +58,6 @@ export default function PurchasesPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-
-    // Selected purchase for details modal
-    const [viewingPurchase, setViewingPurchase] = useState(null);
-    const [copiedImei, setCopiedImei] = useState("");
 
     // Debounce search input for instant, non-blocking querying
     const handleSearchChange = (e) => {
@@ -288,21 +259,10 @@ export default function PurchasesPage() {
                 await axios.delete(`http://localhost:5000/purchase/${p._id}`);
                 toast.success("Purchase record deleted successfully");
                 refetch();
-                if (viewingPurchase?._id === p._id) {
-                    setViewingPurchase(null);
-                }
             } catch (err) {
                 toast.error(err.response?.data?.message || "Failed to delete purchase record");
             }
         }
-    };
-
-    const handleCopy = (text) => {
-        if (!text) return;
-        navigator.clipboard.writeText(text);
-        setCopiedImei(text);
-        toast.success(`Copied: ${text}`);
-        setTimeout(() => setCopiedImei(""), 2000);
     };
 
     const formatCurrency = (val) => {
@@ -714,7 +674,7 @@ export default function PurchasesPage() {
                                         <tr
                                             key={p._id}
                                             className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
-                                            onClick={() => setViewingPurchase(p)}
+                                            onClick={() => router.push(`/purchase/${p._id}`)}
                                         >
                                             {/* Invoice # & Condition */}
                                             <td className="py-4 pl-6 font-medium">
@@ -841,13 +801,13 @@ export default function PurchasesPage() {
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <div className="flex items-center justify-center gap-1">
-                                                    <button
-                                                        onClick={() => setViewingPurchase(p)}
-                                                        title="View Invoice & Batches"
+                                                    <Link
+                                                        href={`/purchase/${p._id}`}
+                                                        title="View Purchase Details"
                                                         className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
                                                     >
                                                         <Eye size={16} />
-                                                    </button>
+                                                    </Link>
                                                     <button
                                                         onClick={() => handleDeletePurchase(p)}
                                                         title="Delete Purchase Record"
@@ -869,7 +829,7 @@ export default function PurchasesPage() {
                 {/* Pagination Controls */}
                 {/* ------------------------------------------------------------- */}
                 {!isLoading && purchases.length > 0 && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50/50 text-xs text-slate-600">
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-2 border-t border-slate-100 bg-slate-50/50 text-xs text-slate-600">
                         {/* Summary info */}
                         <div>
                             Showing{" "}
@@ -932,232 +892,6 @@ export default function PurchasesPage() {
                     </div>
                 )}
             </div>
-
-            {/* ------------------------------------------------------------- */}
-            {/* Purchase Details Modal (Full Invoice, Batches, & IMEIs) */}
-            {/* ------------------------------------------------------------- */}
-            {viewingPurchase && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in"
-                    onClick={() => setViewingPurchase(null)}
-                >
-                    <div
-                        className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full my-8 overflow-hidden"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-slate-50/70">
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs font-bold font-mono px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
-                                        {viewingPurchase.invoiceNo || "NO-INVOICE-#"}
-                                    </span>
-                                    <span
-                                        className={`text-xs font-semibold px-2 py-0.5 rounded uppercase ${viewingPurchase.condition === "new"
-                                                ? "bg-emerald-100 text-emerald-700"
-                                                : "bg-slate-200 text-slate-700"
-                                            }`}
-                                    >
-                                        {viewingPurchase.condition || "new"}
-                                    </span>
-                                </div>
-                                <h2 className="text-xl font-bold text-slate-900 mt-1">
-                                    {viewingPurchase.productName || "Catalog Product"}
-                                </h2>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    Received on {formatDate(viewingPurchase.purchaseDate || viewingPurchase.createdAt)} •
-                                    Vendor:{" "}
-                                    <span className="font-semibold text-slate-700">
-                                        {viewingPurchase.supplierName || viewingPurchase.supplier || "N/A"}
-                                    </span>
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => window.print()}
-                                    title="Print purchase invoice"
-                                    className="btn btn-sm bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl gap-1.5 shadow-2xs"
-                                >
-                                    <Printer size={15} />
-                                    <span className="hidden sm:inline">Print</span>
-                                </button>
-                                <button
-                                    onClick={() => setViewingPurchase(null)}
-                                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-                                >
-                                    <X size={20} />
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Modal Content */}
-                        <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-                            {/* Summary Stat Grid */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                                        Total Quantity
-                                    </span>
-                                    <p className="text-lg font-bold text-slate-800 mt-0.5">
-                                        {viewingPurchase.totalQuantity ??
-                                            viewingPurchase.variants?.reduce(
-                                                (acc, v) => acc + (Number(v.quantity) || 0),
-                                                0
-                                            ) ??
-                                            0}{" "}
-                                        pcs
-                                    </p>
-                                </div>
-
-                                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                                        Subtotal (Goods)
-                                    </span>
-                                    <p className="text-lg font-bold text-slate-800 mt-0.5">
-                                        {formatCurrency(viewingPurchase.subtotal || viewingPurchase.totalCost)}
-                                    </p>
-                                </div>
-
-                                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                                        Extra Costs
-                                    </span>
-                                    <p className="text-lg font-bold text-slate-800 mt-0.5">
-                                        {formatCurrency(
-                                            (Number(viewingPurchase.shippingCost) || 0) +
-                                            (Number(viewingPurchase.extraCost) || 0)
-                                        )}
-                                    </p>
-                                </div>
-
-                                <div className="p-3.5 bg-emerald-50/80 rounded-xl border border-emerald-200">
-                                    <span className="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider">
-                                        Grand Total
-                                    </span>
-                                    <p className="text-lg font-bold text-emerald-700 mt-0.5">
-                                        {formatCurrency(viewingPurchase.totalCost)}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Variants & Batch Pricing Table */}
-                            <div>
-                                <h3 className="text-sm font-bold text-slate-900 mb-2.5 flex items-center gap-1.5">
-                                    <Boxes size={16} className="text-indigo-600" />
-                                    Purchased Variant Configurations &amp; IMEIs
-                                </h3>
-
-                                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                                    <table className="table w-full text-xs">
-                                        <thead>
-                                            <tr className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                                                <th>Variant</th>
-                                                <th>Barcode</th>
-                                                <th className="text-right">Unit Purchase</th>
-                                                <th className="text-right">Retail</th>
-                                                <th className="text-right">MRP</th>
-                                                <th className="text-center">Qty</th>
-                                                <th className="text-right">Total Cost</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100">
-                                            {viewingPurchase.variants?.map((v, i) => {
-                                                const vQty = Number(v.quantity) || 0;
-                                                const vCost = Number(v.purchasePrice) || 0;
-                                                const vTotal = vQty * vCost;
-                                                const imeis = Array.isArray(v.imeis) ? v.imeis : [];
-
-                                                return (
-                                                    <React.Fragment key={v.variantId || i}>
-                                                        <tr className="hover:bg-slate-50/50">
-                                                            <td className="font-semibold text-slate-900">
-                                                                {v.title || "Standard"}
-                                                            </td>
-                                                            <td className="font-mono text-slate-500">
-                                                                {v.barcode || "—"}
-                                                            </td>
-                                                            <td className="text-right font-medium text-slate-700">
-                                                                {formatCurrency(vCost)}
-                                                            </td>
-                                                            <td className="text-right text-slate-600">
-                                                                {formatCurrency(v.retailPrice)}
-                                                            </td>
-                                                            <td className="text-right text-slate-400">
-                                                                {formatCurrency(v.mrp)}
-                                                            </td>
-                                                            <td className="text-center font-bold text-slate-900">
-                                                                {vQty}
-                                                            </td>
-                                                            <td className="text-right font-bold text-slate-900">
-                                                                {formatCurrency(vTotal)}
-                                                            </td>
-                                                        </tr>
-
-                                                        {/* Nested IMEIs display */}
-                                                        {imeis.length > 0 && (
-                                                            <tr className="bg-indigo-50/30">
-                                                                <td colSpan={7} className="py-2.5 px-4">
-                                                                    <div className="flex flex-wrap items-center gap-1.5">
-                                                                        <span className="text-[11px] font-semibold text-indigo-700 flex items-center gap-1 mr-1">
-                                                                            <Smartphone size={12} />
-                                                                            Registered IMEIs ({imeis.length}):
-                                                                        </span>
-                                                                        {imeis.map((item, imeiIdx) => {
-                                                                            const im1 = item.imei1 || item.imei || item;
-                                                                            const im2 = item.imei2 || "";
-                                                                            const isCopied = copiedImei === im1;
-
-                                                                            return (
-                                                                                <button
-                                                                                    key={imeiIdx}
-                                                                                    onClick={() => handleCopy(im1)}
-                                                                                    title="Click to copy IMEI"
-                                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-indigo-200 text-[11px] font-mono text-slate-700 hover:border-indigo-400 transition-colors cursor-pointer"
-                                                                                >
-                                                                                    <span>{im1}</span>
-                                                                                    {im2 && <span className="text-slate-400">/{im2}</span>}
-                                                                                    {isCopied ? (
-                                                                                        <Check size={11} className="text-emerald-600" />
-                                                                                    ) : (
-                                                                                        <Copy size={11} className="text-slate-400" />
-                                                                                    )}
-                                                                                </button>
-                                                                            );
-                                                                        })}
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        )}
-                                                    </React.Fragment>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Modal Footer */}
-                        <div className="flex items-center justify-between p-4 px-6 border-t border-slate-200 bg-slate-50/70">
-                            <button
-                                onClick={() => handleDeletePurchase(viewingPurchase)}
-                                className="btn btn-sm btn-ghost text-rose-600 hover:bg-rose-50 gap-1.5 rounded-xl cursor-pointer"
-                            >
-                                <Trash2 size={15} />
-                                <span>Delete Record</span>
-                            </button>
-
-                            <button
-                                onClick={() => setViewingPurchase(null)}
-                                className="btn btn-sm bg-slate-800 hover:bg-slate-900 text-white rounded-xl px-5"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

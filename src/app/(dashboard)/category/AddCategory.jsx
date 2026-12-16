@@ -20,6 +20,9 @@ const AddCategory = ({ className, children, refetch }) => {
         e.preventDefault();
         e.stopPropagation()
         modalRef.current.close();
+        if(!name){
+            return toast.error("Please Input Category Name")
+        }
 
         const formData = { name, description }
 

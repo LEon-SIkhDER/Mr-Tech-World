@@ -398,7 +398,8 @@ const Products = () => {
                                         <tr key={product._id || index} className="hover:bg-slate-50/70 border-b border-slate-200/80 transition-colors">
                                             <th className="text-center font-normal text-slate-500">{serialNumber}</th>
                                             <td className="min-w-[240px]">
-                                                <div className="flex items-center gap-3">
+                                                            
+                                                <Link href={`/product/${product._id}`} className="cursor-pointer flex items-center gap-3">
                                                     <div className="avatar">
                                                         <div className="mask mask-squircle h-12 w-12 bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200/80">
                                                             {product.image ? (
@@ -421,7 +422,7 @@ const Products = () => {
                                                             {[product.brand, product.model].filter(Boolean).join(" • ") || "—"}
                                                         </div>
                                                     </div>
-                                                </div>
+                                                </Link>
                                             </td>
                                             <td>
                                                 <span className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">

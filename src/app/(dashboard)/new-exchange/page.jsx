@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
 import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCcw, Package, Hash, BatteryCharging, X, ImageIcon, ZoomIn, ZoomOut, Check, Camera, Plus, ExternalLink, Search, ShoppingBag, ArrowRightLeft, BangladeshiTaka } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -104,7 +104,9 @@ const initialFormState = {
 };
 
 const NewExchangePage = () => {
+    const queryClient = useQueryClient();
     const [formData, setFormData] = useState(initialFormState);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Phone Condition Photos State
     const [phoneImages, setPhoneImages] = useState([]);
@@ -153,7 +155,10 @@ const NewExchangePage = () => {
     const [selectedProductCategory, setSelectedProductCategory] = useState('');
     const [selectedTargetProduct, setSelectedTargetProduct] = useState(null);
     const [selectedVariant, setSelectedVariant] = useState(null);
+    const [selectedTargetImei, setSelectedTargetImei] = useState(null);
     const searchDebounceTimer = useRef(null);
+
+    const getImeiValue = (im) => (typeof im === 'object' && im !== null ? (im.imei1 || '') : String(im || ''));
 
     const handleProductSearchChange = (e) => {
         const val = e.target.value;
@@ -165,9 +170,16 @@ const NewExchangePage = () => {
     };
 
     const handleClearProductSearch = () => {
+        if (searchDebounceTimer.current) clearTimeout(searchDebounceTimer.current);
         setProductSearchInput('');
         setDebouncedProductSearch('');
     };
+
+    useEffect(() => {
+        return () => {
+            if (searchDebounceTimer.current) clearTimeout(searchDebounceTimer.current);
+        };
+    }, []);
 
     const { data: catalogProducts = [], isLoading: isLoadingCatalog, isFetching: isFetchingCatalog, isError: isCatalogError } = useQuery({
         queryKey: ['products-for-exchange-target', debouncedProductSearch, selectedProductCategory],
@@ -192,23 +204,70 @@ const NewExchangePage = () => {
         retry: false
     });
 
+    const getProductStock = (prod) =>
+        Array.isArray(prod?.variants) && prod.variants.length > 0
+            ? prod.variants.reduce((sum, v) => sum + (Number(v.quantity) || 0), 0)
+            : (Number(prod?.quantity) || 0);
+
     const handleSelectTargetProduct = (prod) => {
+        if (getProductStock(prod) <= 0) {
+            toast.error(`${prod?.name || 'This product'} is out of stock!`);
+            return;
+        }
         setSelectedTargetProduct(prod);
         if (Array.isArray(prod?.variants) && prod.variants.length > 0) {
-            setSelectedVariant(prod.variants[0]);
+            const queryTerm = productSearchInput.trim().toLowerCase();
+            let matchedVariant = null;
+            let matchedImei = null;
+
+            // If user searched by IMEI/barcode, auto-select the matching variant & IMEI
+            if (queryTerm) {
+                for (const v of prod.variants) {
+                    if ((Number(v.quantity) || 0) <= 0) continue;
+                    const vImeis = Array.isArray(v.imeis) ? v.imeis : [];
+                    const foundImei = vImeis.find((im) => {
+                        const im1 = getImeiValue(im).toLowerCase();
+                        const im2 = (typeof im === 'object' && im !== null ? String(im.imei2 || '') : '').toLowerCase();
+                        return im1 === queryTerm || im2 === queryTerm || im1.includes(queryTerm) || im2.includes(queryTerm);
+                    });
+                    if (foundImei) {
+                        matchedVariant = v;
+                        matchedImei = foundImei;
+                        break;
+                    }
+                    if (String(v.barcode || '').trim().toLowerCase() === queryTerm) {
+                        matchedVariant = v;
+                        matchedImei = vImeis.length === 1 ? vImeis[0] : null;
+                        break;
+                    }
+                }
+            }
+
+            const chosenVariant = matchedVariant || prod.variants.find((v) => (Number(v.quantity) || 0) > 0) || null;
+            setSelectedVariant(chosenVariant);
+            const variantImeis = Array.isArray(chosenVariant?.imeis) ? chosenVariant.imeis : [];
+            setSelectedTargetImei(matchedImei || (variantImeis.length === 1 ? variantImeis[0] : null));
         } else {
             setSelectedVariant(null);
+            setSelectedTargetImei(null);
         }
     };
 
     const handleClearTargetProduct = () => {
         setSelectedTargetProduct(null);
         setSelectedVariant(null);
+        setSelectedTargetImei(null);
         setFormData((prev) => ({ ...prev, storeDiscount: '' }));
     };
 
     const handleSelectVariant = (variant) => {
+        if ((Number(variant?.quantity) || 0) <= 0) {
+            toast.error(`${variant?.title || 'This variant'} is out of stock!`);
+            return;
+        }
         setSelectedVariant(variant);
+        const variantImeis = Array.isArray(variant?.imeis) ? variant.imeis : [];
+        setSelectedTargetImei(variantImeis.length === 1 ? variantImeis[0] : null);
     };
 
     // Generic text/number handler
@@ -519,7 +578,7 @@ const NewExchangePage = () => {
     };
 
     // Reset Form
-    const handleReset = () => {
+    const resetFormState = () => {
         phoneImages.forEach((img) => {
             if (img.preview?.startsWith('blob:')) URL.revokeObjectURL(img.preview);
         });
@@ -528,16 +587,22 @@ const NewExchangePage = () => {
         if (phoneInputRef.current) phoneInputRef.current.value = '';
         setSelectedTargetProduct(null);
         setSelectedVariant(null);
+        setSelectedTargetImei(null);
         setProductSearchInput('');
         setDebouncedProductSearch('');
         setSelectedProductCategory('');
         setFormData(initialFormState);
+    };
+
+    const handleReset = () => {
+        resetFormState();
         toast.success('Form reset to default');
     };
 
     // Submit Handler
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
 
         if (!formData.productName.trim()) {
             toast.error('Please enter the customer device name');
@@ -559,100 +624,131 @@ const NewExchangePage = () => {
             return;
         }
 
-        // Compress phone photos directly inside submit
-        const processedPhonePhotos = await Promise.all(
-            phoneImages.map(async (img) => {
-                const file = img.file;
-                if (!file) return img;
-
-                let compressedFile = compressedCache.current?.get(file);
-                if (!compressedFile) {
-                    try {
-                        const options = {
-                            maxSizeMB: 0.3,
-                            maxWidthOrHeight: 1200,
-                            useWebWorker: true,
-                            fileType: 'image/webp',
-                            initialQuality: 0.8,
-                        };
-                        const compressed = await imageCompression(file, options);
-                        compressedCache.current.set(file, compressed);
-                        compressedFile = compressed;
-                    } catch (err) {
-                        console.warn('Compression fallback for:', file.name, err);
-                        compressedCache.current.set(file, file);
-                        compressedFile = file;
-                    }
-                }
-
-                return {
-                    label: img.label,
-                    fileName: img.name,
-                    fileSize: (compressedFile.size / 1024 / 1024).toFixed(2) + ' MB',
-                    previewUrl: img.preview,
-                    file: compressedFile
-                };
-            })
-        );
-
-        // Upload compressed images to Cloudinary
-        let uploadedImageURLs = [];
-        const filesToUpload = processedPhonePhotos.map((p) => p.file).filter(Boolean);
-        if (filesToUpload.length > 0) {
-            try {
-                toast.loading('Uploading images to Cloudinary...', { id: 'uploadToast' });
-                uploadedImageURLs = await upLoadImagesToCloudinary(filesToUpload);
-                toast.dismiss('uploadToast');
-            } catch (err) {
-                toast.error('Failed to upload images to Cloudinary', { id: 'uploadToast' });
-                console.error('Cloudinary upload error:', err);
-                return;
-            }
+        const variantImeis = Array.isArray(selectedVariant?.imeis) ? selectedVariant.imeis : [];
+        if (selectedTargetProduct && (selectedTargetProduct.hasImei || variantImeis.length > 0) && !selectedTargetImei) {
+            toast.error('Please select the IMEI of the store device being handed to the customer');
+            return;
         }
 
-        const currentProductStatus = formData.isPendingRepair ? 'pending_repair' : 'active';
-        const payload = {
-            ...formData,
-            category: formData.category || defaultSmartphoneCategoryId,
-            batteryHealth: formData.batteryHealth ? Number(formData.batteryHealth) : null,
-            tradeInValue: Number(formData.tradeInValue) || 0,
-            storeDiscount: Number(formData.storeDiscount) || 0,
-            targetResalePrice: Number(formData.targetResalePrice) || 0,
-            repairCost: Number(formData.repairCost) || 0,
-            customerPaidAmount: Number(formData.customerPaidAmount) || 0,
-            shopPayoutAmount: Number(formData.shopPayoutAmount) || 0,
-            status: currentProductStatus,
-            isPendingRepair: Boolean(formData.isPendingRepair),
-            settlementSummary: settlement,
-            totalInvestment,
-            targetProduct: selectedTargetProduct ? {
-                productId: selectedTargetProduct._id,
-                variantId: selectedVariant?.variantId || '',
-                name: selectedTargetProduct.name,
-                brand: selectedTargetProduct.brand,
-                model: selectedTargetProduct.model,
-                image: selectedTargetProduct.image,
-                variantTitle: selectedVariant?.title || 'Standard',
-                mrp: settlement.storeBasePrice,
-                discountType: formData.discountType,
-                discountValue: Number(formData.storeDiscount) || 0,
-                discountAmount: settlement.discountAmount,
-                finalPrice: settlement.targetPrice,
-                price: settlement.targetPrice,
-                barcode: selectedVariant?.barcode || ''
-            } : null,
-            phonePhotos: processedPhonePhotos.map((photo, idx) => ({
-                label: photo.label,
-                fileName: photo.fileName,
-                fileSize: photo.fileSize,
-                url: uploadedImageURLs[idx]?.url || '',
-                publicId: uploadedImageURLs[idx]?.publicId || ''
-            })),
-            images: uploadedImageURLs
-        };
+        setIsSubmitting(true);
+        let toastId = null;
 
-        console.log('Exchange Form Data:', payload);
-        toast.success('Form data logged to console');
+        try {
+            // Compress phone photos directly inside submit
+            const processedPhonePhotos = await Promise.all(
+                phoneImages.map(async (img) => {
+                    const file = img.file;
+                    if (!file) return img;
+
+                    let compressedFile = compressedCache.current?.get(file);
+                    if (!compressedFile) {
+                        try {
+                            const options = {
+                                maxSizeMB: 0.3,
+                                maxWidthOrHeight: 1200,
+                                useWebWorker: true,
+                                fileType: 'image/webp',
+                                initialQuality: 0.8,
+                            };
+                            const compressed = await imageCompression(file, options);
+                            compressedCache.current.set(file, compressed);
+                            compressedFile = compressed;
+                        } catch (err) {
+                            console.warn('Compression fallback for:', file.name, err);
+                            compressedCache.current.set(file, file);
+                            compressedFile = file;
+                        }
+                    }
+
+                    return {
+                        label: img.label,
+                        fileName: img.name,
+                        fileSize: (compressedFile.size / 1024 / 1024).toFixed(2) + ' MB',
+                        previewUrl: img.preview,
+                        file: compressedFile
+                    };
+                })
+            );
+
+            // Upload compressed images to Cloudinary
+            let uploadedImageURLs = [];
+            const filesToUpload = processedPhonePhotos.map((p) => p.file).filter(Boolean);
+            if (filesToUpload.length > 0) {
+                try {
+                    toast.loading('Uploading images to Cloudinary...', { id: 'uploadToast' });
+                    uploadedImageURLs = await upLoadImagesToCloudinary(filesToUpload);
+                    toast.dismiss('uploadToast');
+                } catch (err) {
+                    toast.error('Failed to upload images to Cloudinary', { id: 'uploadToast' });
+                    console.error('Cloudinary upload error:', err);
+                    return;
+                }
+            }
+
+            const currentProductStatus = formData.isPendingRepair ? 'pending_repair' : 'active';
+            const payload = {
+                ...formData,
+                category: formData.category || defaultSmartphoneCategoryId,
+                batteryHealth: formData.batteryHealth ? Number(formData.batteryHealth) : null,
+                tradeInValue: Number(formData.tradeInValue) || 0,
+                storeDiscount: Number(formData.storeDiscount) || 0,
+                targetResalePrice: Number(formData.targetResalePrice) || 0,
+                repairCost: Number(formData.repairCost) || 0,
+                customerPaidAmount: settlement.optionId === 2 ? settlement.actualTransferred : 0,
+                shopPayoutAmount: (settlement.optionId === 3 || settlement.optionId === 4) ? settlement.actualTransferred : 0,
+                status: currentProductStatus,
+                isPendingRepair: Boolean(formData.isPendingRepair),
+                settlementSummary: settlement,
+                totalInvestment,
+                targetProduct: selectedTargetProduct ? {
+                    productId: selectedTargetProduct._id,
+                    variantId: selectedVariant?.variantId || '',
+                    name: selectedTargetProduct.name,
+                    brand: selectedTargetProduct.brand,
+                    model: selectedTargetProduct.model,
+                    image: selectedTargetProduct.image,
+                    variantTitle: selectedVariant?.title || 'Standard',
+                    mrp: settlement.storeBasePrice,
+                    discountType: formData.discountType,
+                    discountValue: Number(formData.storeDiscount) || 0,
+                    discountAmount: settlement.discountAmount,
+                    finalPrice: settlement.targetPrice,
+                    price: settlement.targetPrice,
+                    barcode: selectedVariant?.barcode || '',
+                    selectedImei: selectedTargetImei || null,
+                    imeis: selectedTargetImei ? [selectedTargetImei] : []
+                } : null,
+                phonePhotos: processedPhonePhotos.map((photo, idx) => ({
+                    label: photo.label,
+                    fileName: photo.fileName,
+                    fileSize: photo.fileSize,
+                    url: uploadedImageURLs[idx]?.url || '',
+                    publicId: uploadedImageURLs[idx]?.publicId || ''
+                })),
+                images: uploadedImageURLs
+            };
+
+            console.log('Exchange Form Data:', payload);
+            toastId = toast.loading('Processing device exchange...');
+            const { data: res } = await axios.post('http://localhost:5000/exchange', payload);
+            if (!res?.success) {
+                throw new Error(res?.message || 'Exchange Failed');
+            }
+            toast.success(
+                res.exchangeNo ? `${res.message || 'Exchange completed'} (${res.exchangeNo})` : (res.message || 'Exchange completed successfully'),
+                { id: toastId }
+            );
+            queryClient.invalidateQueries({ queryKey: ['products-for-exchange-target'] });
+            resetFormState();
+        } catch (err) {
+            if (toastId) {
+                toast.error(err.response?.data?.message || err.message || 'Failed to process exchange', { id: toastId });
+            } else {
+                toast.error(err.response?.data?.message || err.message || 'Failed to process exchange');
+            }
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -760,6 +856,21 @@ const NewExchangePage = () => {
                                 value={formData.model}
                                 onChange={handleChange}
                                 placeholder="e.g. A2894 / SM-S918B"
+                                className="input w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                            />
+                        </div>
+
+                        {/* Variant */}
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                Variant <span className="text-slate-400 font-normal lowercase">(ram/storage/color)</span>
+                            </label>
+                            <input
+                                type="text"
+                                name="variant"
+                                value={formData.variant}
+                                onChange={handleChange}
+                                placeholder="e.g. 8/256GB • Space Black"
                                 className="input w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                             />
                         </div>
@@ -1289,12 +1400,12 @@ const NewExchangePage = () => {
                                             {selectedTargetProduct.name}
                                         </h3>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${(selectedTargetProduct.quantity || 0) > 0
+                                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${getProductStock(selectedTargetProduct) > 0
                                                 ? 'bg-emerald-100 text-emerald-800'
                                                 : 'bg-rose-100 text-rose-800'
                                                 }`}>
-                                                {(selectedTargetProduct.quantity || 0) > 0
-                                                    ? `${selectedTargetProduct.quantity} units in stock`
+                                                {getProductStock(selectedTargetProduct) > 0
+                                                    ? `${getProductStock(selectedTargetProduct)} units in stock`
                                                     : 'Out of stock'}
                                             </span>
                                             {selectedVariant && (
@@ -1334,15 +1445,21 @@ const NewExchangePage = () => {
                                     </label>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                         {selectedTargetProduct.variants.map((v, i) => {
-                                            const isCurrent = selectedVariant?.title === v.title;
+                                            const isCurrent = selectedVariant?.variantId
+                                                ? selectedVariant.variantId === v.variantId
+                                                : selectedVariant?.title === v.title;
+                                            const isVariantOutOfStock = (Number(v.quantity) || 0) <= 0;
                                             return (
                                                 <button
                                                     key={v.variantId || i}
                                                     type="button"
+                                                    disabled={isVariantOutOfStock}
                                                     onClick={() => handleSelectVariant(v)}
-                                                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${isCurrent
-                                                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                                        : 'bg-white text-slate-800 border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/50'
+                                                    className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between ${isVariantOutOfStock
+                                                        ? 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed'
+                                                        : isCurrent
+                                                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs cursor-pointer'
+                                                            : 'bg-white text-slate-800 border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/50 cursor-pointer'
                                                         }`}
                                                 >
                                                     <div className="flex items-center justify-between gap-1">
@@ -1363,6 +1480,41 @@ const NewExchangePage = () => {
                                     </div>
                                 </div>
                             )}
+
+                            {/* Outbound Store Device IMEI Selection */}
+                            {selectedTargetProduct && (selectedTargetProduct.hasImei || (Array.isArray(selectedVariant?.imeis) && selectedVariant.imeis.length > 0)) && (
+                                <div className="mt-3 pt-3 border-t border-blue-200/70">
+                                    <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">
+                                        Select Store Device IMEI <span className="text-red-500">*</span>
+                                    </label>
+                                    {Array.isArray(selectedVariant?.imeis) && selectedVariant.imeis.length > 0 ? (
+                                        <select
+                                            value={selectedTargetImei ? getImeiValue(selectedTargetImei) : ''}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                const matched = selectedVariant.imeis.find((im) => getImeiValue(im) === val) || null;
+                                                setSelectedTargetImei(matched);
+                                            }}
+                                            className="w-full px-3 py-2 text-xs font-mono bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-800"
+                                        >
+                                            <option value="">-- Choose IMEI handed to customer --</option>
+                                            {selectedVariant.imeis.map((im, idx) => {
+                                                const imei1 = getImeiValue(im);
+                                                const imei2 = typeof im === 'object' && im !== null ? im.imei2 : '';
+                                                return (
+                                                    <option key={imei1 || idx} value={imei1}>
+                                                        {imei1}{imei2 ? ` / ${imei2}` : ''}
+                                                    </option>
+                                                );
+                                            })}
+                                        </select>
+                                    ) : (
+                                        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                            No available IMEIs found for this variant.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     ) : (
                         /* Product Search & Selection Mode */
@@ -1374,7 +1526,7 @@ const NewExchangePage = () => {
                                         type="text"
                                         value={productSearchInput}
                                         onChange={handleProductSearchChange}
-                                        placeholder="Search store inventory by phone name, brand, or model (e.g. Pixel, iPhone, Samsung)..."
+                                        placeholder="Search store inventory by phone name, brand, model, barcode, or IMEI..."
                                         className="input w-full pl-9 pr-9 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                                     />
                                     {isFetchingCatalog ? (
@@ -1446,7 +1598,8 @@ const NewExchangePage = () => {
                                         const minPrice = prod.variants?.length
                                             ? Math.min(...prod.variants.map((v) => Number(v.mrp || v.retailPrice || 0)))
                                             : 0;
-                                        const isOutOfStock = (prod.quantity || 0) <= 0;
+                                        const totalStock = getProductStock(prod);
+                                        const isOutOfStock = totalStock <= 0;
 
                                         return (
                                             <div
@@ -1491,7 +1644,7 @@ const NewExchangePage = () => {
                                                             </span>
                                                             <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${isOutOfStock ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'
                                                                 }`}>
-                                                                {isOutOfStock ? 'Out of stock' : `${prod.quantity} in stock`}
+                                                                {isOutOfStock ? 'Out of stock' : `${totalStock} in stock`}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -1499,11 +1652,21 @@ const NewExchangePage = () => {
 
                                                 <button
                                                     type="button"
+                                                    disabled={isOutOfStock}
                                                     onClick={() => handleSelectTargetProduct(prod)}
-                                                    className="mt-3 btn btn-xs w-full bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 rounded-lg font-semibold transition-colors cursor-pointer gap-1"
+                                                    className={`mt-3 btn btn-xs w-full rounded-lg font-semibold transition-colors gap-1 ${isOutOfStock
+                                                        ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                                        : 'bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 cursor-pointer'
+                                                        }`}
                                                 >
-                                                    <Check size={12} />
-                                                    <span>Select Device</span>
+                                                    {isOutOfStock ? (
+                                                        <span>Out of Stock</span>
+                                                    ) : (
+                                                        <>
+                                                            <Check size={12} />
+                                                            <span>Select Device</span>
+                                                        </>
+                                                    )}
                                                 </button>
                                             </div>
                                         );
@@ -1803,7 +1966,7 @@ const NewExchangePage = () => {
                                     <option value="Nagad">Nagad</option>
                                     <option value="Card">Card </option>
                                     <option value="Bank Transfer">Bank</option>
-                                    <option value="Bank Transfer">Others</option>
+                                    <option value="Others">Others</option>
                                 </select>
                             </div>
 
@@ -1886,10 +2049,20 @@ const NewExchangePage = () => {
                         </button>
                         <button
                             type="submit"
-                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none rounded-xl shadow-sm shadow-indigo-200 px-5 gap-1.5 cursor-pointer font-semibold"
+                            disabled={isSubmitting}
+                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl shadow-sm shadow-indigo-200 px-5 gap-1.5 cursor-pointer disabled:cursor-not-allowed font-semibold"
                         >
-                            <CheckCircle2 size={16} />
-                            <span>Complete</span>
+                            {isSubmitting ? (
+                                <>
+                                    <span className="loading loading-spinner loading-xs"></span>
+                                    <span>Processing...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <CheckCircle2 size={16} />
+                                    <span>Complete</span>
+                                </>
+                            )}
                         </button>
                     </div>
                 </div>

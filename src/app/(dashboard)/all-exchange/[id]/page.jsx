@@ -1,0 +1,891 @@
+"use client";
+import React, { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import Link from "next/link";
+import { format } from "date-fns";
+import toast from "react-hot-toast";
+import Swal from "sweetalert2";
+import { ArrowLeft, ArrowRightLeft, Printer, Edit, DollarSign, CheckCircle2, AlertCircle, Wrench, Trash2, User, Phone, MapPin, CreditCard, Smartphone, Package, FileText, BatteryCharging, ShieldAlert, Clock, Tag, Barcode, RotateCcw, Image as ImageIcon, ExternalLink, Check, X } from "lucide-react";
+import EditExchangeModal from "../EditExchangeModal";
+import SettleDueModal from "../SettleDueModal";
+import CompleteRepairModal from "../CompleteRepairModal";
+
+const getOptionBadgeClass = (optionId) => {
+    switch (optionId) {
+        case 1:
+            return "bg-indigo-50 text-indigo-700 border-indigo-200";
+        case 2:
+            return "bg-emerald-50 text-emerald-700 border-emerald-200";
+        case 3:
+            return "bg-violet-50 text-violet-700 border-violet-200";
+        case 4:
+            return "bg-amber-50 text-amber-800 border-amber-200";
+        default:
+            return "bg-slate-100 text-slate-700 border-slate-200";
+    }
+};
+
+const getGradeBadgeClass = (grade) => {
+    switch (String(grade || "").toLowerCase()) {
+        case "good":
+            return "bg-emerald-50 text-emerald-700 border-emerald-200";
+        case "average":
+            return "bg-amber-50 text-amber-700 border-amber-200";
+        case "damaged":
+            return "bg-orange-50 text-orange-700 border-orange-200";
+        case "faulty":
+            return "bg-rose-50 text-rose-700 border-rose-200";
+        default:
+            return "bg-slate-100 text-slate-600 border-slate-200";
+    }
+};
+
+const getDeviceStatusMeta = (status) => {
+    switch (String(status || "").toLowerCase()) {
+        case "active":
+            return { label: "In Stock", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        case "pending_repair":
+            return { label: "Pending Repair", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+        case "sold":
+            return { label: "Resold", cls: "bg-sky-50 text-sky-700 border-sky-200" };
+        case "deactive":
+            return { label: "Deactive", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+        case "removed":
+            return { label: "Removed", cls: "bg-rose-50 text-rose-600 border-rose-200" };
+        default:
+            return { label: status || "Unknown", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+    }
+};
+
+const formatImeiPair = (imeiObj) => {
+    if (!imeiObj) return "";
+    if (typeof imeiObj === "object") {
+        return [imeiObj.imei1, imeiObj.imei2].filter(Boolean).join(" / ");
+    }
+    return String(imeiObj);
+};
+
+export default function ExchangeDetailsPage() {
+    const { id } = useParams();
+    const router = useRouter();
+    const queryClient = useQueryClient();
+
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isSettleOpen, setIsSettleOpen] = useState(false);
+    const [isCompleteRepairOpen, setIsCompleteRepairOpen] = useState(false);
+    const [previewPhoto, setPreviewPhoto] = useState(null);
+
+    const {data: exchange,isLoading,isError,error,refetch} = useQuery({
+        queryKey: ["exchange-details", id],
+        queryFn: async () => {
+            try {
+                const { data } = await axios.get(`http://localhost:5000/exchanges/${id}`);
+                return data;
+            } catch (err) {
+                const status = err?.response?.status;
+                const msg = err?.response?.data?.message;
+                // Fallback if backend mounted getExchangeById at /exchange/:id instead of /exchanges/:id
+                if (status === 404 && msg !== "Exchange record not found") {
+                    const { data } = await axios.get(`http://localhost:5000/exchange/${id}`);
+                    return data;
+                }
+                throw err;
+            }
+        },
+        enabled: Boolean(id)
+    });
+
+    const formatCurrency = (val) => {
+        const num = Number(val) || 0;
+        return `৳${num.toLocaleString("en-BD", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    };
+
+    const formatDateTime = (dateVal) => {
+        if (!dateVal) return "—";
+        try {
+            return format(new Date(dateVal), "dd MMM yyyy, hh:mm a");
+        } catch {
+            return String(dateVal);
+        }
+    };
+
+    const refreshAll = async () => {
+        queryClient.invalidateQueries({ queryKey: ["exchanges-list"] });
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+        await refetch();
+    };
+
+    const handleDelete = async () => {
+        if (!exchange) return;
+        const label = exchange.exchangeNo || exchange.invoiceNo || exchange.productName || "this exchange";
+        const result = await Swal.fire({
+            title: "Delete Exchange Record?",
+            html: `<div class="text-sm text-slate-600 space-y-1.5">
+                <p>Are you sure you want to delete <strong class="font-mono text-slate-900">${label}</strong>?</p>
+                <p class="text-xs text-rose-600">This will remove the exchange record and linked transaction entries.</p>
+            </div>`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#e11d48",
+            cancelButtonColor: "#64748b",
+            confirmButtonText: "Yes, delete it",
+            reverseButtons: true,
+            scrollbarPadding: false,
+            heightAuto: false
+        });
+
+        if (!result.isConfirmed) return;
+
+        const toastId = toast.loading("Deleting exchange record...");
+        try {
+            await axios.delete(`http://localhost:5000/exchange/${exchange._id}`);
+            toast.success("Exchange record deleted successfully", { id: toastId });
+            queryClient.invalidateQueries({ queryKey: ["exchanges-list"] });
+            queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+            router.push("/all-exchange");
+        } catch (err) {
+            toast.error(err?.response?.data?.message || err.message || "Failed to delete exchange record", {
+                id: toastId
+            });
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <div className="p-8 max-w-6xl mx-auto flex flex-col items-center justify-center min-h-[55vh] gap-3">
+                <span className="loading loading-spinner loading-lg text-indigo-600" />
+                <p className="text-sm font-medium text-slate-500">Loading exchange details...</p>
+            </div>
+        );
+    }
+
+    if (isError || !exchange) {
+        return (
+            <div className="p-8 max-w-xl mx-auto text-center space-y-4">
+                <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                    <AlertCircle size={32} />
+                </div>
+                <h2 className="text-xl font-bold text-slate-800">Exchange Record Not Found</h2>
+                <p className="text-sm text-slate-500">
+                    {error?.response?.data?.message ||
+                        `We could not find an exchange record matching identifier: ${id}.`}
+                </p>
+                <div className="flex justify-center gap-3 pt-2">
+                    <button type="button" onClick={() => router.push("/all-exchange")} className="btn btn-sm btn-outline gap-2 rounded-xl cursor-pointer">
+                        <ArrowLeft size={16} /> Back to All Exchanges
+                    </button>
+                    <button type="button" onClick={() => refetch()} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-2 rounded-xl cursor-pointer">
+                        <RotateCcw size={16} /> Retry
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    const exchangeCode =
+        exchange.exchangeNo ||
+        exchange.invoiceNo ||
+        `EX-${String(exchange._id || id).slice(-6).toUpperCase()}`;
+
+    const totalDue = Math.max(0, Number(exchange.totalDue) || 0);
+    const customerDue = Math.max(0, Number(exchange.customerDue) || 0);
+    const shopDue = Math.max(0, Number(exchange.shopDue) || 0);
+    const isSettled = exchange.isSettled ?? totalDue <= 0;
+
+    const tradeInValue = Number(exchange.tradeInValue) || 0;
+    const repairCost = Number(exchange.repairCost) || 0;
+    const totalInvestment = Number(exchange.totalInvestment) || tradeInValue + repairCost;
+    const targetResalePrice = Number(exchange.targetResalePrice) || 0;
+    const hasResalePrice = targetResalePrice > 0 && exchange.isResalePriceSet !== false;
+    const expectedProfit = hasResalePrice ? targetResalePrice - totalInvestment : 0;
+
+    const storeFinalPrice = Number(exchange.storeFinalPrice ?? exchange.targetProduct?.finalPrice) || 0;
+    const storeMrp = Number(exchange.targetProduct?.mrp) || storeFinalPrice;
+    const storeDiscountAmt = Number(exchange.targetProduct?.discountAmount) || Math.max(0, storeMrp - storeFinalPrice);
+
+    const deviceMeta = getDeviceStatusMeta(exchange.deviceStatus);
+    const canActivateRepair =
+        Boolean(exchange.productId) &&
+        exchange.deviceStatus !== "sold" &&
+        exchange.deviceStatus !== "removed" &&
+        (exchange.deviceStatus === "pending_repair" || !hasResalePrice);
+
+    const customerName = exchange.customerName || exchange.customer?.name || "Walk-In Customer";
+    const customerPhone = exchange.customer?.phone || exchange.sellerNumber || "";
+    const customerNid = exchange.customer?.nid || exchange.sellerNid || "";
+    const customerAddress = exchange.customer?.address || exchange.sellerAddress || "";
+
+    const targetImeiText = formatImeiPair(exchange.targetProduct?.selectedImei) ||
+        (Array.isArray(exchange.targetProduct?.imeis)
+            ? exchange.targetProduct.imeis.map(formatImeiPair).filter(Boolean).join(", ")
+            : "");
+
+    // Collect device photos from phonePhotos or images arrays
+    const rawPhotos = Array.isArray(exchange.phonePhotos) && exchange.phonePhotos.length > 0
+        ? exchange.phonePhotos
+        : Array.isArray(exchange.images)
+            ? exchange.images
+            : [];
+    const photos = rawPhotos
+        .map((p, idx) => {
+            if (typeof p === "string") return { url: p, label: `Photo ${idx + 1}` };
+            if (p?.url) return { url: p.url, label: p.label || p.fileName || `Photo ${idx + 1}` };
+            return null;
+        })
+        .filter(Boolean);
+
+    const transactions = Array.isArray(exchange.transactions) ? exchange.transactions : [];
+    const linkedSale = exchange.sale || exchange.linkedSale || null;
+    const linkedProduct = exchange.product || exchange.linkedProduct || null;
+
+    return (
+        <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 min-h-screen">
+            {/* Top Navigation & Actions */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <Link href="/all-exchange" className="hover:text-indigo-600 font-semibold inline-flex items-center gap-1 transition-colors">
+                        <ArrowLeft size={14} /> All Exchanges
+                    </Link>
+                    <span>/</span>
+                    <span className="font-mono text-slate-800 font-bold">{exchangeCode}</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => router.push("/all-exchange")} className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 gap-1.5 rounded-xl cursor-pointer">
+                        <ArrowLeft size={14} /> Back
+                    </button>
+
+                    {!isSettled && (
+                        <button type="button" onClick={() => setIsSettleOpen(true)} className="btn btn-sm bg-rose-600 hover:bg-rose-700 text-white border-none gap-1.5 rounded-xl shadow-xs cursor-pointer">
+                            <DollarSign size={14} /> Settle Due ({formatCurrency(totalDue)})
+                        </button>
+                    )}
+
+                    {canActivateRepair && (
+                        <button type="button" onClick={() => setIsCompleteRepairOpen(true)} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-none gap-1.5 rounded-xl shadow-xs cursor-pointer">
+                            <Wrench size={14} /> Complete Repair &amp; Activate
+                        </button>
+                    )}
+
+                    <button type="button" onClick={() => setIsEditOpen(true)} className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 gap-1.5 rounded-xl cursor-pointer">
+                        <Edit size={14} /> Edit
+                    </button>
+
+                    <button type="button" disabled title="Print is currently disabled" className="btn btn-sm bg-indigo-600 text-white border-none gap-1.5 rounded-xl shadow-xs opacity-50 cursor-not-allowed">
+                        <Printer size={14} /> Print
+                    </button>
+
+                    <button type="button" onClick={handleDelete} className="btn btn-sm bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 gap-1.5 rounded-xl cursor-pointer">
+                        <Trash2 size={14} /> Delete
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Sheet */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-8 space-y-6 print:border-none print:shadow-none print:p-0">
+                {/* Document Header */}
+                <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
+                    <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                            <ArrowRightLeft size={22} />
+                        </div>
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                                Mr. Tech World
+                            </h1>
+                            <p className="text-xs text-slate-500">Device Exchange &amp; Buyback Record</p>
+                        </div>
+                    </div>
+
+                    <div className="sm:text-right space-y-1.5">
+                        <div className="flex flex-wrap sm:justify-end items-center gap-2">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${getOptionBadgeClass(exchange.optionId)}`}>
+                                {exchange.optionType || "Exchange"}
+                            </span>
+                            {isSettled ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <CheckCircle2 size={12} /> Settled
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <AlertCircle size={12} /> Due: {formatCurrency(totalDue)}
+                                </span>
+                            )}
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${deviceMeta.cls}`}>
+                                {deviceMeta.label}
+                            </span>
+                        </div>
+                        <div className="font-mono text-lg sm:text-xl font-bold text-slate-900">
+                            {exchangeCode}
+                        </div>
+                        <div className="text-xs text-slate-500 flex items-center sm:justify-end gap-1.5">
+                            <Clock size={13} className="text-slate-400" />
+                            <span>{formatDateTime(exchange.purchaseDate || exchange.createdAt)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Financial Summary Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Trade-In Valuation
+                        </span>
+                        <span className="text-lg font-extrabold font-mono text-slate-900 mt-1 block">
+                            {formatCurrency(tradeInValue)}
+                        </span>
+                        <span className="text-[11px] text-slate-500">Inbound device credit</span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Store Device Price
+                        </span>
+                        <span className="text-lg font-extrabold font-mono text-indigo-700 mt-1 block">
+                            {exchange.hasStoreDevice ? formatCurrency(storeFinalPrice) : "—"}
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                            {exchange.hasStoreDevice
+                                ? storeDiscountAmt > 0
+                                    ? `MRP ${formatCurrency(storeMrp)} (-${formatCurrency(storeDiscountAmt)})`
+                                    : "Outbound device"
+                                : "Direct Buyback"}
+                        </span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Cash Settlement
+                        </span>
+                        {exchange.optionId === 2 ? (
+                            <>
+                                <span className="text-lg font-extrabold font-mono text-emerald-600 mt-1 block">
+                                    +{formatCurrency(exchange.customerPaidAmount)}
+                                </span>
+                                <span className="text-[11px] text-slate-500">
+                                    Customer paid ({exchange.cashPaymentMethod || exchange.paymentMethod || "Cash"})
+                                </span>
+                            </>
+                        ) : exchange.optionId === 3 || exchange.optionId === 4 ? (
+                            <>
+                                <span className="text-lg font-extrabold font-mono text-rose-600 mt-1 block">
+                                    -{formatCurrency(exchange.shopPayoutAmount)}
+                                </span>
+                                <span className="text-[11px] text-slate-500">
+                                    Shop paid ({exchange.cashPaymentMethod || exchange.paymentMethod || "Cash"})
+                                </span>
+                            </>
+                        ) : (
+                            <>
+                                <span className="text-lg font-extrabold font-mono text-indigo-600 mt-1 block">
+                                    ৳0
+                                </span>
+                                <span className="text-[11px] text-slate-500">Even 1:1 Swap</span>
+                            </>
+                        )}
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Due Balance
+                        </span>
+                        <span className={`text-lg font-extrabold font-mono mt-1 block ${totalDue > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                            {totalDue > 0 ? formatCurrency(totalDue) : "Settled"}
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                            {totalDue > 0
+                                ? customerDue > 0
+                                    ? `Customer owes ${formatCurrency(customerDue)}`
+                                    : `Shop owes ${formatCurrency(shopDue || totalDue)}`
+                                : "No remaining balance"}
+                        </span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 col-span-2 lg:col-span-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            Resale Economics
+                        </span>
+                        <span className="text-lg font-extrabold font-mono text-purple-700 mt-1 block">
+                            {hasResalePrice ? formatCurrency(targetResalePrice) : "Not Set"}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block">
+                            Inv: {formatCurrency(totalInvestment)}
+                            {hasResalePrice && (
+                                <span className={`ml-1.5 font-semibold ${expectedProfit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                                    ({expectedProfit >= 0 ? "+" : ""}
+                                    {formatCurrency(expectedProfit)})
+                                </span>
+                            )}
+                        </span>
+                    </div>
+                </div>
+
+                {/* Customer KYC + Reference Links */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div className="lg:col-span-2 rounded-xl border border-slate-200 p-4 space-y-3">
+                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <User size={14} className="text-purple-600" />
+                            <span>Customer / Seller KYC</span>
+                        </h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div className="flex items-start gap-2">
+                                <User size={14} className="text-slate-400 mt-0.5 shrink-0" />
+                                <div>
+                                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                                        Full Name
+                                    </span>
+                                    <span className="font-semibold text-slate-900 text-sm">{customerName}</span>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-2">
+                                <Phone size={14} className="text-slate-400 mt-0.5 shrink-0" />
+                                <div>
+                                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                                        Phone Number
+                                    </span>
+                                    <span className="font-mono font-semibold text-slate-800">
+                                        {customerPhone || "—"}
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-2">
+                                <CreditCard size={14} className="text-slate-400 mt-0.5 shrink-0" />
+                                <div>
+                                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                                        NID / ID Number
+                                    </span>
+                                    <span className="font-mono font-medium text-slate-800">
+                                        {customerNid || "—"}
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-2">
+                                <MapPin size={14} className="text-slate-400 mt-0.5 shrink-0" />
+                                <div>
+                                    <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                                        Address
+                                    </span>
+                                    <span className="font-medium text-slate-800">
+                                        {customerAddress || "—"}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {(exchange.notes || exchange.note) && (
+                            <div className="pt-2 border-t border-slate-100 text-xs">
+                                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">
+                                    Notes
+                                </span>
+                                <p className="text-slate-700">{exchange.notes || exchange.note}</p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Linked Records & Payment Meta */}
+                    <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <FileText size={14} className="text-indigo-600" />
+                            <span>Linked Records</span>
+                        </h2>
+                        <div className="space-y-2.5 text-xs">
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Payment Method</span>
+                                <span className="font-semibold text-slate-800">
+                                    {exchange.cashPaymentMethod || exchange.paymentMethod || "Trade-In Credit"}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Payment Status</span>
+                                <span className="font-semibold capitalize text-slate-800">
+                                    {exchange.paymentStatus || (isSettled ? "paid" : "due")}
+                                </span>
+                            </div>
+
+                            {exchange.productId && (
+                                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                    <span className="text-slate-500 flex items-center gap-1">
+                                        <Package size={13} className="text-slate-400" /> Inbound Stock
+                                    </span>
+                                    <Link href={`/product/${exchange.productId}`} className="font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1 print:hidden">
+                                        <span>View Product</span>
+                                        <ExternalLink size={12} />
+                                    </Link>
+                                </div>
+                            )}
+
+                            {(exchange.saleId || linkedSale?._id) && (
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-slate-500 flex items-center gap-1">
+                                        <FileText size={13} className="text-slate-400" /> Outbound Sale
+                                    </span>
+                                    <Link href={`/sales-report/${exchange.saleId || linkedSale?._id}`} className="font-mono font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1">
+                                        <span>{exchange.saleInvoiceNo || linkedSale?.invoiceNo || "View Sale"}</span>
+                                        <ExternalLink size={12} className="print:hidden" />
+                                    </Link>
+                                </div>
+                            )}
+
+                            {linkedProduct?.stock !== undefined && (
+                                <div className="flex items-center justify-between">
+                                    <span className="text-slate-500">Current Inventory Qty</span>
+                                    <span className="font-mono font-bold text-slate-800">
+                                        {linkedProduct.stock}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Devices Side-by-Side: Inbound Trade-In vs Outbound Store Device */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* Inbound Trade-In Device */}
+                    <div className="rounded-xl border border-slate-200 p-4 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                                <Smartphone size={14} className="text-indigo-600" />
+                                <span>Inbound Trade-In Device (Customer → Shop)</span>
+                            </h2>
+                            <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${getGradeBadgeClass(exchange.physicalGrade)}`}>
+                                {exchange.physicalGrade || "good"}
+                            </span>
+                        </div>
+
+                        <div className="flex items-start gap-3.5">
+                            {exchange.productThumbnail || photos[0]?.url ? (
+                                <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={exchange.productThumbnail || photos[0]?.url} alt={exchange.productName || "Inbound Device"} className="w-full h-full object-cover" />
+                                </div>
+                            ) : (
+                                <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+                                    <Smartphone size={26} />
+                                </div>
+                            )}
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <div className="font-bold text-slate-900 text-base leading-snug">
+                                    {exchange.productName || "Used Device"}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                    {exchange.productBrand && <span>Brand: {exchange.productBrand}</span>}
+                                    {exchange.productModel && <span>Model: {exchange.productModel}</span>}
+                                    {exchange.inboundVariantTitle && (
+                                        <span className="badge badge-xs bg-slate-100 border-slate-200 text-slate-700">
+                                            {exchange.inboundVariantTitle}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                                    {exchange.batteryHealth !== null &&
+                                        exchange.batteryHealth !== undefined &&
+                                        exchange.batteryHealth !== "" && (
+                                            <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                                <BatteryCharging size={14} className="text-emerald-600" />
+                                                Battery: {exchange.batteryHealth}%
+                                            </span>
+                                        )}
+                                    {exchange.usedTime && (
+                                        <span className="text-slate-600">Used: {exchange.usedTime}</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* IMEI / Serial */}
+                        {(exchange.inboundImei1 || exchange.inboundImei2) && (
+                            <div className="bg-slate-50 border border-slate-200/70 rounded-lg px-3 py-2 text-xs flex flex-wrap items-center gap-x-4 gap-y-1">
+                                {exchange.inboundImei1 && (
+                                    <span className="font-mono text-slate-700">
+                                        <span className="text-slate-400 font-sans font-semibold mr-1">IMEI 1:</span>
+                                        {exchange.inboundImei1}
+                                    </span>
+                                )}
+                                {exchange.inboundImei2 && (
+                                    <span className="font-mono text-slate-700">
+                                        <span className="text-slate-400 font-sans font-semibold mr-1">IMEI 2:</span>
+                                        {exchange.inboundImei2}
+                                    </span>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Accessories */}
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="text-slate-500 font-medium mr-1">Accessories:</span>
+                            {[
+                                { key: "box", label: "Original Box" },
+                                { key: "charger", label: "Charger" },
+                                { key: "memo", label: "Original Memo" }
+                            ].map((acc) => {
+                                const present = Boolean(exchange.accessories?.[acc.key]);
+                                return (
+                                    <span key={acc.key} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium ${present ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-400 border-slate-200"}`}>
+                                        {present ? <Check size={11} /> : <X size={11} />}
+                                        {acc.label}
+                                    </span>
+                                );
+                            })}
+                        </div>
+
+                        {/* Condition, Repair & Pricing */}
+                        <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                            <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2.5">
+                                <div>
+                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        Repair Cost
+                                    </span>
+                                    <span className="font-mono font-bold text-slate-800">
+                                        {formatCurrency(repairCost)}
+                                    </span>
+                                </div>
+                                <div>
+                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        Investment
+                                    </span>
+                                    <span className="font-mono font-bold text-purple-700">
+                                        {formatCurrency(totalInvestment)}
+                                    </span>
+                                </div>
+                                <div>
+                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        Resale Price
+                                    </span>
+                                    <span className="font-mono font-bold text-emerald-700">
+                                        {hasResalePrice ? formatCurrency(targetResalePrice) : "Not Set"}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {exchange.hasDeviceIssues && (
+                                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                                    <ShieldAlert size={14} className="text-rose-600 shrink-0 mt-0.5" />
+                                    <div>
+                                        <span className="font-bold block">Reported Device Issues</span>
+                                        <span>{exchange.deviceIssuesDetails || "Issues marked without details."}</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {exchange.hasRepairHistory && (
+                                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">
+                                    <Wrench size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                                    <div>
+                                        <span className="font-bold block">Past Repair History</span>
+                                        <span>{exchange.repairHistoryDetails || "Prior repair history noted."}</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Outbound Store Device */}
+                    <div className="rounded-xl border border-slate-200 p-4 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                                <Tag size={14} className="text-emerald-600" />
+                                <span>Outbound Store Device (Shop → Customer)</span>
+                            </h2>
+                            {exchange.saleInvoiceNo && (
+                                <span className="font-mono text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                                    {exchange.saleInvoiceNo}
+                                </span>
+                            )}
+                        </div>
+
+                        {exchange.hasStoreDevice && exchange.targetProduct ? (
+                            <div className="space-y-4">
+                                <div className="flex items-start gap-3.5">
+                                    {exchange.targetProduct.image ? (
+                                        <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src={exchange.targetProduct.image} alt={exchange.targetProduct.name || "Store Device"} className="w-full h-full object-cover" />
+                                        </div>
+                                    ) : (
+                                        <div className="w-16 h-16 rounded-xl border border-slate-200 bg-indigo-50 text-indigo-500 flex items-center justify-center shrink-0">
+                                            <Smartphone size={26} />
+                                        </div>
+                                    )}
+
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                        <div className="font-bold text-slate-900 text-base leading-snug">
+                                            {exchange.targetProduct.name || "Store Device"}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                            {exchange.targetProduct.brand && (
+                                                <span>Brand: {exchange.targetProduct.brand}</span>
+                                            )}
+                                            {exchange.targetProduct.model && (
+                                                <span>Model: {exchange.targetProduct.model}</span>
+                                            )}
+                                            {exchange.targetProduct.variantTitle && (
+                                                <span className="badge badge-xs bg-indigo-50 border-indigo-200 text-indigo-700">
+                                                    {exchange.targetProduct.variantTitle}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {(targetImeiText || exchange.targetProduct.barcode) && (
+                                    <div className="bg-slate-50 border border-slate-200/70 rounded-lg px-3 py-2 text-xs flex flex-wrap items-center gap-x-4 gap-y-1">
+                                        {targetImeiText && (
+                                            <span className="font-mono text-slate-700">
+                                                <span className="text-slate-400 font-sans font-semibold mr-1">
+                                                    IMEI:
+                                                </span>
+                                                {targetImeiText}
+                                            </span>
+                                        )}
+                                        {exchange.targetProduct.barcode && (
+                                            <span className="font-mono text-slate-700 inline-flex items-center gap-1">
+                                                <Barcode size={12} className="text-slate-400" />
+                                                {exchange.targetProduct.barcode}
+                                            </span>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-3 text-xs">
+                                    <div>
+                                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                            Device MRP
+                                        </span>
+                                        <span className="font-mono font-bold text-slate-800">
+                                            {formatCurrency(storeMrp)}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                            Discount
+                                        </span>
+                                        <span className="font-mono font-bold text-rose-600">
+                                            -{formatCurrency(storeDiscountAmt)}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                            Final Price
+                                        </span>
+                                        <span className="font-mono font-bold text-indigo-700">
+                                            {formatCurrency(storeFinalPrice)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {exchange.targetProduct.productId && (
+                                    <div className="pt-1 print:hidden">
+                                        <Link href={`/product/${exchange.targetProduct.productId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                                            <Package size={13} />
+                                            <span>View Store Product in Catalog</span>
+                                            <ExternalLink size={12} />
+                                        </Link>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="h-40 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 flex flex-col items-center justify-center text-center p-4">
+                                <DollarSign size={24} className="text-amber-500 mb-1.5" />
+                                <p className="text-sm font-semibold text-slate-700">Direct Buyback Transaction</p>
+                                <p className="text-xs text-slate-500 mt-0.5 max-w-xs">
+                                    No outbound store device was issued in this transaction. The shop purchased the
+                                    customer&apos;s device directly.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Device Photos Gallery (if present) */}
+                {photos.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <ImageIcon size={14} className="text-indigo-600" />
+                            <span>Trade-In Device Photos ({photos.length})</span>
+                        </h2>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                            {photos.map((photo, idx) => (
+                                <button key={idx} type="button" onClick={() => setPreviewPhoto(photo)} className="group text-left rounded-xl border border-slate-200 overflow-hidden bg-slate-50 hover:border-indigo-400 transition-colors cursor-pointer">
+                                    <div className="aspect-square overflow-hidden bg-slate-100">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={photo.url} alt={photo.label} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+                                    </div>
+                                    <div className="px-2 py-1.5 text-[11px] font-medium text-slate-600 truncate">
+                                        {photo.label}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Linked Financial Transactions (if returned by API enrichment) */}
+                {transactions.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <CreditCard size={14} className="text-emerald-600" />
+                            <span>Linked Transaction Entries ({transactions.length})</span>
+                        </h2>
+                        <div className="overflow-x-auto">
+                            <table className="table table-xs w-full">
+                                <thead>
+                                    <tr className="bg-slate-50 text-slate-600">
+                                        <th>Date</th>
+                                        <th>Type / Description</th>
+                                        <th>Method</th>
+                                        <th className="text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {transactions.map((tx, idx) => (
+                                        <tr key={tx._id || idx} className="border-b border-slate-100">
+                                            <td className="text-slate-500 whitespace-nowrap">
+                                                {formatDateTime(tx.createdAt || tx.date)}
+                                            </td>
+                                            <td className="font-medium text-slate-800">
+                                                {tx.description || tx.title || tx.type || "Transaction"}
+                                            </td>
+                                            <td className="text-slate-600">
+                                                {tx.paymentMethod || tx.method || "—"}
+                                            </td>
+                                            <td className="text-right font-mono font-bold text-slate-900">
+                                                {formatCurrency(tx.amount)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Image Preview Lightbox */}
+            {previewPhoto && (
+                <dialog className="modal modal-open z-50">
+                    <div className="modal-box max-w-2xl bg-white p-4 rounded-2xl">
+                        <div className="flex items-center justify-between mb-3">
+                            <span className="text-sm font-bold text-slate-800">{previewPhoto.label}</span>
+                            <button type="button" onClick={() => setPreviewPhoto(null)} className="btn btn-sm btn-circle btn-ghost cursor-pointer">
+                                <X size={18} />
+                            </button>
+                        </div>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={previewPhoto.url} alt={previewPhoto.label} className="w-full max-h-[75vh] object-contain rounded-xl bg-slate-100" />
+                    </div>
+                    <div className="modal-backdrop bg-slate-900/60" onClick={() => setPreviewPhoto(null)} />
+                </dialog>
+            )}
+
+            {/* Modals */}
+            <EditExchangeModal key={isEditOpen ? `edit-${exchange._id}` : "edit-closed"} exchange={isEditOpen ? exchange : null} isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} onUpdated={refreshAll} />
+
+            <SettleDueModal key={isSettleOpen ? `settle-${exchange._id}` : "settle-closed"} exchange={isSettleOpen ? exchange : null} isOpen={isSettleOpen} onClose={() => setIsSettleOpen(false)} onSettled={refreshAll} />
+
+            <CompleteRepairModal key={isCompleteRepairOpen ? `repair-${exchange._id}` : "repair-closed"} exchange={isCompleteRepairOpen ? exchange : null} isOpen={isCompleteRepairOpen} onClose={() => setIsCompleteRepairOpen(false)} onCompleted={refreshAll} />
+        </div>
+    );
+}

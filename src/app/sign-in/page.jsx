@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { authClient } from '../lib/auth-client';
+import { authClient, useSession } from '../lib/auth-client';
 
 const SignIn = () => {
+    const { refetch } = useSession()
     const [loading, setLoading] = useState(false)
     const router = useRouter()
     const handleSingIn = async (e) => {
@@ -17,8 +18,9 @@ const SignIn = () => {
         delete formData.remember
         const { data, error } = await authClient.signIn.email(formData);
         if (data) {
+            await refetch()
             router.push("/")
-            router.refresh()
+
             // window.location.href = "/"
         }
         if (error) {
