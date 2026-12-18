@@ -1,9 +1,10 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { X, ArrowRightLeft, User, Smartphone, Wrench, DollarSign } from "lucide-react";
+import { X, ArrowRightLeft, User, Smartphone, Wrench, DollarSign, SlidersHorizontal } from "lucide-react";
 
 const GRADES = [
     { value: "good", label: "Good (8-9/10)" },
@@ -572,29 +573,41 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                     )}
 
                     {/* Modal Footer */}
-                    <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            disabled={submitting}
-                            className="btn btn-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border-none rounded-xl px-4 cursor-pointer"
+                    <div className="flex items-center justify-between flex-wrap gap-2.5 pt-4 border-t border-slate-100">
+                        <Link
+                            href={`/all-exchange/${exchange._id}/edit`}
+                            onClick={() => onClose?.()}
+                            title="Open advanced exchange editor (photos, IMEI, store device, valuation)"
+                            className="btn btn-sm bg-slate-50 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 hover:border-indigo-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
                         >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={submitting}
-                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl px-5 cursor-pointer"
-                        >
-                            {submitting ? (
-                                <>
-                                    <span className="loading loading-spinner loading-xs" />
-                                    <span>Saving...</span>
-                                </>
-                            ) : (
-                                <span>Save Changes</span>
-                            )}
-                        </button>
+                            <SlidersHorizontal size={14} />
+                            <span>Advanced Edit</span>
+                        </Link>
+
+                        <div className="flex items-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                disabled={submitting}
+                                className="btn btn-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border-none rounded-xl px-4 cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl px-5 cursor-pointer"
+                            >
+                                {submitting ? (
+                                    <>
+                                        <span className="loading loading-spinner loading-xs" />
+                                        <span>Saving...</span>
+                                    </>
+                                ) : (
+                                    <span>Save Changes</span>
+                                )}
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>

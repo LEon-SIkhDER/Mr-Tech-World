@@ -10,7 +10,6 @@ import {
     Wallet,
     CheckCircle2,
     Package,
-    Boxes,
     FileText,
     AlertTriangle,
     RotateCcw,
@@ -74,17 +73,21 @@ export default function OverviewPage() {
     // -------------------------------------------------------------
     const todayStats = overviewData?.todayStats || {
         todaySales: 0,
+        todayProfit: 0,
+        profitMargin: 0,
         todayCollection: 0,
         dueCollection: 0,
         soldUnits: 0,
         uniqueProductsSold: 0,
         yesterdaySales: 0,
+        yesterdayProfit: 0,
         yesterdayCollection: 0,
         yesterdayDueCollection: 0,
         yesterdaySoldUnits: 0,
         yesterdayUniqueProductsSold: 0,
         percentageChanges: {
             sales: { change: 0, direction: "flat", formatted: "0%" },
+            profit: { change: 0, direction: "flat", formatted: "0%" },
             collection: { change: 0, direction: "flat", formatted: "0%" },
             dueCollection: { change: 0, direction: "flat", formatted: "0%" },
             soldUnits: { change: 0, direction: "flat", formatted: "0%" },
@@ -96,7 +99,10 @@ export default function OverviewPage() {
         const raw = overviewData?.salesTrend || {};
         const summary = raw.summary || {
             totalRevenue: raw.totalRevenue ?? 0,
+            totalProfit: raw.totalProfit ?? 0,
             dailyAverage: raw.dailyAverage ?? 0,
+            dailyAvgProfit: raw.dailyAvgProfit ?? 0,
+            profitMargin: raw.profitMargin ?? 0,
             peakDay: raw.peakDay || { date: "", label: "N/A", sales: 0 }
         };
         return {
@@ -160,6 +166,7 @@ export default function OverviewPage() {
     // Currency Formatter
     const fmt = (num) => {
         const val = Number(num) || 0;
+        if (val < 0) return `-৳${Math.abs(val).toLocaleString()}`;
         return `৳${val.toLocaleString()}`;
     };
 
@@ -392,7 +399,7 @@ export default function OverviewPage() {
                             <div className="flex items-start justify-between">
                                 <div>
                                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200/60">
-                                        1st • Gross Sales
+                                        Gross Sales
                                     </span>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
@@ -418,6 +425,43 @@ export default function OverviewPage() {
                         </div>
                     </div>
 
+                    {/* Card 2: Today's Net Profit */}
+                    <div className="bg-white rounded-2xl p-4 border border-teal-100 shadow-sm relative overflow-hidden transition-all hover:border-teal-300 hover:shadow-md hover:shadow-teal-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-teal-50/60 to-transparent pointer-events-none" />
+                        <div className="relative flex flex-col justify-between h-full">
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200/60">
+                                        Net Profit
+                                    </span>
+                                    <h3
+                                        className={`text-2xl lg:text-3xl font-black mt-2 tracking-tight ${
+                                            (Number(todayStats.todayProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                        }`}
+                                    >
+                                        {isLoading ? (
+                                            <span className="loading loading-spinner loading-sm text-teal-600" />
+                                        ) : (
+                                            fmt(todayStats.todayProfit)
+                                        )}
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                                        Margin: {todayStats.profitMargin ?? 0}% on today&apos;s sales
+                                    </p>
+                                </div>
+                                <div className="w-10 h-10 rounded-xl bg-teal-100 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                                    <TrendingUp size={20} />
+                                </div>
+                            </div>
+                            <div className="mt-3 pt-2.5 border-t border-teal-100/70 flex items-center justify-between">
+                                {renderTrendBadge(todayStats.percentageChanges?.profit)}
+                                <span className="text-[11px] text-slate-400 font-medium">
+                                    Yest: {fmt(todayStats.yesterdayProfit)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Card 2: Today's Collection */}
                     <div className="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm relative overflow-hidden transition-all hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-50 group">
                         <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 to-transparent pointer-events-none" />
@@ -425,7 +469,7 @@ export default function OverviewPage() {
                             <div className="flex items-start justify-between">
                                 <div>
                                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                                        2nd • Collection
+                                        Collection
                                     </span>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
@@ -458,7 +502,7 @@ export default function OverviewPage() {
                             <div className="flex items-start justify-between">
                                 <div>
                                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
-                                        3rd • Due Recovery
+                                        Due Recovery
                                     </span>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
@@ -491,7 +535,7 @@ export default function OverviewPage() {
                             <div className="flex items-start justify-between">
                                 <div>
                                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200/60">
-                                        4th • Sold Units
+                                        Sold Units
                                     </span>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
@@ -512,39 +556,6 @@ export default function OverviewPage() {
                                 {renderTrendBadge(todayStats.percentageChanges?.soldUnits)}
                                 <span className="text-[11px] text-slate-400 font-medium">
                                     Yest: {todayStats.yesterdaySoldUnits} units
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Card 5: Count of Different Products Sold Today */}
-                    <div className="bg-white rounded-2xl p-4 border border-violet-100 shadow-sm relative overflow-hidden transition-all hover:border-violet-300 hover:shadow-md hover:shadow-violet-50 group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-violet-50/60 to-transparent pointer-events-none" />
-                        <div className="relative flex flex-col justify-between h-full">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md border border-violet-200/60">
-                                        5th • Product Lines
-                                    </span>
-                                    <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
-                                        {isLoading ? (
-                                            <span className="loading loading-spinner loading-sm text-violet-600" />
-                                        ) : (
-                                            `${Number(todayStats.uniqueProductsSold || 0).toLocaleString()} Lines`
-                                        )}
-                                    </h3>
-                                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                                        Distinct catalog items sold
-                                    </p>
-                                </div>
-                                <div className="w-10 h-10 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700 shrink-0">
-                                    <Boxes size={20} />
-                                </div>
-                            </div>
-                            <div className="mt-3 pt-2.5 border-t border-violet-100/70 flex items-center justify-between">
-                                {renderTrendBadge(todayStats.percentageChanges?.uniqueProductsSold)}
-                                <span className="text-[11px] text-slate-400 font-medium">
-                                    Yest: {todayStats.yesterdayUniqueProductsSold} lines
                                 </span>
                             </div>
                         </div>
@@ -599,13 +610,28 @@ export default function OverviewPage() {
                     </div>
 
                     {/* Period Summary Quick Strip */}
-                    <div className="grid grid-cols-3 gap-2 py-3 border-b border-slate-100 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-3 border-b border-slate-100 text-xs">
                         <div>
                             <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                 {selectedDays}D Total Revenue
                             </span>
                             <span className="font-extrabold text-slate-900 text-sm sm:text-base">
                                 {fmt(salesTrend.summary?.totalRevenue)}
+                            </span>
+                        </div>
+                        <div>
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                                {selectedDays}D Total Profit
+                            </span>
+                            <span
+                                className={`font-extrabold text-sm sm:text-base ${
+                                    (Number(salesTrend.summary?.totalProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                }`}
+                            >
+                                {fmt(salesTrend.summary?.totalProfit)}{" "}
+                                <span className="text-[10px] font-semibold text-slate-500">
+                                    ({salesTrend.summary?.profitMargin ?? 0}%)
+                                </span>
                             </span>
                         </div>
                         <div>
@@ -633,7 +659,7 @@ export default function OverviewPage() {
                     <div className="relative pt-4">
                         {/* Hover Tooltip Overlay */}
                         {activePoint && (
-                            <div className="mb-2 flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
                                 <div className="flex items-center gap-2">
                                     <span className="font-bold text-slate-800">
                                         {activePoint.dayName}, {activePoint.label}
@@ -642,9 +668,16 @@ export default function OverviewPage() {
                                         {activePoint.orders} {activePoint.orders === 1 ? "order" : "orders"}
                                     </span>
                                 </div>
-                                <div className="flex items-center gap-4">
+                                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                                     <span className="text-indigo-600 font-bold">
                                         Sales: {fmt(activePoint.sales)}
+                                    </span>
+                                    <span
+                                        className={`font-bold ${
+                                            (Number(activePoint.profit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                        }`}
+                                    >
+                                        Profit: {fmt(activePoint.profit)}
                                     </span>
                                     <span className="text-emerald-600 font-bold">
                                         Collected: {fmt(activePoint.collection)}

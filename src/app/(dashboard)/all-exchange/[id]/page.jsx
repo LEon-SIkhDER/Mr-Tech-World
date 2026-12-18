@@ -16,7 +16,7 @@ import CompleteRepairModal from "../CompleteRepairModal";
 const getOptionBadgeClass = (optionId) => {
     switch (optionId) {
         case 1:
-            return "bg-indigo-50 text-indigo-700 border-indigo-200";
+            return "bg-teal-50 text-teal-800 border-teal-200";
         case 2:
             return "bg-emerald-50 text-emerald-700 border-emerald-200";
         case 3:
@@ -66,6 +66,20 @@ const formatImeiPair = (imeiObj) => {
         return [imeiObj.imei1, imeiObj.imei2].filter(Boolean).join(" / ");
     }
     return String(imeiObj);
+};
+
+const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
+
+const isDueSettlementTransaction = (tx) => {
+    const hasExplicitRemaining =
+        tx?.remainingDue !== null &&
+        tx?.remainingDue !== undefined &&
+        tx?.remainingDue !== "" &&
+        Number.isFinite(Number(tx.remainingDue));
+    if (hasExplicitRemaining) return true;
+
+    const text = `${tx?.description || ""} ${tx?.note || ""} ${tx?.title || ""} ${tx?.type || ""}`.toLowerCase();
+    return text.includes("due settlement") || text.includes("settlement");
 };
 
 export default function ExchangeDetailsPage() {
@@ -158,7 +172,7 @@ export default function ExchangeDetailsPage() {
     if (isLoading) {
         return (
             <div className="p-8 max-w-6xl mx-auto flex flex-col items-center justify-center min-h-[55vh] gap-3">
-                <span className="loading loading-spinner loading-lg text-indigo-600" />
+                <span className="loading loading-spinner loading-lg text-teal-800" />
                 <p className="text-sm font-medium text-slate-500">Loading exchange details...</p>
             </div>
         );
@@ -240,15 +254,68 @@ export default function ExchangeDetailsPage() {
         .filter(Boolean);
 
     const transactions = Array.isArray(exchange.transactions) ? exchange.transactions : [];
+    const totalTransacted = roundMoney(
+        transactions.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0)
+    );
+    const dealTotal = roundMoney(totalTransacted + totalDue);
+    const settlementTransactions = transactions.filter(isDueSettlementTransaction);
+    const settledDueTotal = roundMoney(
+        settlementTransactions.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0)
+    );
+    const initialPaidTotal = roundMoney(Math.max(0, totalTransacted - settledDueTotal));
+    const firstDueAmount = roundMoney(Math.max(0, totalDue + settledDueTotal));
+
+    const { items: transactionsWithDue } = transactions.reduce(
+        (acc, tx) => {
+            const amount = Number(tx.amount) || 0;
+            const isSettlement = isDueSettlementTransaction(tx);
+            const hasExplicitRemaining =
+                tx?.remainingDue !== null &&
+                tx?.remainingDue !== undefined &&
+                tx?.remainingDue !== "" &&
+                Number.isFinite(Number(tx.remainingDue));
+            const dueAfter = hasExplicitRemaining
+                ? roundMoney(Math.max(0, Number(tx.remainingDue)))
+                : roundMoney(Math.max(0, acc.runningDue - amount));
+
+            return {
+                runningDue: dueAfter,
+                items: [...acc.items, { ...tx, amount, isSettlement, dueAfter }]
+            };
+        },
+        { runningDue: dealTotal, items: [] }
+    );
+
+    const dealTotalLabel =
+        exchange.optionId === 2
+            ? "Store Device Payable"
+            : exchange.optionId === 3 || exchange.optionId === 4
+                ? "Trade-In Payable"
+                : "Exchange Value";
+    const initialPaidLabel =
+        exchange.optionId === 4
+            ? "Initial Payout"
+            : exchange.optionId === 2
+                ? "Trade-In Credit & Initial Pay-In"
+                : exchange.optionId === 3
+                    ? "Trade-In Credit & Initial Payout"
+                    : "Trade-In Credit";
+    const duePartyLabel =
+        totalDue > 0
+            ? customerDue > 0
+                ? "Customer owes shop"
+                : "Shop owes customer"
+            : "Fully settled";
+
     const linkedSale = exchange.sale || exchange.linkedSale || null;
     const linkedProduct = exchange.product || exchange.linkedProduct || null;
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 min-h-screen">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-8 min-h-screen">
             {/* Top Navigation & Actions */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
                 <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <Link href="/all-exchange" className="hover:text-indigo-600 font-semibold inline-flex items-center gap-1 transition-colors">
+                    <Link href="/all-exchange" className="hover:text-teal-800 font-semibold inline-flex items-center gap-1 transition-colors">
                         <ArrowLeft size={14} /> All Exchanges
                     </Link>
                     <span>/</span>
@@ -257,13 +324,13 @@ export default function ExchangeDetailsPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                     {!isSettled && (
-                        <button type="button" onClick={() => setIsSettleOpen(true)} className="btn btn-sm bg-rose-600 hover:bg-rose-700 text-white border-none gap-1.5 rounded-xl shadow-xs cursor-pointer">
+                        <button type="button" onClick={() => setIsSettleOpen(true)} className="btn btn-sm bg-rose-600 hover:bg-rose-700 text-white border-none gap-1.5 rounded-lg cursor-pointer">
                             <DollarSign size={14} /> Settle Due ({formatCurrency(totalDue)})
                         </button>
                     )}
 
                     {canActivateRepair && (
-                        <button type="button" onClick={() => setIsCompleteRepairOpen(true)} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-none gap-1.5 rounded-xl shadow-xs cursor-pointer">
+                        <button type="button" onClick={() => setIsCompleteRepairOpen(true)} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-none gap-1.5 rounded-lg cursor-pointer">
                             <Wrench size={14} /> Complete Repair &amp; Activate
                         </button>
                     )}
@@ -283,15 +350,15 @@ export default function ExchangeDetailsPage() {
             </div>
 
             {/* Main Sheet */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-8 space-y-6 print:border-none print:shadow-none print:p-0">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-8 print:border-none print:shadow-none print:p-0">
                 {/* Document Header */}
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center rounded-lg shrink-0">
                             <ArrowRightLeft size={22} />
                         </div>
                         <div>
-                            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                            <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
                                 Mr. Tech World
                             </h1>
                             <p className="text-xs text-slate-500">Device Exchange &amp; Buyback Record</p>
@@ -329,23 +396,23 @@ export default function ExchangeDetailsPage() {
                 {/* Financial Summary Strip */}
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-medium text-slate-500 block">
                             Trade-In Valuation
                         </span>
-                        <span className="text-lg font-extrabold font-mono text-slate-900 mt-1 block">
+                        <span className="text-xl font-semibold font-mono tabular-nums text-slate-900 mt-1 block">
                             {formatCurrency(tradeInValue)}
                         </span>
-                        <span className="text-[11px] text-slate-500">Inbound device credit</span>
+                        <span className="text-xs text-slate-500">Inbound device credit</span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-medium text-slate-500 block">
                             Store Device Price
                         </span>
-                        <span className="text-lg font-extrabold font-mono text-indigo-700 mt-1 block">
+                        <span className="text-xl font-semibold font-mono tabular-nums text-teal-800 mt-1 block">
                             {exchange.hasStoreDevice ? formatCurrency(storeFinalPrice) : "—"}
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                             {exchange.hasStoreDevice
                                 ? storeDiscountAmt > 0
                                     ? `MRP ${formatCurrency(storeMrp)} (-${formatCurrency(storeDiscountAmt)})`
@@ -355,45 +422,45 @@ export default function ExchangeDetailsPage() {
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-medium text-slate-500 block">
                             Cash Settlement
                         </span>
                         {exchange.optionId === 2 ? (
                             <>
-                                <span className="text-lg font-extrabold font-mono text-emerald-600 mt-1 block">
+                                <span className="text-xl font-semibold font-mono tabular-nums text-emerald-600 mt-1 block">
                                     +{formatCurrency(exchange.customerPaidAmount)}
                                 </span>
-                                <span className="text-[11px] text-slate-500">
+                                <span className="text-xs text-slate-500">
                                     Customer paid ({exchange.cashPaymentMethod || exchange.paymentMethod || "Cash"})
                                 </span>
                             </>
                         ) : exchange.optionId === 3 || exchange.optionId === 4 ? (
                             <>
-                                <span className="text-lg font-extrabold font-mono text-rose-600 mt-1 block">
+                                <span className="text-xl font-semibold font-mono tabular-nums text-rose-600 mt-1 block">
                                     -{formatCurrency(exchange.shopPayoutAmount)}
                                 </span>
-                                <span className="text-[11px] text-slate-500">
+                                <span className="text-xs text-slate-500">
                                     Shop paid ({exchange.cashPaymentMethod || exchange.paymentMethod || "Cash"})
                                 </span>
                             </>
                         ) : (
                             <>
-                                <span className="text-lg font-extrabold font-mono text-indigo-600 mt-1 block">
+                                <span className="text-xl font-semibold font-mono tabular-nums text-teal-800 mt-1 block">
                                     ৳0
                                 </span>
-                                <span className="text-[11px] text-slate-500">Even 1:1 Swap</span>
+                                <span className="text-xs text-slate-500">Even 1:1 Swap</span>
                             </>
                         )}
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-medium text-slate-500 block">
                             Due Balance
                         </span>
-                        <span className={`text-lg font-extrabold font-mono mt-1 block ${totalDue > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                        <span className={`text-xl font-semibold font-mono tabular-nums mt-1 block ${totalDue > 0 ? "text-rose-600" : "text-emerald-600"}`}>
                             {totalDue > 0 ? formatCurrency(totalDue) : "Settled"}
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                             {totalDue > 0
                                 ? customerDue > 0
                                     ? `Customer owes ${formatCurrency(customerDue)}`
@@ -403,13 +470,13 @@ export default function ExchangeDetailsPage() {
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 col-span-2 lg:col-span-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-medium text-slate-500 block">
                             Resale Economics
                         </span>
-                        <span className="text-lg font-extrabold font-mono text-purple-700 mt-1 block">
+                        <span className="text-xl font-semibold font-mono tabular-nums text-teal-800 mt-1 block">
                             {hasResalePrice ? formatCurrency(targetResalePrice) : "Not Set"}
                         </span>
-                        <span className="text-[11px] text-slate-500 block">
+                        <span className="text-xs text-slate-500 block">
                             Inv: {formatCurrency(totalInvestment)}
                             {hasResalePrice && (
                                 <span className={`ml-1.5 font-semibold ${expectedProfit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
@@ -423,9 +490,9 @@ export default function ExchangeDetailsPage() {
 
                 {/* Customer KYC + Reference Links */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div className="lg:col-span-2 rounded-xl border border-slate-200 p-4 space-y-3">
-                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <User size={14} className="text-purple-600" />
+                    <div className="lg:col-span-2 rounded-xl border border-slate-200 p-5 space-y-4">
+                        <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                            <User size={14} className="text-slate-500" />
                             <span>Customer / Seller KYC</span>
                         </h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -474,7 +541,7 @@ export default function ExchangeDetailsPage() {
                         </div>
                         {(exchange.notes || exchange.note) && (
                             <div className="pt-2 border-t border-slate-100 text-xs">
-                                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">
+                                <span className="text-xs font-medium text-slate-500 block mb-0.5">
                                     Notes
                                 </span>
                                 <p className="text-slate-700">{exchange.notes || exchange.note}</p>
@@ -483,9 +550,9 @@ export default function ExchangeDetailsPage() {
                     </div>
 
                     {/* Linked Records & Payment Meta */}
-                    <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <FileText size={14} className="text-indigo-600" />
+                    <div className="rounded-xl border border-slate-200 p-5 space-y-4">
+                        <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                            <FileText size={14} className="text-teal-800" />
                             <span>Linked Records</span>
                         </h2>
                         <div className="space-y-2.5 text-xs">
@@ -507,7 +574,7 @@ export default function ExchangeDetailsPage() {
                                     <span className="text-slate-500 flex items-center gap-1">
                                         <Package size={13} className="text-slate-400" /> Inbound Stock
                                     </span>
-                                    <Link href={`/product/${exchange.productId}`} className="font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1 print:hidden">
+                                    <Link href={`/product/${exchange.productId}`} className="font-semibold text-teal-800 hover:text-teal-900 inline-flex items-center gap-1 print:hidden">
                                         <span>View Product</span>
                                         <ExternalLink size={12} />
                                     </Link>
@@ -519,7 +586,7 @@ export default function ExchangeDetailsPage() {
                                     <span className="text-slate-500 flex items-center gap-1">
                                         <FileText size={13} className="text-slate-400" /> Outbound Sale
                                     </span>
-                                    <Link href={`/sales-report/${exchange.saleId || linkedSale?._id}`} className="font-mono font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1">
+                                    <Link href={`/sales-report/${exchange.saleId || linkedSale?._id}`} className="font-mono font-semibold text-teal-800 hover:text-teal-900 inline-flex items-center gap-1">
                                         <span>{exchange.saleInvoiceNo || linkedSale?.invoiceNo || "View Sale"}</span>
                                         <ExternalLink size={12} className="print:hidden" />
                                     </Link>
@@ -541,10 +608,10 @@ export default function ExchangeDetailsPage() {
                 {/* Devices Side-by-Side: Inbound Trade-In vs Outbound Store Device */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* Inbound Trade-In Device */}
-                    <div className="rounded-xl border border-slate-200 p-4 space-y-4">
+                    <div className="rounded-xl border border-slate-200 p-5 space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                                <Smartphone size={14} className="text-indigo-600" />
+                            <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                                <Smartphone size={14} className="text-teal-800" />
                                 <span>Inbound Trade-In Device (Customer → Shop)</span>
                             </h2>
                             <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${getGradeBadgeClass(exchange.physicalGrade)}`}>
@@ -564,7 +631,7 @@ export default function ExchangeDetailsPage() {
                                 </div>
                             )}
                             <div className="min-w-0 flex-1 space-y-1">
-                                <div className="font-bold text-slate-900 text-base leading-snug">
+                                <div className="font-medium text-slate-900 text-base leading-snug">
                                     {exchange.productName || "Used Device"}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -620,7 +687,7 @@ export default function ExchangeDetailsPage() {
                             ].map((acc) => {
                                 const present = Boolean(exchange.accessories?.[acc.key]);
                                 return (
-                                    <span key={acc.key} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium ${present ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-400 border-slate-200"}`}>
+                                    <span key={acc.key} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-medium ${present ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-400 border-slate-200"}`}>
                                         {present ? <Check size={11} /> : <X size={11} />}
                                         {acc.label}
                                     </span>
@@ -632,7 +699,7 @@ export default function ExchangeDetailsPage() {
                         <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
                             <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2.5">
                                 <div>
-                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                    <span className="text-xs font-medium text-slate-500 block">
                                         Repair Cost
                                     </span>
                                     <span className="font-mono font-bold text-slate-800">
@@ -640,15 +707,15 @@ export default function ExchangeDetailsPage() {
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                    <span className="text-xs font-medium text-slate-500 block">
                                         Investment
                                     </span>
-                                    <span className="font-mono font-bold text-purple-700">
+                                    <span className="font-mono font-bold text-teal-800">
                                         {formatCurrency(totalInvestment)}
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                    <span className="text-xs font-medium text-slate-500 block">
                                         Resale Price
                                     </span>
                                     <span className="font-mono font-bold text-emerald-700">
@@ -680,14 +747,14 @@ export default function ExchangeDetailsPage() {
                     </div>
 
                     {/* Outbound Store Device */}
-                    <div className="rounded-xl border border-slate-200 p-4 space-y-4">
+                    <div className="rounded-xl border border-slate-200 p-5 space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
                                 <Tag size={14} className="text-emerald-600" />
                                 <span>Outbound Store Device (Shop → Customer)</span>
                             </h2>
                             {exchange.saleInvoiceNo && (
-                                <span className="font-mono text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                                <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
                                     {exchange.saleInvoiceNo}
                                 </span>
                             )}
@@ -708,7 +775,7 @@ export default function ExchangeDetailsPage() {
                                     )}
 
                                     <div className="min-w-0 flex-1 space-y-1">
-                                        <div className="font-bold text-slate-900 text-base leading-snug">
+                                        <div className="font-medium text-slate-900 text-base leading-snug">
                                             {exchange.targetProduct.name || "Store Device"}
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -719,7 +786,7 @@ export default function ExchangeDetailsPage() {
                                                 <span>Model: {exchange.targetProduct.model}</span>
                                             )}
                                             {exchange.targetProduct.variantTitle && (
-                                                <span className="badge badge-xs bg-indigo-50 border-indigo-200 text-indigo-700">
+                                                <span className="badge badge-xs bg-teal-50 border-teal-200 text-teal-800">
                                                     {exchange.targetProduct.variantTitle}
                                                 </span>
                                             )}
@@ -748,7 +815,7 @@ export default function ExchangeDetailsPage() {
 
                                 <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-3 text-xs">
                                     <div>
-                                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        <span className="text-xs font-medium text-slate-500 block">
                                             Device MRP
                                         </span>
                                         <span className="font-mono font-bold text-slate-800">
@@ -756,7 +823,7 @@ export default function ExchangeDetailsPage() {
                                         </span>
                                     </div>
                                     <div>
-                                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        <span className="text-xs font-medium text-slate-500 block">
                                             Discount
                                         </span>
                                         <span className="font-mono font-bold text-rose-600">
@@ -764,10 +831,10 @@ export default function ExchangeDetailsPage() {
                                         </span>
                                     </div>
                                     <div>
-                                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        <span className="text-xs font-medium text-slate-500 block">
                                             Final Price
                                         </span>
-                                        <span className="font-mono font-bold text-indigo-700">
+                                        <span className="font-mono font-bold text-teal-800">
                                             {formatCurrency(storeFinalPrice)}
                                         </span>
                                     </div>
@@ -775,7 +842,7 @@ export default function ExchangeDetailsPage() {
 
                                 {exchange.targetProduct.productId && (
                                     <div className="pt-1 print:hidden">
-                                        <Link href={`/product/${exchange.targetProduct.productId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                                        <Link href={`/product/${exchange.targetProduct.productId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-900">
                                             <Package size={13} />
                                             <span>View Store Product in Catalog</span>
                                             <ExternalLink size={12} />
@@ -798,19 +865,19 @@ export default function ExchangeDetailsPage() {
 
                 {/* Device Photos Gallery (if present) */}
                 {photos.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <ImageIcon size={14} className="text-indigo-600" />
+                    <div className="rounded-xl border border-slate-200 p-5 space-y-4">
+                        <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                            <ImageIcon size={14} className="text-teal-800" />
                             <span>Trade-In Device Photos ({photos.length})</span>
                         </h2>
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
                             {photos.map((photo, idx) => (
-                                <button key={idx} type="button" onClick={() => setPreviewPhoto(photo)} className="group text-left rounded-xl border border-slate-200 overflow-hidden bg-slate-50 hover:border-indigo-400 transition-colors cursor-pointer">
+                                <button key={idx} type="button" onClick={() => setPreviewPhoto(photo)} className="group text-left rounded-xl border border-slate-200 overflow-hidden bg-slate-50 hover:border-teal-700 transition-colors cursor-pointer">
                                     <div className="aspect-square overflow-hidden bg-slate-100">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src={customizeImageWidth(photo.url, 400)} alt={photo.label} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+                                        <img src={customizeImageWidth(photo.url, 400)} alt={photo.label} className="w-full h-full object-cover transition-opacity duration-150" />
                                     </div>
-                                    <div className="px-2 py-1.5 text-[11px] font-medium text-slate-600 truncate">
+                                    <div className="px-2 py-1.5 text-xs font-medium text-slate-600 truncate">
                                         {photo.label}
                                     </div>
                                 </button>
@@ -819,13 +886,24 @@ export default function ExchangeDetailsPage() {
                     </div>
                 )}
 
-                {/* Linked Financial Transactions (if returned by API enrichment) */}
-                {transactions.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <CreditCard size={14} className="text-emerald-600" />
-                            <span>Linked Transaction Entries ({transactions.length})</span>
-                        </h2>
+                {/* Linked Financial Transactions & Due Calculation */}
+                {settlementTransactions.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                                <CreditCard size={14} className="text-emerald-600" />
+                                <span>Installment History ({transactions.length})</span>
+                            </h2>
+                            {totalDue === 0 ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <CheckCircle2 size={12} /> Settled
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <AlertCircle size={12} /> Current Due: {formatCurrency(totalDue)}
+                                </span>
+                            )}
+                        </div>
                         <div className="overflow-x-auto">
                             <table className="table table-xs w-full">
                                 <thead>
@@ -834,27 +912,116 @@ export default function ExchangeDetailsPage() {
                                         <th>Type / Description</th>
                                         <th>Method</th>
                                         <th className="text-right">Amount</th>
+                                        <th className="text-right">Due After</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {transactions.map((tx, idx) => (
-                                        <tr key={tx._id || idx} className="border-b border-slate-100">
+                                    {transactionsWithDue.map((tx, idx) => (
+                                        <tr key={tx._id || tx.paymentId || idx} className="border-b border-slate-100">
                                             <td className="text-slate-500 whitespace-nowrap">
                                                 {formatDateTime(tx.createdAt || tx.date)}
                                             </td>
                                             <td className="font-medium text-slate-800">
-                                                {tx.description || tx.title || tx.type || "Transaction"}
+                                                <span>{tx.description || tx.title || tx.type || "Transaction"}</span>
+                                                {tx.isSettlement && (
+                                                    <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold bg-teal-50 text-teal-800 border-teal-200">
+                                                        Due Settlement
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="text-slate-600">
                                                 {tx.paymentMethod || tx.method || "—"}
                                             </td>
-                                            <td className="text-right font-mono font-bold text-slate-900">
+                                            <td className="text-right font-mono tabular-nums font-bold text-slate-900">
                                                 {formatCurrency(tx.amount)}
+                                            </td>
+                                            <td className={`text-right font-mono tabular-nums font-semibold ${tx.dueAfter > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                                                {tx.dueAfter > 0 ? formatCurrency(tx.dueAfter) : "৳0 (Settled)"}
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+
+                        {/* Due Calculation Summary */}
+                        <div className="border-t border-slate-200 pt-4 flex flex-col lg:flex-row justify-between items-stretch lg:items-end gap-4">
+                            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 flex-1 space-y-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                                    Due Calculation
+                                </span>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                    <div>
+                                        <span className="text-[11px] text-slate-500 block">First Due</span>
+                                        <span className={`text-base font-bold font-mono tabular-nums ${firstDueAmount > 0 ? "text-amber-700" : "text-slate-800"}`}>
+                                            {formatCurrency(firstDueAmount)}
+                                        </span>
+                                    </div>
+                                    <span className="text-slate-400 font-bold text-base">−</span>
+                                    <div>
+                                        <span className="text-[11px] text-slate-500 block">Due Settled</span>
+                                        <span className="text-base font-bold font-mono tabular-nums text-emerald-700">
+                                            {formatCurrency(settledDueTotal)}
+                                        </span>
+                                    </div>
+                                    <span className="text-slate-400 font-bold text-base">=</span>
+                                    <div>
+                                        <span className="text-[11px] text-slate-500 block">Current Due</span>
+                                        <span className={`text-base font-bold font-mono tabular-nums ${totalDue > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                                            {totalDue > 0 ? formatCurrency(totalDue) : "৳0"}
+                                        </span>
+                                    </div>
+                                </div>
+                                <p className="text-xs text-slate-500">
+                                    {duePartyLabel}
+                                    {settlementTransactions.length > 0 && (
+                                        <span>
+                                            {" · "}
+                                            {settlementTransactions.length} {settlementTransactions.length === 1 ? "settlement" : "settlements"} recorded
+                                        </span>
+                                    )}
+                                </p>
+                            </div>
+
+                            <div className="w-full lg:w-96 bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-2 text-xs">
+                                <div className="flex items-center justify-between text-slate-600">
+                                    <span>{dealTotalLabel}</span>
+                                    <span className="font-mono tabular-nums font-semibold text-slate-800">
+                                        {formatCurrency(dealTotal)}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between text-slate-600">
+                                    <span>− {initialPaidLabel}</span>
+                                    <span className="font-mono tabular-nums font-semibold text-slate-800">
+                                        -{formatCurrency(initialPaidTotal)}
+                                    </span>
+                                </div>
+                                <div className="border-t border-slate-200 pt-2 flex items-center justify-between font-semibold">
+                                    <span className="text-slate-700">First Due Amount</span>
+                                    <span className={`font-mono tabular-nums ${firstDueAmount > 0 ? "text-amber-700" : "text-slate-800"}`}>
+                                        {formatCurrency(firstDueAmount)}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between text-emerald-700">
+                                    <span>
+                                        − Due Settled
+                                        {settlementTransactions.length > 0 && (
+                                            <span className="text-slate-500 ml-1">
+                                                ({settlementTransactions.length} {settlementTransactions.length === 1 ? "payment" : "payments"})
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="font-mono tabular-nums font-semibold">
+                                        -{formatCurrency(settledDueTotal)}
+                                    </span>
+                                </div>
+                                <div className="border-t border-slate-300 pt-2 flex items-center justify-between text-sm font-bold">
+                                    <span className="text-slate-900">Current Due Amount</span>
+                                    <span className={`font-mono tabular-nums ${totalDue > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                                        {totalDue > 0 ? formatCurrency(totalDue) : "৳0 (Settled)"}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -865,7 +1032,7 @@ export default function ExchangeDetailsPage() {
                 <dialog className="modal modal-open z-50">
                     <div className="modal-box max-w-2xl bg-white p-4 rounded-2xl">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-sm font-bold text-slate-800">{previewPhoto.label}</span>
+                            <span className="text-sm font-semibold text-slate-800">{previewPhoto.label}</span>
                             <button type="button" onClick={() => setPreviewPhoto(null)} className="btn btn-sm btn-circle btn-ghost cursor-pointer">
                                 <X size={18} />
                             </button>
@@ -884,5 +1051,5 @@ export default function ExchangeDetailsPage() {
 
             <CompleteRepairModal key={isCompleteRepairOpen ? `repair-${exchange._id}` : "repair-closed"} exchange={isCompleteRepairOpen ? exchange : null} isOpen={isCompleteRepairOpen} onClose={() => setIsCompleteRepairOpen(false)} onCompleted={refreshAll} />
         </div>
-    );
+    );    
 }
