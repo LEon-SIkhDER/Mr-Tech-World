@@ -1,10 +1,74 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { X, ArrowRightLeft, User, Smartphone, Wrench, DollarSign, SlidersHorizontal } from "lucide-react";
+import { X, ArrowRightLeft, User, Smartphone, Wrench, DollarSign, SlidersHorizontal, Plus } from "lucide-react";
+
+const DEFAULT_VARIANT_SPEC_FIELDS = [
+    { id: "spec-ram", name: "RAM", placeholder: "e.g. 8GB", isDefault: true },
+    { id: "spec-storage", name: "Storage", placeholder: "e.g. 256GB", isDefault: true },
+    { id: "spec-color", name: "Color", placeholder: "e.g. Space Black", isDefault: true }
+];
+
+const createDefaultVariantSpecs = () =>
+    DEFAULT_VARIANT_SPEC_FIELDS.map((field) => ({ ...field, value: "" }));
+
+const buildVariantSpecsFromExchange = (exchange) => {
+    const rawAttributes =
+        (Array.isArray(exchange?.inboundVariantAttributes) && exchange.inboundVariantAttributes.length > 0
+            ? exchange.inboundVariantAttributes
+            : null) ||
+        (Array.isArray(exchange?.variants?.[0]?.attributes) && exchange.variants[0].attributes.length > 0
+            ? exchange.variants[0].attributes
+            : null) ||
+        (Array.isArray(exchange?.inboundProduct?.variants?.[0]?.attributes) &&
+        exchange.inboundProduct.variants[0].attributes.length > 0
+            ? exchange.inboundProduct.variants[0].attributes
+            : null);
+
+    if (rawAttributes) {
+        const specs = createDefaultVariantSpecs();
+        rawAttributes.forEach((attr, idx) => {
+            const attrName = String(attr?.name || "").trim();
+            const attrVal = String(attr?.value ?? (Array.isArray(attr?.values) ? attr.values[0] : "") ?? "").trim();
+            if (!attrName || !attrVal) return;
+
+            const defaultMatch = specs.find(
+                (s) => s.isDefault && s.name.toLowerCase() === attrName.toLowerCase()
+            );
+            if (defaultMatch) {
+                defaultMatch.value = attrVal;
+            } else {
+                specs.push({
+                    id: `spec-saved-${idx}`,
+                    name: attrName,
+                    value: attrVal,
+                    placeholder: "e.g. Value",
+                    isDefault: false
+                });
+            }
+        });
+        return specs;
+    }
+
+    const legacyTitle = String(exchange?.inboundVariantTitle || "").trim();
+    if (legacyTitle && legacyTitle !== "Standard") {
+        return [
+            ...createDefaultVariantSpecs(),
+            {
+                id: "spec-legacy",
+                name: "Variant",
+                value: legacyTitle,
+                placeholder: "e.g. Value",
+                isDefault: false
+            }
+        ];
+    }
+
+    return createDefaultVariantSpecs();
+};
 
 const GRADES = [
     { value: "good", label: "Good (8-9/10)" },
@@ -16,13 +80,15 @@ const GRADES = [
 const DEVICE_STATUSES = [
     { value: "active", label: "Active (Ready for Sale)" },
     { value: "pending_repair", label: "Pending Repair" },
-    { value: "deactive", label: "Deactive (Hidden)" }
+    { value: "inactive", label: "Inactive (Hidden)" }
 ];
 
 const PAYMENT_METHODS = ["Cash", "bKash", "Nagad", "Card", "Bank Transfer", "Others"];
 
 const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
     const [submitting, setSubmitting] = useState(false);
+    const [variantSpecs, setVariantSpecs] = useState(() => buildVariantSpecsFromExchange(exchange));
+    const nextSpecIdRef = useRef(0);
     const [formData, setFormData] = useState(() => ({
         sellerName: exchange?.customer?.name || exchange?.customerName || "",
         sellerNumber: exchange?.customer?.phone || "",
@@ -47,14 +113,15 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
         repairCost: exchange?.repairCost ?? 0,
         targetResalePrice: exchange?.targetResalePrice ?? 0,
         deviceStatus:
-            exchange?.deviceStatus === "pending_repair" || exchange?.deviceStatus === "deactive"
-                ? exchange.deviceStatus
-                : "active",
+            exchange?.deviceStatus === "pending_repair"
+                ? "pending_repair"
+                : exchange?.deviceStatus === "inactive" || exchange?.deviceStatus === "deactive"
+                    ? "inactive"
+                    : "active",
         settleDueAmount: "",
-        settlePaymentMethod:
-            exchange?.cashPaymentMethod && exchange.cashPaymentMethod !== "Trade-In Credit"
-                ? exchange.cashPaymentMethod
-                : "Cash"
+        settlePaymentMethod: PAYMENT_METHODS.includes(exchange?.cashPaymentMethod)
+            ? exchange.cashPaymentMethod
+            : "Cash"
     }));
 
     useEffect(() => {
@@ -83,9 +150,15 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
             return;
         }
 
-        if (name === "settleDueAmount" && value !== "") {
-            const num = Math.max(0, Math.min(totalDue, Number(value) || 0));
-            setFormData((prev) => ({ ...prev, settleDueAmount: String(num) }));
+        if (name === "settleDueAmount") {
+            if (value === "") {
+                setFormData((prev) => ({ ...prev, settleDueAmount: "" }));
+                return;
+            }
+            const num = Number(value);
+            if (Number.isNaN(num)) return;
+            const nextVal = num < 0 ? "0" : (num > totalDue ? String(totalDue) : value);
+            setFormData((prev) => ({ ...prev, settleDueAmount: nextVal }));
             return;
         }
 
@@ -102,11 +175,35 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
         }));
     };
 
+    const handleVariantSpecChange = (id, field, val) => {
+        setVariantSpecs((prev) =>
+            prev.map((spec) => (spec.id === id ? { ...spec, [field]: val } : spec))
+        );
+    };
+
+    const handleAddVariantSpec = () => {
+        nextSpecIdRef.current += 1;
+        setVariantSpecs((prev) => [
+            ...prev,
+            {
+                id: `spec-custom-${nextSpecIdRef.current}`,
+                name: "",
+                value: "",
+                placeholder: "e.g. Value",
+                isDefault: false
+            }
+        ]);
+    };
+
+    const handleRemoveVariantSpec = (id) => {
+        setVariantSpecs((prev) => prev.filter((spec) => spec.id !== id));
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (!formData.productName.trim()) {
+        if (!isSoldOrRemoved && !formData.productName.trim()) {
             toast.error("Customer device name is required");
             return;
         }
@@ -114,6 +211,29 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
             toast.error("Customer name is required");
             return;
         }
+
+        const seenSpecNames = new Set();
+        const activeSpecs = [];
+        if (!isSoldOrRemoved) {
+            for (const spec of variantSpecs) {
+                const specName = String(spec.name || "").trim();
+                const specVal = String(spec.value || "").trim();
+                if (specVal && !specName) {
+                    toast.error("Please enter an attribute name for all filled variant specs");
+                    return;
+                }
+                if (specName && specVal) {
+                    const lower = specName.toLowerCase();
+                    if (seenSpecNames.has(lower)) {
+                        toast.error(`Duplicate variant attribute "${specName}"`);
+                        return;
+                    }
+                    seenSpecNames.add(lower);
+                    activeSpecs.push({ name: specName, value: specVal });
+                }
+            }
+        }
+        const computedVariantTitle = activeSpecs.map((s) => s.value).join(" / ");
 
         const settleAmt = Math.max(0, Number(formData.settleDueAmount) || 0);
         if (settleAmt > totalDue) {
@@ -132,10 +252,6 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
             sellerNumber: formData.sellerNumber.trim(),
             sellerNid: formData.sellerNid.trim(),
             sellerAddress: formData.sellerAddress.trim(),
-            productName: formData.productName.trim(),
-            brand: formData.brand.trim(),
-            model: formData.model.trim(),
-            variant: formData.variant.trim(),
             physicalGrade: formData.physicalGrade,
             batteryHealth: formData.batteryHealth === "" ? null : Number(formData.batteryHealth),
             usedTime: String(formData.usedTime || "").trim(),
@@ -145,10 +261,15 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
             repairHistoryDetails: formData.repairHistoryDetails.trim(),
             accessories: formData.accessories,
             repairCost: Math.max(0, Number(formData.repairCost) || 0),
-            targetResalePrice: Math.max(0, Number(formData.targetResalePrice) || 0),
             ...(isSoldOrRemoved
                 ? {}
                 : {
+                      productName: formData.productName.trim(),
+                      brand: formData.brand.trim(),
+                      model: formData.model.trim(),
+                      variant: computedVariantTitle,
+                      variantSpecs: activeSpecs,
+                      targetResalePrice: nextResale,
                       deviceStatus: formData.deviceStatus,
                       isPendingRepair: formData.deviceStatus === "pending_repair"
                   }),
@@ -283,10 +404,11 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                 <input
                                     type="text"
                                     name="productName"
-                                    required
+                                    required={!isSoldOrRemoved}
+                                    disabled={isSoldOrRemoved}
                                     value={formData.productName}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div>
@@ -294,9 +416,10 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                 <input
                                     type="text"
                                     name="brand"
+                                    disabled={isSoldOrRemoved}
                                     value={formData.brand}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div>
@@ -304,20 +427,63 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                 <input
                                     type="text"
                                     name="model"
+                                    disabled={isSoldOrRemoved}
                                     value={formData.model}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
-                            <div>
-                                <label className="text-[11px] font-semibold text-slate-600 block mb-1">Variant</label>
-                                <input
-                                    type="text"
-                                    name="variant"
-                                    value={formData.variant}
-                                    onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
-                                />
+                            <div className="sm:col-span-2 space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-[11px] font-semibold text-slate-600">Variant Specifications</label>
+                                    <button
+                                        type="button"
+                                        disabled={isSoldOrRemoved}
+                                        onClick={handleAddVariantSpec}
+                                        className="btn btn-xs h-6 min-h-6 px-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        <Plus size={11} /> Add Spec
+                                    </button>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    {variantSpecs.map((spec) => (
+                                        <div key={spec.id} className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                                            {spec.isDefault ? (
+                                                <span className="text-[10px] font-bold text-slate-500 uppercase px-1 shrink-0">
+                                                    {spec.name}
+                                                </span>
+                                            ) : (
+                                                <input
+                                                    type="text"
+                                                    disabled={isSoldOrRemoved}
+                                                    value={spec.name}
+                                                    onChange={(e) => handleVariantSpecChange(spec.id, "name", e.target.value)}
+                                                    placeholder="Attr"
+                                                    className="input input-xs h-7 w-16 bg-white border-slate-200 text-[11px] px-1.5 rounded disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                                />
+                                            )}
+                                            <input
+                                                type="text"
+                                                disabled={isSoldOrRemoved}
+                                                value={spec.value}
+                                                onChange={(e) => handleVariantSpecChange(spec.id, "value", e.target.value)}
+                                                placeholder={spec.placeholder}
+                                                className="input input-xs h-7 flex-1 min-w-0 bg-white border-slate-200 text-xs px-2 rounded disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                            />
+                                            {!spec.isDefault && (
+                                                <button
+                                                    type="button"
+                                                    disabled={isSoldOrRemoved}
+                                                    onClick={() => handleRemoveVariantSpec(spec.id)}
+                                                    className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                                    title="Remove spec"
+                                                >
+                                                    <X size={12} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                             <div>
                                 <label className="text-[11px] font-semibold text-slate-600 block mb-1">Physical Grade</label>
@@ -417,9 +583,10 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     min="0"
                                     step="any"
                                     name="targetResalePrice"
+                                    disabled={isSoldOrRemoved}
                                     value={formData.targetResalePrice}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div>

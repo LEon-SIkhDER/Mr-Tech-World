@@ -92,7 +92,7 @@ const DEVICE_STATUSES = [
     { value: "active", label: "Active (In Stock)" },
     { value: "pending_repair", label: "Pending Repair" },
     { value: "sold", label: "Resold" },
-    { value: "deactive", label: "Deactive" },
+    { value: "inactive", label: "Inactive" },
     { value: "removed", label: "Removed" }
 ];
 
@@ -148,8 +148,9 @@ const getDeviceStatusMeta = (status) => {
             return { label: "Pending Repair", cls: "bg-amber-50 text-amber-700 border-amber-200" };
         case "sold":
             return { label: "Resold", cls: "bg-sky-50 text-sky-700 border-sky-200" };
+        case "inactive":
         case "deactive":
-            return { label: "Deactive", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+            return { label: "Inactive", cls: "bg-slate-100 text-slate-600 border-slate-200" };
         case "removed":
             return { label: "Removed", cls: "bg-rose-50 text-rose-600 border-rose-200" };
         default:
@@ -392,6 +393,14 @@ export default function AllExchangePage() {
         setCurrentPage(1);
     };
 
+    const invalidateExchangeRelatedQueries = () => {
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
+        queryClient.invalidateQueries({ queryKey: ["sales-report"] });
+        queryClient.invalidateQueries({ queryKey: ["exchange-details"] });
+    };
+
     const handleDeleteExchange = async (ex) => {
         const label = ex.exchangeNo || ex.invoiceNo || ex.productName || "this exchange";
         const result = await Swal.fire({
@@ -416,8 +425,7 @@ export default function AllExchangePage() {
         try {
             await axios.delete(`http://localhost:5000/exchange/${ex._id}`);
             toast.success("Exchange record deleted successfully", { id: toastId });
-            queryClient.invalidateQueries({ queryKey: ["products"] });
-            queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+            invalidateExchangeRelatedQueries();
             refetch();
         } catch (err) {
             toast.error(err?.response?.data?.message || err.message || "Failed to delete exchange record", {
@@ -432,10 +440,10 @@ export default function AllExchangePage() {
             return;
         }
 
-        // Require resale price & repair confirmation before activating pending_repair or unpriced devices
+        // Require resale price before activating unpriced devices
         if (
             targetStatus === "active" &&
-            (ex.deviceStatus === "pending_repair" || Number(ex.targetResalePrice) <= 0 || ex.isResalePriceSet === false)
+            (Number(ex.targetResalePrice) <= 0 || ex.isResalePriceSet === false)
         ) {
             setActivatingExchange(ex);
             return;
@@ -473,8 +481,7 @@ export default function AllExchangePage() {
                 throw new Error(data?.message || "Failed to update device status");
             }
             toast.success("Device status updated successfully", { id: toastId });
-            queryClient.invalidateQueries({ queryKey: ["products"] });
-            queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+            invalidateExchangeRelatedQueries();
             refetch();
         } catch (err) {
             toast.error(err?.response?.data?.message || err.message || "Failed to update device status", {
@@ -1049,7 +1056,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-blue-900"
-                                    onClick={() => setOptionType("all")}
+                                    onClick={() => {
+                                        setOptionType("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1059,7 +1069,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-emerald-900"
-                                    onClick={() => setPaymentStatus("all")}
+                                    onClick={() => {
+                                        setPaymentStatus("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1069,7 +1082,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-sky-900"
-                                    onClick={() => setPaymentMethod("all")}
+                                    onClick={() => {
+                                        setPaymentMethod("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1079,7 +1095,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-amber-900"
-                                    onClick={() => setPhysicalGrade("all")}
+                                    onClick={() => {
+                                        setPhysicalGrade("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1089,7 +1108,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-purple-900"
-                                    onClick={() => setDeviceStatus("all")}
+                                    onClick={() => {
+                                        setDeviceStatus("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1099,7 +1121,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-slate-900"
-                                    onClick={() => setHasImei("all")}
+                                    onClick={() => {
+                                        setHasImei("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1109,7 +1134,10 @@ export default function AllExchangePage() {
                                 <X
                                     size={12}
                                     className="cursor-pointer hover:text-rose-900"
-                                    onClick={() => setHasDeviceIssues("all")}
+                                    onClick={() => {
+                                        setHasDeviceIssues("all");
+                                        setCurrentPage(1);
+                                    }}
                                 />
                             </span>
                         )}
@@ -1122,6 +1150,7 @@ export default function AllExchangePage() {
                                     onClick={() => {
                                         setMinAmount("");
                                         setMaxAmount("");
+                                        setCurrentPage(1);
                                     }}
                                 />
                             </span>
@@ -1471,7 +1500,7 @@ export default function AllExchangePage() {
                                                                     className="flex items-center gap-2 text-emerald-700 hover:bg-emerald-50 font-medium"
                                                                 >
                                                                     <CheckCircle2 size={14} />
-                                                                    <span>Mark Ready (Active)</span>
+                                                                    <span>{ex.deviceStatus === "inactive" ? "Activate Device" : "Mark Ready (Active)"}</span>
                                                                 </button>
                                                             </li>
                                                         )}
@@ -1489,11 +1518,11 @@ export default function AllExchangePage() {
                                                                 </button>
                                                             </li>
                                                         )}
-                                                        {canToggleDeviceStatus && ex.deviceStatus !== "deactive" && (
+                                                        {canToggleDeviceStatus && ex.deviceStatus !== "inactive" && (
                                                             <li>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleQuickDeviceStatus(ex, "deactive")}
+                                                                    onClick={() => handleQuickDeviceStatus(ex, "inactive")}
                                                                     className="flex items-center gap-2 text-slate-600 hover:bg-slate-100 font-medium"
                                                                 >
                                                                     <Power size={14} />
@@ -1616,8 +1645,7 @@ export default function AllExchangePage() {
                 isOpen={Boolean(editingExchange)}
                 onClose={() => setEditingExchange(null)}
                 onUpdated={async () => {
-                    queryClient.invalidateQueries({ queryKey: ["products"] });
-                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    invalidateExchangeRelatedQueries();
                     await refetch();
                 }}
             />
@@ -1629,8 +1657,7 @@ export default function AllExchangePage() {
                 isOpen={Boolean(settlingExchange)}
                 onClose={() => setSettlingExchange(null)}
                 onSettled={async () => {
-                    queryClient.invalidateQueries({ queryKey: ["products"] });
-                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    invalidateExchangeRelatedQueries();
                     await refetch();
                 }}
             />
@@ -1642,8 +1669,7 @@ export default function AllExchangePage() {
                 isOpen={Boolean(activatingExchange)}
                 onClose={() => setActivatingExchange(null)}
                 onCompleted={async () => {
-                    queryClient.invalidateQueries({ queryKey: ["products"] });
-                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    invalidateExchangeRelatedQueries();
                     await refetch();
                 }}
             />

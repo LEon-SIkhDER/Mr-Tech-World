@@ -51,8 +51,9 @@ const getDeviceStatusMeta = (status) => {
             return { label: "Pending Repair", cls: "bg-amber-50 text-amber-700 border-amber-200" };
         case "sold":
             return { label: "Resold", cls: "bg-sky-50 text-sky-700 border-sky-200" };
+        case "inactive":
         case "deactive":
-            return { label: "Deactive", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+            return { label: "Inactive", cls: "bg-slate-100 text-slate-600 border-slate-200" };
         case "removed":
             return { label: "Removed", cls: "bg-rose-50 text-rose-600 border-rose-200" };
         default:
@@ -130,6 +131,8 @@ export default function ExchangeDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ["exchanges-list"] });
         queryClient.invalidateQueries({ queryKey: ["products"] });
         queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
+        queryClient.invalidateQueries({ queryKey: ["sales-report"] });
         await refetch();
     };
 
@@ -161,6 +164,8 @@ export default function ExchangeDetailsPage() {
             queryClient.invalidateQueries({ queryKey: ["exchanges-list"] });
             queryClient.invalidateQueries({ queryKey: ["products"] });
             queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+            queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
+            queryClient.invalidateQueries({ queryKey: ["sales-report"] });
             router.push("/all-exchange");
         } catch (err) {
             toast.error(err?.response?.data?.message || err.message || "Failed to delete exchange record", {
@@ -239,12 +244,14 @@ export default function ExchangeDetailsPage() {
             ? exchange.targetProduct.imeis.map(formatImeiPair).filter(Boolean).join(", ")
             : "");
 
-    // Collect device photos from phonePhotos or images arrays
+    // Collect device photos from phonePhotos, inboundProduct.images, or images arrays
     const rawPhotos = Array.isArray(exchange.phonePhotos) && exchange.phonePhotos.length > 0
         ? exchange.phonePhotos
-        : Array.isArray(exchange.images)
-            ? exchange.images
-            : [];
+        : Array.isArray(exchange.inboundProduct?.images) && exchange.inboundProduct.images.length > 0
+            ? exchange.inboundProduct.images
+            : Array.isArray(exchange.images)
+                ? exchange.images
+                : [];
     const photos = rawPhotos
         .map((p, idx) => {
             if (typeof p === "string") return { url: p, label: `Photo ${idx + 1}` };
@@ -307,6 +314,31 @@ export default function ExchangeDetailsPage() {
                 : "Shop owes customer"
             : "Fully settled";
 
+    const canQuickActivateInactive =
+        Boolean(exchange.productId) &&
+        (exchange.deviceStatus === "inactive" || exchange.deviceStatus === "deactive") &&
+        hasResalePrice;
+
+    const handleActivateDevice = async () => {
+        if (!exchange?._id) return;
+        const toastId = toast.loading("Activating device...");
+        try {
+            const { data } = await axios.patch(`http://localhost:5000/exchanges/${exchange._id}`, {
+                deviceStatus: "active",
+                isPendingRepair: false
+            });
+            if (data?.success === false) {
+                throw new Error(data?.message || "Failed to activate device");
+            }
+            toast.success("Device activated successfully", { id: toastId });
+            await refreshAll();
+        } catch (err) {
+            toast.error(err?.response?.data?.message || err.message || "Failed to activate device", {
+                id: toastId
+            });
+        }
+    };
+
     const linkedSale = exchange.sale || exchange.linkedSale || null;
     const linkedProduct = exchange.product || exchange.linkedProduct || null;
 
@@ -332,6 +364,12 @@ export default function ExchangeDetailsPage() {
                     {canActivateRepair && (
                         <button type="button" onClick={() => setIsCompleteRepairOpen(true)} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-none gap-1.5 rounded-lg cursor-pointer">
                             <Wrench size={14} /> Complete Repair &amp; Activate
+                        </button>
+                    )}
+
+                    {canQuickActivateInactive && (
+                        <button type="button" onClick={handleActivateDevice} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-none gap-1.5 rounded-lg cursor-pointer">
+                            <CheckCircle2 size={14} /> Activate Device
                         </button>
                     )}
 

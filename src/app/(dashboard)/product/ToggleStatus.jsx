@@ -63,6 +63,8 @@ const ToggleStatus = ({
                     { id: toastId }
                 );
                 queryClient.invalidateQueries({ queryKey: ["products"] });
+                queryClient.invalidateQueries({ queryKey: ["exchanges-list"] });
+                queryClient.invalidateQueries({ queryKey: ["exchange-details"] });
                 if (refetch) refetch();
             } else {
                 throw new Error(data?.message || "Failed to update product status");

@@ -4,11 +4,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
-import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCcw, Package, Hash, BatteryCharging, X, ImageIcon, ZoomIn, ZoomOut, Check, Camera, Plus, ExternalLink, Search, ShoppingBag, ArrowRightLeft, BangladeshiTaka, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCcw, Package, Hash, BatteryCharging, X, ImageIcon, ZoomIn, ZoomOut, Check, Camera, Plus, ExternalLink, Search, ShoppingBag, ArrowRightLeft, BangladeshiTaka, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import imageCompression from 'browser-image-compression';
 import upLoadImagesToCloudinary from '@/app/lib/upLoadImagesToCloudinary';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
+
+const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
+const VALID_CASH_METHODS = ['Cash', 'bKash', 'Nagad', 'Card', 'Bank Transfer', 'Others'];
 
 // Physical Condition Grading Tiers
 const CONDITION_GRADES = [
@@ -101,7 +104,7 @@ const initialFormState = {
     sellerNid: '',
     notes: '',
 
-    // 6. Product Status Lifecycle ('pending_repair' | 'active' | 'deactive' | 'sold')
+    // 6. Product Status Lifecycle ('pending_repair' | 'active' | 'inactive' | 'sold')
     status: 'active',
     isPendingRepair: false
 };
@@ -197,10 +200,18 @@ const buildEditDefaults = (exchange) => {
             : [];
     const purchasePayments = Array.isArray(exchange.payments) ? exchange.payments : [];
 
-    const existingSaleSettlements = salePayments.filter(isSettlementTx);
-    const existingPurchaseSettlements = purchasePayments.filter(isSettlementTx);
-    const saleSettledTotal = existingSaleSettlements.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0);
-    const purchaseSettledTotal = existingPurchaseSettlements.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0);
+    const mapEditableSettlement = (p, idx, prefix) => ({
+        paymentId: p?.paymentId || `${prefix}-${idx}`,
+        method: VALID_CASH_METHODS.includes(p?.method) ? p.method : 'Cash',
+        amount: p?.amount !== undefined && p?.amount !== null ? String(Number(p.amount) || 0) : '',
+        date: p?.date || null,
+        note: p?.note || p?.description || ''
+    });
+
+    const saleSettlements = salePayments.filter(isSettlementTx).map((p, idx) => mapEditableSettlement(p, idx, 'sale-settle'));
+    const purchaseSettlements = purchasePayments.filter(isSettlementTx).map((p, idx) => mapEditableSettlement(p, idx, 'purchase-settle'));
+    const saleSettledTotal = roundMoney(saleSettlements.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0));
+    const purchaseSettledTotal = roundMoney(purchaseSettlements.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0));
 
     const initialCustomerPaid = salePayments
         .filter((p) => !isSettlementTx(p) && p?.method !== 'Trade-In Credit')
@@ -212,6 +223,28 @@ const buildEditDefaults = (exchange) => {
 
     const targetProd = exchange.targetProduct || null;
     const rawCat = exchange.productCategory?._id || exchange.productCategory || '';
+
+    const resolvedDiscountType =
+        exchange.linkedSale?.discountType ||
+        exchange.exchangeDetails?.targetProduct?.discountType ||
+        targetProd?.discountType ||
+        'flat';
+    const rawDiscountValue =
+        exchange.linkedSale?.discountValue ??
+        exchange.exchangeDetails?.targetProduct?.discountValue ??
+        targetProd?.discountValue ??
+        exchange.exchangeDetails?.settlementSummary?.rawDiscount ??
+        null;
+    const storeMrpBase = Number(exchange.storeBasePrice ?? targetProd?.mrp ?? 0);
+    const fallbackDiscountAmt = Number(exchange.storeDiscountAmount) || 0;
+    const resolvedStoreDiscount =
+        rawDiscountValue !== null && rawDiscountValue !== undefined && Number(rawDiscountValue) > 0
+            ? String(rawDiscountValue)
+            : fallbackDiscountAmt > 0
+                ? resolvedDiscountType === 'percent' && storeMrpBase > 0
+                    ? String(Math.round((fallbackDiscountAmt / storeMrpBase) * 10000) / 100)
+                    : String(fallbackDiscountAmt)
+                : '';
 
     const formData = {
         productName: exchange.productName || '',
@@ -234,14 +267,13 @@ const buildEditDefaults = (exchange) => {
             memo: Boolean(exchange.accessories?.memo)
         },
         tradeInValue: exchange.tradeInValue !== undefined && exchange.tradeInValue !== null ? String(exchange.tradeInValue) : '',
-        storeDiscount: targetProd?.discountValue ? String(targetProd.discountValue) : (exchange.storeDiscountAmount ? String(exchange.storeDiscountAmount) : ''),
-        discountType: targetProd?.discountType || exchange.linkedSale?.discountType || 'flat',
+        storeDiscount: resolvedStoreDiscount,
+        discountType: resolvedDiscountType,
         targetResalePrice: exchange.targetResalePrice ? String(exchange.targetResalePrice) : '',
         repairCost: exchange.repairCost ? String(exchange.repairCost) : '',
-        paymentMethod:
-            exchange.cashPaymentMethod && exchange.cashPaymentMethod !== 'Trade-In Credit'
-                ? exchange.cashPaymentMethod
-                : 'Cash',
+        paymentMethod: VALID_CASH_METHODS.includes(exchange.cashPaymentMethod)
+            ? exchange.cashPaymentMethod
+            : 'Cash',
         customerPaidAmount: initialCustomerPaid > 0 ? String(initialCustomerPaid) : '',
         shopPayoutAmount: initialShopPayout > 0 ? String(initialShopPayout) : '',
         sellerName: exchange.customer?.name || exchange.customerName || '',
@@ -299,15 +331,21 @@ const buildEditDefaults = (exchange) => {
                 if (origImei && origImeiStr && !vImeis.some((im) => getImeiStr(im) === origImeiStr)) {
                     vImeis.unshift(origImei);
                 }
+                const savedMrp = Number(targetProd.mrp || 0);
                 return {
                     ...v,
+                    ...(savedMrp > 0 ? { mrp: savedMrp, retailPrice: savedMrp } : {}),
                     quantity: (Number(v.quantity) || 0) + 1,
                     imeis: vImeis,
                     isOriginalSelectedVariant: true
                 };
             });
 
-            selectedTargetProduct = { ...liveDoc, variants: hydratedVariants };
+            selectedTargetProduct = {
+                ...liveDoc,
+                image: liveDoc.image || (typeof liveDoc.images?.[0] === 'string' ? liveDoc.images[0] : liveDoc.images?.[0]?.url) || targetProd.image || '',
+                variants: hydratedVariants
+            };
             selectedVariant = hydratedVariants.find((v) => v.isOriginalSelectedVariant) || hydratedVariants[0] || null;
         } else {
             const fallbackVariant = {
@@ -337,6 +375,8 @@ const buildEditDefaults = (exchange) => {
     return {
         isInboundSold,
         hasOutboundReturn,
+        saleSettlements,
+        purchaseSettlements,
         saleSettledTotal,
         purchaseSettledTotal,
         formData,
@@ -356,9 +396,45 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
 
     const isInboundSold = editDefaults?.isInboundSold || false;
     const hasOutboundReturn = editDefaults?.hasOutboundReturn || false;
-    const saleSettledTotal = editDefaults?.saleSettledTotal || 0;
-    const purchaseSettledTotal = editDefaults?.purchaseSettledTotal || 0;
-    const hasExistingSettlements = saleSettledTotal > 0 || purchaseSettledTotal > 0;
+    const [saleSettlements, setSaleSettlements] = useState(() => editDefaults?.saleSettlements || []);
+    const [purchaseSettlements, setPurchaseSettlements] = useState(() => editDefaults?.purchaseSettlements || []);
+    const saleSettledTotal = roundMoney(
+        saleSettlements.reduce((sum, p) => sum + Math.max(0, Number(p?.amount) || 0), 0)
+    );
+    const purchaseSettledTotal = roundMoney(
+        purchaseSettlements.reduce((sum, p) => sum + Math.max(0, Number(p?.amount) || 0), 0)
+    );
+    const hadOriginalSettlements =
+        (editDefaults?.saleSettlements?.length || 0) > 0 || (editDefaults?.purchaseSettlements?.length || 0) > 0;
+    const hasExistingSettlements = saleSettlements.length > 0 || purchaseSettlements.length > 0;
+
+    const handleUpdateSettlement = (kind, paymentId, field, value) => {
+        const setter = kind === 'sale' ? setSaleSettlements : setPurchaseSettlements;
+        setter((prev) =>
+            prev.map((item) => {
+                if (item.paymentId !== paymentId) return item;
+                if (field === 'amount') {
+                    if (value === '') return { ...item, amount: '' };
+                    const parsed = Number(value);
+                    if (Number.isNaN(parsed) || parsed < 0) return item;
+                    return { ...item, amount: value };
+                }
+                return { ...item, [field]: value };
+            })
+        );
+    };
+
+    const handleDeleteSettlement = (kind, paymentId) => {
+        const setter = kind === 'sale' ? setSaleSettlements : setPurchaseSettlements;
+        setter((prev) => prev.filter((item) => item.paymentId !== paymentId));
+    };
+
+    const handleRestoreSettlements = () => {
+        if (!editDefaults) return;
+        setSaleSettlements(editDefaults.saleSettlements || []);
+        setPurchaseSettlements(editDefaults.purchaseSettlements || []);
+        toast.success('Restored original recorded installments');
+    };
 
     const [formData, setFormData] = useState(() => editDefaults?.formData || initialFormState);
     const [variantSpecs, setVariantSpecs] = useState(() => editDefaults?.variantSpecs || createDefaultVariantSpecs());
@@ -472,17 +548,13 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
     const { data: catalogProducts = [], isLoading: isLoadingCatalog, isFetching: isFetchingCatalog, isError: isCatalogError } = useQuery({
         queryKey: ['products-for-exchange-target', debouncedProductSearch, selectedProductCategory],
         queryFn: async () => {
-            try {
-                const searchParam = encodeURIComponent(debouncedProductSearch.trim());
-                const catParam = encodeURIComponent(selectedProductCategory.trim());
-                const { data } = await axios.get(
-                    `http://localhost:5000/products/pos?search=${searchParam}&category=${catParam}&limit=12&skip=0`,
-                    { timeout: 3000 }
-                );
-                return data;
-            } catch {
-                return null;
-            }
+            const searchParam = encodeURIComponent(debouncedProductSearch.trim());
+            const catParam = encodeURIComponent(selectedProductCategory.trim());
+            const { data } = await axios.get(
+                `http://localhost:5000/products/pos?search=${searchParam}&category=${catParam}&limit=12&skip=0`,
+                { timeout: 3000 }
+            );
+            return data;
         },
         select: (data) => (Array.isArray(data?.products) ? data.products : []),
         placeholderData: keepPreviousData,
@@ -491,6 +563,14 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         refetchOnReconnect: false,
         retry: false
     });
+
+    const displayCatalogProducts = isEditMode && editDefaults?.selectedTargetProduct
+        ? catalogProducts.map((prod) =>
+            String(prod?._id) === String(editDefaults.selectedTargetProduct._id)
+                ? { ...prod, variants: editDefaults.selectedTargetProduct.variants }
+                : prod
+        )
+        : catalogProducts;
 
     const getProductStock = (prod) =>
         Array.isArray(prod?.variants) && prod.variants.length > 0
@@ -580,7 +660,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             if (name === 'customerPaidAmount') {
                 if (value !== '') {
                     const num = Number(value);
-                    const maxAllowed = Math.max(0, (settlement?.customerDue ?? 0) - saleSettledTotal);
+                    const maxAllowed = roundMoney(Math.max(0, (settlement?.customerDue ?? 0) - saleSettledTotal));
                     if (num > maxAllowed) {
                         processedValue = String(maxAllowed);
                     } else if (num < 0) {
@@ -593,7 +673,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             if (name === 'shopPayoutAmount') {
                 if (value !== '') {
                     const num = Number(value);
-                    const maxAllowed = Math.max(0, (settlement?.shopRefund ?? 0) - purchaseSettledTotal);
+                    const maxAllowed = roundMoney(Math.max(0, (settlement?.shopRefund ?? 0) - purchaseSettledTotal));
                     if (num > maxAllowed) {
                         processedValue = String(maxAllowed);
                     } else if (num < 0) {
@@ -607,8 +687,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 [name]: processedValue
             };
 
-            // Smart auto-check: if repair cost is entered (>0), default to 'pending_repair'
-            if (name === 'repairCost') {
+            // Smart auto-check: if repair cost is entered (>0) during creation, default to 'pending_repair'
+            if (name === 'repairCost' && !isEditMode && !isInboundSold) {
                 const hasCost = Number(value) > 0;
                 if (hasCost && !prev.isPendingRepair) {
                     updated.isPendingRepair = true;
@@ -664,31 +744,33 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
     // Purely defined automatically according to form inputs!
     // ========================================================
     const settlement = (() => {
-        const tradeInVal = Math.max(0, Number(formData.tradeInValue) || 0);
+        const tradeInVal = roundMoney(Math.max(0, Number(formData.tradeInValue) || 0));
 
         // Store device official MRP derived directly from selected target product & variant
         const storeBasePrice = selectedTargetProduct
-            ? Math.max(0, Number(selectedVariant?.mrp || selectedVariant?.retailPrice || selectedTargetProduct?.mrp || selectedTargetProduct?.retailPrice || 0))
+            ? roundMoney(Math.max(0, Number(selectedVariant?.mrp || selectedVariant?.retailPrice || selectedTargetProduct?.mrp || selectedTargetProduct?.retailPrice || 0)))
             : 0;
 
         const rawDiscount = Math.max(0, Number(formData.storeDiscount) || 0);
-        const discountAmount = formData.discountType === 'percent'
-            ? Math.min(storeBasePrice, (storeBasePrice * Math.min(100, rawDiscount)) / 100)
-            : Math.min(storeBasePrice, rawDiscount);
+        const discountAmount = roundMoney(
+            formData.discountType === 'percent'
+                ? Math.min(storeBasePrice, (storeBasePrice * Math.min(100, rawDiscount)) / 100)
+                : Math.min(storeBasePrice, rawDiscount)
+        );
 
-        const targetPrice = Math.max(0, storeBasePrice - discountAmount);
+        const targetPrice = roundMoney(Math.max(0, storeBasePrice - discountAmount));
 
-        const hasStoreDevice = Boolean(selectedTargetProduct && storeBasePrice > 0);
+        const hasStoreDevice = Boolean(selectedTargetProduct);
 
         // ----------------------------------------------------
         // OPTION 4: PURCHASE (Customer sells phone and gets the whole money)
-        // Trigger: No store phone selected OR store price is 0
+        // Trigger: No store phone selected
         // ----------------------------------------------------
         if (!hasStoreDevice) {
             const rawPayout = Math.max(0, Number(formData.shopPayoutAmount) || 0);
-            const maxInitialPayout = Math.max(0, tradeInVal - purchaseSettledTotal);
-            const actualPayout = Math.min(maxInitialPayout, rawPayout);
-            const remainingPayout = Math.max(0, tradeInVal - actualPayout - purchaseSettledTotal);
+            const maxInitialPayout = roundMoney(Math.max(0, tradeInVal - purchaseSettledTotal));
+            const actualPayout = roundMoney(Math.min(maxInitialPayout, rawPayout));
+            const remainingPayout = roundMoney(Math.max(0, tradeInVal - actualPayout - purchaseSettledTotal));
 
             return {
                 optionId: 4,
@@ -720,7 +802,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             };
         }
 
-        const difference = targetPrice - tradeInVal;
+        const difference = roundMoney(targetPrice - tradeInVal);
 
         // ----------------------------------------------------
         // OPTION 1: EXCHANGE (Even value exchange / 1:1 Swap)
@@ -761,10 +843,10 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         // ----------------------------------------------------
         if (difference > 0) {
             const rawPaid = Math.max(0, Number(formData.customerPaidAmount) || 0);
-            const maxInitialPaid = Math.max(0, difference - saleSettledTotal);
-            const customerPaid = Math.min(maxInitialPaid, rawPaid);
-            const remainingCustomerDue = Math.max(0, difference - customerPaid - saleSettledTotal);
-            const changeDue = Math.max(0, rawPaid - maxInitialPaid);
+            const maxInitialPaid = roundMoney(Math.max(0, difference - saleSettledTotal));
+            const customerPaid = roundMoney(Math.min(maxInitialPaid, rawPaid));
+            const remainingCustomerDue = roundMoney(Math.max(0, difference - customerPaid - saleSettledTotal));
+            const changeDue = roundMoney(Math.max(0, rawPaid - maxInitialPaid));
 
             return {
                 optionId: 2,
@@ -798,11 +880,11 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         // OPTION 3: PAY-OUT (Customer sells old phone & gets new phone with extra money)
         // Trigger: Customer phone valuation > Store device price
         // ----------------------------------------------------
-        const refundAmount = Math.abs(difference);
+        const refundAmount = roundMoney(Math.abs(difference));
         const rawShopPaid = Math.max(0, Number(formData.shopPayoutAmount) || 0);
-        const maxInitialPayout = Math.max(0, refundAmount - purchaseSettledTotal);
-        const shopPaid = Math.min(maxInitialPayout, rawShopPaid);
-        const remainingRefund = Math.max(0, refundAmount - shopPaid - purchaseSettledTotal);
+        const maxInitialPayout = roundMoney(Math.max(0, refundAmount - purchaseSettledTotal));
+        const shopPaid = roundMoney(Math.min(maxInitialPayout, rawShopPaid));
+        const remainingRefund = roundMoney(Math.max(0, refundAmount - shopPaid - purchaseSettledTotal));
 
         return {
             optionId: 3,
@@ -906,6 +988,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             setSelectedProductCategory('');
             setFormData(editDefaults.formData);
             setVariantSpecs(editDefaults.variantSpecs);
+            setSaleSettlements(editDefaults.saleSettlements || []);
+            setPurchaseSettlements(editDefaults.purchaseSettlements || []);
             toast.success('Reverted changes to saved exchange values');
             return;
         }
@@ -960,6 +1044,32 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         if (selectedTargetProduct && (selectedTargetProduct.hasImei || variantImeis.length > 0) && !selectedTargetImei) {
             toast.error('Please select the IMEI of the store device being handed to the customer');
             return;
+        }
+
+        if (isEditMode) {
+            for (const item of [...saleSettlements, ...purchaseSettlements]) {
+                const amt = Number(item.amount);
+                if (!Number.isFinite(amt) || amt <= 0) {
+                    toast.error(`Installment ${item.paymentId} amount must be greater than ৳0 (or delete it).`);
+                    return;
+                }
+            }
+            if (saleSettlements.length > 0 && settlement.optionId !== 2) {
+                toast.error('Customer installments exist — remove them first before switching away from Pay-In.');
+                return;
+            }
+            if (saleSettledTotal > settlement.customerDue) {
+                toast.error(`Customer installments total (৳${saleSettledTotal.toLocaleString()}) exceeds required customer due (৳${settlement.customerDue.toLocaleString()}).`);
+                return;
+            }
+            if (purchaseSettlements.length > 0 && !(settlement.optionId === 3 || settlement.optionId === 4)) {
+                toast.error('Shop payout installments exist — remove them first before switching deal type.');
+                return;
+            }
+            if (purchaseSettledTotal > settlement.shopRefund) {
+                toast.error(`Shop payout installments total (৳${purchaseSettledTotal.toLocaleString()}) exceeds required shop payout (৳${settlement.shopRefund.toLocaleString()}).`);
+                return;
+            }
         }
 
         setIsSubmitting(true);
@@ -1094,7 +1204,21 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                     imeis: selectedTargetImei ? [selectedTargetImei] : []
                 } : null,
                 phonePhotos: mergedPhotos,
-                images: mergedPhotos.map((p) => ({ url: p.url, publicId: p.publicId || '' }))
+                images: mergedPhotos.map((p) => ({ url: p.url, publicId: p.publicId || '' })),
+                ...(isEditMode
+                    ? {
+                        saleSettlements: saleSettlements.map((s) => ({
+                            paymentId: s.paymentId,
+                            method: s.method,
+                            amount: roundMoney(Number(s.amount))
+                        })),
+                        purchaseSettlements: purchaseSettlements.map((s) => ({
+                            paymentId: s.paymentId,
+                            method: s.method,
+                            amount: roundMoney(Number(s.amount))
+                        }))
+                    }
+                    : {})
             };
 
             if (isEditMode) {
@@ -1111,6 +1235,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 queryClient.invalidateQueries({ queryKey: ['exchanges-list'] });
                 queryClient.invalidateQueries({ queryKey: ['products'] });
                 queryClient.invalidateQueries({ queryKey: ['exchange-details'] });
+                queryClient.invalidateQueries({ queryKey: ['overview-dashboard'] });
+                queryClient.invalidateQueries({ queryKey: ['sales-report'] });
                 router.push(`/all-exchange/${initialExchange._id}`);
             } else {
                 toastId = toast.loading('Processing device exchange...');
@@ -1125,6 +1251,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 queryClient.invalidateQueries({ queryKey: ['products-for-exchange-target'] });
                 queryClient.invalidateQueries({ queryKey: ['exchanges-list'] });
                 queryClient.invalidateQueries({ queryKey: ['products'] });
+                queryClient.invalidateQueries({ queryKey: ['overview-dashboard'] });
+                queryClient.invalidateQueries({ queryKey: ['sales-report'] });
                 resetFormState();
             }
         } catch (err) {
@@ -1201,11 +1329,11 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 <li>Inbound trade-in device is already resold/removed — inbound IMEIs and Pending Repair status are locked.</li>
                             )}
                             {hasOutboundReturn && (
-                                <li>Linked outbound sale already has a return — store device selection and store pricing are locked.</li>
+                                <li>Linked outbound sale already has a return — store device, pricing, valuation, and settlement payments are locked.</li>
                             )}
                             {hasExistingSettlements && (
                                 <li>
-                                    Follow-up due settlements (৳{(saleSettledTotal + purchaseSettledTotal).toLocaleString()}) are already recorded and will be preserved automatically.
+                                    Recorded due installments (৳{roundMoney(saleSettledTotal + purchaseSettledTotal).toLocaleString()}) can be edited or removed in Section 5 below{hasOutboundReturn ? ' (locked due to return)' : ''}.
                                 </li>
                             )}
                         </ul>
@@ -2023,6 +2151,27 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                     ) : (
                         /* Product Search & Selection Mode */
                         <div className="space-y-4">
+                            {isEditMode && editDefaults?.selectedTargetProduct && !hasOutboundReturn && (
+                                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs">
+                                    <span className="text-indigo-900 font-medium">
+                                        Original store device:{' '}
+                                        <strong className="font-bold">{editDefaults.selectedTargetProduct.name}</strong>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedTargetProduct(editDefaults.selectedTargetProduct);
+                                            setSelectedVariant(editDefaults.selectedVariant);
+                                            setSelectedTargetImei(editDefaults.selectedTargetImei);
+                                        }}
+                                        className="btn btn-xs bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-300 rounded-lg gap-1 cursor-pointer"
+                                    >
+                                        <RotateCcw size={12} />
+                                        <span>Restore Original Store Device</span>
+                                    </button>
+                                </div>
+                            )}
+
                             {/* Search Bar & Category Filter */}
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                                 <div className="relative flex-1">
@@ -2086,7 +2235,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                             )}
 
                             {/* Results Grid - Empty */}
-                            {!isLoadingCatalog && !isCatalogError && catalogProducts.length === 0 && (
+                            {!isLoadingCatalog && !isCatalogError && displayCatalogProducts.length === 0 && (
                                 <div className="p-6 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
                                     <Package size={28} className="mx-auto text-slate-300 mb-1.5" />
                                     <p className="text-xs font-semibold text-slate-700">No store products found</p>
@@ -2096,9 +2245,9 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 </div>
                             )}
 
-                            {!isLoadingCatalog && catalogProducts.length > 0 && (
+                            {!isLoadingCatalog && displayCatalogProducts.length > 0 && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                    {catalogProducts.map((prod) => {
+                                    {displayCatalogProducts.map((prod) => {
                                         const minPrice = prod.variants?.length
                                             ? Math.min(...prod.variants.map((v) => Number(v.mrp || v.retailPrice || 0)))
                                             : 0;
@@ -2220,10 +2369,11 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         min="0"
                                         step="any"
                                         name="tradeInValue"
+                                        disabled={hasOutboundReturn}
                                         value={formData.tradeInValue}
                                         onChange={handleChange}
                                         placeholder="e.g. 50000"
-                                        className="input w-full pl-8 bg-white border-slate-300 focus:border-indigo-500 text-slate-900 text-base rounded-xl h-11 font-bold"
+                                        className="input w-full pl-8 bg-white border-slate-300 focus:border-indigo-500 text-slate-900 text-base rounded-xl h-11 font-bold disabled:bg-slate-100 disabled:cursor-not-allowed"
                                     />
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                                         <BangladeshiTaka size={15} />
@@ -2456,7 +2606,16 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                     </div>
 
                     {/* DYNAMIC SETTLEMENT PAYMENT CONTROLS */}
-                    {settlement.optionId !== 1 && (
+                    {settlement.optionId !== 1 && (() => {
+                        const maxCashAllowed = roundMoney(
+                            Math.max(0, (settlement.optionId === 2 ? settlement.customerDue : settlement.shopRefund) - (settlement.existingSettled || 0))
+                        );
+                        const rawCashField = settlement.optionId === 2 ? formData.customerPaidAmount : formData.shopPayoutAmount;
+                        const displayedCashValue = rawCashField !== '' && Number(rawCashField) > maxCashAllowed
+                            ? String(maxCashAllowed)
+                            : rawCashField;
+
+                        return (
                         <div className="pt-4 border-t border-slate-200/80 bg-white/80 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                             <div>
                                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
@@ -2464,9 +2623,10 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 </label>
                                 <select
                                     name="paymentMethod"
+                                    disabled={hasOutboundReturn}
                                     value={formData.paymentMethod}
                                     onChange={handleChange}
-                                    className="select select-sm w-full bg-white border-slate-300 rounded-xl h-10 text-xs mt-1"
+                                    className="select select-sm w-full bg-white border-slate-300 rounded-xl h-10 text-xs mt-1 disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 >
                                     <option value="Cash">Cash </option>
                                     <option value="bKash">bKash</option>
@@ -2484,25 +2644,27 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         <span className="inline-flex items-center">(<BangladeshiTaka size={10} className="shrink-0" />)</span>
                                     </label>
                                     <span className="text-[10px] text-slate-400 font-semibold">
-                                        Max: ৳{Math.max(0, (settlement.optionId === 2 ? settlement.customerDue : settlement.shopRefund) - (settlement.existingSettled || 0)).toLocaleString()}
+                                        Max: ৳{maxCashAllowed.toLocaleString()}
                                     </span>
                                 </div>
                                 <input
                                     type="number"
                                     min="0"
-                                    max={Math.max(0, (settlement.optionId === 2 ? settlement.customerDue : settlement.shopRefund) - (settlement.existingSettled || 0))}
+                                    step="any"
+                                    max={maxCashAllowed}
+                                    disabled={hasOutboundReturn}
                                     name={settlement.optionId === 2 ? 'customerPaidAmount' : 'shopPayoutAmount'}
-                                    value={settlement.optionId === 2 ? formData.customerPaidAmount : formData.shopPayoutAmount}
+                                    value={displayedCashValue}
                                     onChange={handleChange}
                                     placeholder="0"
-                                    className="input w-full bg-white border-slate-300 text-sm rounded-xl h-10 font-bold mt-1"
+                                    className="input w-full bg-white border-slate-300 text-sm rounded-xl h-10 font-bold mt-1 disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 />
                             </div>
 
                             <div className="flex flex-col justify-end space-y-1.5">
                                 {settlement.existingSettled > 0 && (
                                     <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
-                                        Previously settled via due payments: ৳{settlement.existingSettled.toLocaleString()} (preserved automatically)
+                                        Recorded installments: ৳{settlement.existingSettled.toLocaleString()}
                                     </div>
                                 )}
                                 <div className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
@@ -2517,7 +2679,139 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 </div>
                             </div>
                         </div>
-                    )}
+                        );
+                    })()}
+
+                    {/* ADMIN: EDIT / DELETE RECORDED INSTALLMENTS */}
+                    {isEditMode && hadOriginalSettlements && (() => {
+                        const isSettlementsModified =
+                            JSON.stringify(saleSettlements.map((s) => ({ id: s.paymentId, m: s.method, a: s.amount }))) !==
+                            JSON.stringify((editDefaults?.saleSettlements || []).map((s) => ({ id: s.paymentId, m: s.method, a: s.amount }))) ||
+                            JSON.stringify(purchaseSettlements.map((s) => ({ id: s.paymentId, m: s.method, a: s.amount }))) !==
+                            JSON.stringify((editDefaults?.purchaseSettlements || []).map((s) => ({ id: s.paymentId, m: s.method, a: s.amount })));
+
+                        const allRows = [
+                            ...saleSettlements.map((item) => ({ ...item, kind: 'sale', partyLabel: 'Customer Receipt' })),
+                            ...purchaseSettlements.map((item) => ({ ...item, kind: 'purchase', partyLabel: 'Shop Payout' }))
+                        ];
+                        const combinedSettled = roundMoney(saleSettledTotal + purchaseSettledTotal);
+                        const saleOver = saleSettlements.length > 0 && (settlement.optionId !== 2 || saleSettledTotal > settlement.customerDue);
+                        const purchaseOver = purchaseSettlements.length > 0 && (!(settlement.optionId === 3 || settlement.optionId === 4) || purchaseSettledTotal > settlement.shopRefund);
+
+                        const formatTxDate = (dt) => {
+                            if (!dt) return '—';
+                            try {
+                                return new Date(dt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                            } catch {
+                                return String(dt);
+                            }
+                        };
+
+                        return (
+                            <div className="pt-4 border-t border-slate-200/80 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                                            <span>Recorded Installments (Admin)</span>
+                                            <span className="badge badge-xs bg-indigo-50 text-indigo-700 border-indigo-200 font-mono">
+                                                {allRows.length} • ৳{combinedSettled.toLocaleString()}
+                                            </span>
+                                        </h3>
+                                        <p className="text-[11px] text-slate-500 mt-0.5">
+                                            Edit payment method/amount or delete mistaken due settlements. Remaining due recalculates on save.
+                                        </p>
+                                    </div>
+                                    {isSettlementsModified && !hasOutboundReturn && (
+                                        <button
+                                            type="button"
+                                            onClick={handleRestoreSettlements}
+                                            className="btn btn-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg gap-1 cursor-pointer"
+                                        >
+                                            <RotateCcw size={11} />
+                                            <span>Restore Original</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {(saleOver || purchaseOver) && (
+                                    <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium">
+                                        {saleOver
+                                            ? `Customer installments (৳${saleSettledTotal.toLocaleString()}) exceed the current Pay-In balance (৳${settlement.customerDue.toLocaleString()}). Reduce or delete an installment before saving.`
+                                            : `Shop payout installments (৳${purchaseSettledTotal.toLocaleString()}) exceed the current payout balance (৳${settlement.shopRefund.toLocaleString()}). Reduce or delete an installment before saving.`}
+                                    </div>
+                                )}
+
+                                {allRows.length === 0 ? (
+                                    <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+                                        All recorded installments removed. Click <strong>Save Full Changes</strong> to apply or <strong>Restore Original</strong> to undo.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {allRows.map((row) => (
+                                            <div
+                                                key={`${row.kind}-${row.paymentId}`}
+                                                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-slate-50/80 border border-slate-200 rounded-xl p-2.5"
+                                            >
+                                                <div className="sm:col-span-4 flex items-center justify-between sm:justify-start gap-2 min-w-0">
+                                                    <span className="font-mono text-[11px] font-bold bg-white border border-slate-200 text-slate-800 px-2 py-0.5 rounded-md shrink-0">
+                                                        {row.paymentId}
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <span className="text-[11px] font-semibold text-slate-700 block truncate">
+                                                            {row.partyLabel}
+                                                        </span>
+                                                        <span className="text-[10px] text-slate-400 block">
+                                                            {formatTxDate(row.date)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="sm:col-span-3">
+                                                    <select
+                                                        disabled={hasOutboundReturn}
+                                                        value={row.method}
+                                                        onChange={(e) => handleUpdateSettlement(row.kind, row.paymentId, 'method', e.target.value)}
+                                                        className="select select-xs h-8 w-full bg-white border-slate-300 rounded-lg text-xs text-slate-800 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                                    >
+                                                        {VALID_CASH_METHODS.map((m) => (
+                                                            <option key={m} value={m}>{m}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                <div className="sm:col-span-4 relative">
+                                                    <input
+                                                        type="number"
+                                                        min="0.01"
+                                                        step="any"
+                                                        disabled={hasOutboundReturn}
+                                                        value={row.amount}
+                                                        onChange={(e) => handleUpdateSettlement(row.kind, row.paymentId, 'amount', e.target.value)}
+                                                        className="input input-xs h-8 w-full pl-6 bg-white border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                                    />
+                                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                                                        <BangladeshiTaka size={11} />
+                                                    </span>
+                                                </div>
+
+                                                <div className="sm:col-span-1 flex justify-end">
+                                                    <button
+                                                        type="button"
+                                                        disabled={hasOutboundReturn}
+                                                        onClick={() => handleDeleteSettlement(row.kind, row.paymentId)}
+                                                        title="Delete installment"
+                                                        className="btn btn-xs btn-ghost text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg px-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })()}
                 </div>
 
                 {/* Submit Action Bar */}

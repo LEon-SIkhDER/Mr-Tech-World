@@ -1,15 +1,17 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import axios from "axios";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet, TrendingUp, Boxes, Eye, Trash2, ShieldCheck, Smartphone, Barcode, ArrowUpDown, RefreshCw, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet, TrendingUp, Boxes, Eye, Trash2, ShieldCheck, Smartphone, Barcode, ArrowUpDown, RefreshCw, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, AlertCircle, CheckCircle2, Edit } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
+import ActionDropdown from "@/Components/ActionDropdown";
+import EditPurchaseModal from "./EditPurchaseModal";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -37,6 +39,8 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 export default function PurchasesPage() {
     const router = useRouter();
+    const queryClient = useQueryClient();
+    const [editingPurchase, setEditingPurchase] = useState(null);
 
     // -------------------------------------------------------------
     // Filter State
@@ -801,22 +805,47 @@ export default function PurchasesPage() {
                                                 className="text-center pr-6 whitespace-nowrap"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                <div className="flex items-center justify-center gap-1">
-                                                    <Link
-                                                        href={`/purchase/${p._id}`}
-                                                        title="View Purchase Details"
-                                                        className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
-                                                    >
-                                                        <Eye size={16} />
-                                                    </Link>
-                                                    <button
-                                                        onClick={() => handleDeletePurchase(p)}
-                                                        title="Delete Purchase Record"
-                                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </div>
+                                                <ActionDropdown>
+                                                    <li>
+                                                        <Link
+                                                            href={`/purchase/${p._id}`}
+                                                            className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 font-medium"
+                                                        >
+                                                            <Eye size={14} />
+                                                            <span>View Details</span>
+                                                        </Link>
+                                                    </li>
+                                                    <li>
+                                                        {p.isExchange === true || p.purchaseType === "exchange" ? (
+                                                            <Link
+                                                                href={`/all-exchange/${p._id}/edit`}
+                                                                className="flex items-center gap-2 text-slate-700 hover:text-amber-600 font-medium"
+                                                            >
+                                                                <Edit size={14} />
+                                                                <span>Edit Exchange</span>
+                                                            </Link>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setEditingPurchase(p)}
+                                                                className="flex items-center gap-2 text-slate-700 hover:text-amber-600 font-medium"
+                                                            >
+                                                                <Edit size={14} />
+                                                                <span>Edit</span>
+                                                            </button>
+                                                        )}
+                                                    </li>
+                                                    <li className="border-t border-slate-100 mt-1 pt-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeletePurchase(p)}
+                                                            className="flex items-center gap-2 text-rose-600 hover:bg-rose-50 font-semibold"
+                                                        >
+                                                            <Trash2 size={14} />
+                                                            <span>Delete Record</span>
+                                                        </button>
+                                                    </li>
+                                                </ActionDropdown>
                                             </td>
                                         </tr>
                                     );
@@ -893,6 +922,22 @@ export default function PurchasesPage() {
                     </div>
                 )}
             </div>
+
+            <EditPurchaseModal
+                key={editingPurchase?._id || "closed"}
+                purchase={editingPurchase}
+                isOpen={Boolean(editingPurchase)}
+                onClose={() => setEditingPurchase(null)}
+                onUpdated={async () => {
+                    queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
+                    queryClient.invalidateQueries({ queryKey: ["purchase-details"] });
+                    queryClient.invalidateQueries({ queryKey: ["products"] });
+                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
+                    queryClient.invalidateQueries({ queryKey: ["sales-report"] });
+                    await refetch();
+                }}
+            />
         </div>
     );
 }

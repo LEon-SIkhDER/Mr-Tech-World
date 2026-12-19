@@ -309,7 +309,10 @@ export default function SalesReportPage() {
         totalDiscount: 0,
         totalDeliveryFee: 0,
         totalItemsSold: 0,
-        totalOrders: 0
+        totalOrders: 0,
+        totalCost: 0,
+        totalProfit: 0,
+        profitMargin: 0
     };
     const overallStats = reportData?.overallStats || filteredStats;
     const pagination = reportData?.pagination || {
@@ -324,6 +327,7 @@ export default function SalesReportPage() {
     // Format currency helper
     const fmt = (num) => {
         const val = Number(num) || 0;
+        if (val < 0) return `-৳${Math.abs(val).toLocaleString()}`;
         return `৳${val.toLocaleString()}`;
     };
 
@@ -643,7 +647,7 @@ export default function SalesReportPage() {
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     {/* Card 1: Revenue (Total Revenue / Filtered Revenue) */}
                     <div className="bg-white rounded-2xl p-4 border border-indigo-100 shadow-sm relative overflow-hidden transition-all hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-50 group">
                         <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/60 to-transparent pointer-events-none" />
@@ -660,6 +664,54 @@ export default function SalesReportPage() {
                                 </p>
                             </div>
                             <div className="w-9 h-9 rounded-xl bg-indigo-100 border border-indigo-200/80 flex items-center justify-center text-indigo-600 shrink-0">
+                                <TrendingUp size={18} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Total Cost / COGS */}
+                    <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 hover:shadow-md hover:shadow-slate-100 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-slate-50/80 to-transparent pointer-events-none" />
+                        <div className="flex items-start justify-between relative">
+                            <div>
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    {isFiltered ? "Filtered Cost (COGS)" : "Total Cost (COGS)"}
+                                </p>
+                                <h3 className="text-2xl font-black text-slate-900 mt-1 tracking-tight">
+                                    {fmt(filteredStats.totalCost)}
+                                </h3>
+                                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                                    {isFiltered ? `All-Time: ${fmt(overallStats.totalCost)}` : "Purchase cost of sold items"}
+                                </p>
+                            </div>
+                            <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0">
+                                <ShoppingBag size={18} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 3: Net Profit (Total Net Profit / Filtered Net Profit) */}
+                    <div className="bg-white rounded-2xl p-4 border border-teal-100 shadow-sm relative overflow-hidden transition-all hover:border-teal-300 hover:shadow-md hover:shadow-teal-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-teal-50/60 to-transparent pointer-events-none" />
+                        <div className="flex items-start justify-between relative">
+                            <div>
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
+                                    {isFiltered ? "Filtered Net Profit" : "Total Net Profit"}
+                                </p>
+                                <h3
+                                    className={`text-2xl font-black mt-1 tracking-tight ${
+                                        (Number(filteredStats.totalProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                    }`}
+                                >
+                                    {fmt(filteredStats.totalProfit)}
+                                </h3>
+                                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                                    {isFiltered
+                                        ? `All-Time: ${fmt(overallStats.totalProfit)} (${filteredStats.profitMargin ?? 0}%)`
+                                        : `Margin: ${filteredStats.profitMargin ?? 0}% on total sales`}
+                                </p>
+                            </div>
+                            <div className="w-9 h-9 rounded-xl bg-teal-100 border border-teal-200/80 flex items-center justify-center text-teal-700 shrink-0">
                                 <TrendingUp size={18} />
                             </div>
                         </div>
@@ -817,6 +869,7 @@ export default function SalesReportPage() {
                                 <th>Customer</th>
                                 <th>Items</th>
                                 <th className="text-right">Sold Amount</th>
+                                <th className="text-right">Net Profit</th>
                                 <th className="text-right">Collection</th>
                                 <th className="text-right">Due Amount</th>
                                 <th className="text-center">Payment Method</th>
@@ -827,7 +880,7 @@ export default function SalesReportPage() {
                         <tbody>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={11} className="py-16 text-center text-slate-400">
+                                    <td colSpan={12} className="py-16 text-center text-slate-400">
                                         <div className="flex flex-col items-center justify-center gap-3">
                                             <span className="loading loading-spinner loading-lg text-indigo-600" />
                                             <p className="text-sm font-medium text-slate-600">
@@ -838,7 +891,7 @@ export default function SalesReportPage() {
                                 </tr>
                             ) : sales.length === 0 ? (
                                 <tr>
-                                    <td colSpan={11} className="py-16 text-center text-slate-400">
+                                    <td colSpan={12} className="py-16 text-center text-slate-400">
                                         <div className="flex flex-col items-center justify-center gap-3">
                                             <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-400">
                                                 <FileText size={28} />
@@ -926,6 +979,17 @@ export default function SalesReportPage() {
                                             {/* Sold Amount */}
                                             <td className="text-right font-extrabold text-slate-900 text-sm">
                                                 {fmt(sale.totalPayable)}
+                                            </td>
+
+                                            {/* Net Profit */}
+                                            <td className="text-right font-bold text-xs sm:text-sm">
+                                                {Number(sale.grossProfit) > 0 ? (
+                                                    <span className="text-teal-700">{fmt(sale.grossProfit)}</span>
+                                                ) : Number(sale.grossProfit) < 0 ? (
+                                                    <span className="text-rose-600">{fmt(sale.grossProfit)}</span>
+                                                ) : (
+                                                    <span className="text-slate-400">৳0</span>
+                                                )}
                                             </td>
 
                                             {/* Collection / Paid Amount */}

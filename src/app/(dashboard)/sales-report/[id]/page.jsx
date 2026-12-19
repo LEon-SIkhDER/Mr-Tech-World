@@ -51,6 +51,7 @@ export default function SaleDetailsPage() {
 
     const fmt = (num) => {
         const val = Number(num) || 0;
+        if (val < 0) return `-৳${Math.abs(val).toLocaleString()}`;
         return `৳${val.toLocaleString()}`;
     };
 
@@ -395,6 +396,15 @@ export default function SaleDetailsPage() {
                             <div className="flex justify-between text-xs text-blue-600 font-semibold">
                                 <span>Change Returned (ফেরত):</span>
                                 <span>{fmt(sale.changeDue)}</span>
+                            </div>
+                        )}
+
+                        {sale.grossProfit !== undefined && sale.grossProfit !== null && (
+                            <div className="border-t border-dashed border-slate-200 pt-2 mt-2 flex justify-between text-xs font-bold print:hidden">
+                                <span className="text-slate-600">Net Profit (Internal):</span>
+                                <span className={Number(sale.grossProfit) < 0 ? "text-rose-600" : "text-teal-700"}>
+                                    {fmt(sale.grossProfit)}
+                                </span>
                             </div>
                         )}
                     </div>

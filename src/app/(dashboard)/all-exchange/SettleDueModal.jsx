@@ -16,7 +16,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
     const [submitting, setSubmitting] = useState(false);
     const [amount, setAmount] = useState(() => (totalDue > 0 ? String(totalDue) : ""));
     const [paymentMethod, setPaymentMethod] = useState(() =>
-        exchange?.cashPaymentMethod && exchange.cashPaymentMethod !== "Trade-In Credit"
+        PAYMENT_METHODS.includes(exchange?.cashPaymentMethod)
             ? exchange.cashPaymentMethod
             : "Cash"
     );
@@ -33,7 +33,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
     if (!isOpen || !exchange) return null;
 
     const numericAmount = Math.max(0, Number(amount) || 0);
-    const remainingAfterPayment = Math.max(0, totalDue - numericAmount);
+    const remainingAfterPayment = Math.round(Math.max(0, totalDue - numericAmount) * 100) / 100;
     const isFullSettlement = numericAmount > 0 && remainingAfterPayment === 0;
 
     const handleAmountChange = (e) => {
@@ -44,8 +44,13 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
         }
         const parsed = Number(val);
         if (Number.isNaN(parsed)) return;
-        const clamped = Math.max(0, Math.min(totalDue, parsed));
-        setAmount(String(clamped));
+        if (parsed < 0) {
+            setAmount("0");
+        } else if (parsed > totalDue) {
+            setAmount(String(totalDue));
+        } else {
+            setAmount(val);
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -185,7 +190,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                             </div>
                             <input
                                 type="number"
-                                min="1"
+                                min="0.01"
                                 max={totalDue}
                                 step="any"
                                 required
