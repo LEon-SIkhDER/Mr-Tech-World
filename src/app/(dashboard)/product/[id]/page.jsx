@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -9,12 +9,15 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
 import { ArrowLeft, Package, Boxes, Tag, Barcode, Layers, ShieldCheck, Printer, Edit, Plus, RotateCcw, AlertCircle, Copy, Check, Search, DollarSign, Calendar, Truck, TrendingUp, CheckCircle2, Info, ExternalLink, Clock, X, Filter } from 'lucide-react';
+import EditProductModal from '../EditProductModal';
 
 const ProductDetails = () => {
     const { id } = useParams();
     const router = useRouter();
+    const queryClient = useQueryClient();
 
     // Local UI states
+    const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [selectedVariantFilter, setSelectedVariantFilter] = useState("all");
     const [imeiSearchQuery, setImeiSearchQuery] = useState("");
@@ -234,6 +237,23 @@ const ProductDetails = () => {
                     >
                         <ArrowLeft size={15} /> All Products
                     </Link>
+
+                    {product.isExchange === true ? (
+                        <Link
+                            href={product.exchangeNo ? `/all-exchange/${product.exchangeNo}/edit` : "/all-exchange"}
+                            className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 shadow-2xs gap-1.5"
+                        >
+                            <Edit size={15} /> Edit Exchange
+                        </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => setIsEditOpen(true)}
+                            className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 shadow-2xs gap-1.5 cursor-pointer"
+                        >
+                            <Edit size={15} /> Edit
+                        </button>
+                    )}
 
                     <Link
                         href="/new-purchase"
@@ -823,6 +843,21 @@ const ProductDetails = () => {
                 </div>
 
             </div>
+
+            <EditProductModal
+                key={isEditOpen ? (product?._id || "open") : "closed"}
+                product={product}
+                isOpen={isEditOpen}
+                onClose={() => setIsEditOpen(false)}
+                onUpdated={async () => {
+                    queryClient.invalidateQueries({ queryKey: ["products"] });
+                    queryClient.invalidateQueries({ queryKey: ["product-details"] });
+                    queryClient.invalidateQueries({ queryKey: ["productsName"] });
+                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
+                    await refetch();
+                }}
+            />
 
         </div>
     );

@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Trash, Power } from 'lucide-react';
 import Image from 'next/image';
@@ -9,10 +9,13 @@ import customizeImageWidth from '@/app/lib/customizeImageWidth';
 import ActionDropdown from '@/Components/ActionDropdown';
 import DeleteProduct from './DeleteProduct';
 import ToggleStatus from './ToggleStatus';
+import EditProductModal from './EditProductModal';
 
 const limit = 10;
 
 const Products = () => {
+    const queryClient = useQueryClient();
+    const [editingProduct, setEditingProduct] = useState(null);
     // Search & Filter State
     const [searchInput, setSearchInput] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -466,9 +469,22 @@ const Products = () => {
                                                         </Link>
                                                     </li>
                                                     <li>
-                                                        <a className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
-                                                            <Edit size={15} /> Edit Product
-                                                        </a>
+                                                        {product.isExchange === true ? (
+                                                            <Link
+                                                                href={product.exchangeNo ? `/all-exchange/${product.exchangeNo}/edit` : "/all-exchange"}
+                                                                className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                                            >
+                                                                <Edit size={15} /> Edit Exchange
+                                                            </Link>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setEditingProduct(product)}
+                                                                className="flex items-center gap-2 py-2 w-full text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer text-left"
+                                                            >
+                                                                <Edit size={15} /> Edit Product
+                                                            </button>
+                                                        )}
                                                     </li>
                                                     <li>
                                                         <ToggleStatus
@@ -561,6 +577,21 @@ const Products = () => {
                     </div>
                 )}
             </div>
+
+            <EditProductModal
+                key={editingProduct?._id || "closed"}
+                product={editingProduct}
+                isOpen={Boolean(editingProduct)}
+                onClose={() => setEditingProduct(null)}
+                onUpdated={async () => {
+                    queryClient.invalidateQueries({ queryKey: ["products"] });
+                    queryClient.invalidateQueries({ queryKey: ["product-details"] });
+                    queryClient.invalidateQueries({ queryKey: ["productsName"] });
+                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
+                    await refetch();
+                }}
+            />
         </div>
     );
 };
