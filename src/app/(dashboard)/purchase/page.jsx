@@ -12,6 +12,7 @@ import Swal from "sweetalert2";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import ActionDropdown from "@/Components/ActionDropdown";
 import EditPurchaseModal from "./EditPurchaseModal";
+import ReturnToSupplierModal from "./ReturnToSupplierModal";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -41,6 +42,7 @@ export default function PurchasesPage() {
     const router = useRouter();
     const queryClient = useQueryClient();
     const [editingPurchase, setEditingPurchase] = useState(null);
+    const [returnModalContext, setReturnModalContext] = useState(null);
 
     // -------------------------------------------------------------
     // Filter State
@@ -309,6 +311,19 @@ export default function PurchasesPage() {
                     >
                         <RefreshCw size={14} className={isFetching ? "animate-spin text-indigo-600" : ""} />
                         <span>Refresh</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setReturnModalContext({
+                                supplierId: null,
+                                purchaseId: null,
+                            })
+                        }
+                        className="btn btn-sm bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 gap-1.5 shadow-2xs"
+                    >
+                        <RotateCcw size={14} />
+                        <span>Return to Supplier</span>
                     </button>
                     <Link
                         href="/new-purchase"
@@ -704,6 +719,13 @@ export default function PurchasesPage() {
                                                                 {p.warranty}m
                                                             </span>
                                                         )}
+                                                        {p.returnStatus && p.returnStatus !== "none" && (
+                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/70 capitalize">
+                                                                {p.returnStatus === "full"
+                                                                    ? "Full Return"
+                                                                    : "Partial Return"}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </td>
@@ -835,6 +857,27 @@ export default function PurchasesPage() {
                                                             </button>
                                                         )}
                                                     </li>
+                                                    {!(p.isExchange === true || p.purchaseType === "exchange") &&
+                                                        p.returnStatus !== "full" && (
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setReturnModalContext({
+                                                                            supplierId:
+                                                                                p.supplierId ||
+                                                                                p.supplier?.supplierId ||
+                                                                                null,
+                                                                            purchaseId: p._id,
+                                                                        })
+                                                                    }
+                                                                    className="flex items-center gap-2 text-slate-700 hover:text-rose-600 font-medium"
+                                                                >
+                                                                    <RotateCcw size={14} />
+                                                                    <span>Return to Supplier</span>
+                                                                </button>
+                                                            </li>
+                                                        )}
                                                     <li className="border-t border-slate-100 mt-1 pt-1">
                                                         <button
                                                             type="button"
@@ -933,6 +976,29 @@ export default function PurchasesPage() {
                     queryClient.invalidateQueries({ queryKey: ["purchase-details"] });
                     queryClient.invalidateQueries({ queryKey: ["products"] });
                     queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
+                    queryClient.invalidateQueries({ queryKey: ["sales-report"] });
+                    await refetch();
+                }}
+            />
+
+            <ReturnToSupplierModal
+                key={
+                    returnModalContext
+                        ? `ret-${returnModalContext.supplierId || "any"}-${returnModalContext.purchaseId || "all"}`
+                        : "ret-closed"
+                }
+                isOpen={Boolean(returnModalContext)}
+                defaultSupplierId={returnModalContext?.supplierId || null}
+                defaultPurchaseId={returnModalContext?.purchaseId || null}
+                onClose={() => setReturnModalContext(null)}
+                onReturned={async () => {
+                    queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
+                    queryClient.invalidateQueries({ queryKey: ["purchase-details"] });
+                    queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] });
+                    queryClient.invalidateQueries({ queryKey: ["products"] });
+                    queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
+                    queryClient.invalidateQueries({ queryKey: ["suppliers"] });
                     queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
                     queryClient.invalidateQueries({ queryKey: ["sales-report"] });
                     await refetch();

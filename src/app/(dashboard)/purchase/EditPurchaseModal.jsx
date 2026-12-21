@@ -69,7 +69,15 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
         (formData.includeShippingInTotal ? numericShipping : 0) +
         (formData.includeExtraInTotal ? numericExtra : 0)
     );
-    const remainingDue = roundMoney(Math.max(0, nextTotalCost - existingPaid));
+    const existingRefund = roundMoney(Number(purchase.refundAmount) || 0);
+    const existingCashRefunded = roundMoney(Number(purchase.cashRefunded) || 0);
+    const remainingDue = roundMoney(
+        Math.max(
+            0,
+            Math.max(0, nextTotalCost - existingRefund) -
+                Math.max(0, existingPaid - existingCashRefunded)
+        )
+    );
     const numericAddPay = Math.max(0, Number(formData.addPaymentAmount) || 0);
     const remainingAfterPay = roundMoney(Math.max(0, remainingDue - numericAddPay));
 

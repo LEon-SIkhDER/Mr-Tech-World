@@ -329,8 +329,12 @@ const EditPurchaseForm = ({ initialPurchase }) => {
     const currentPaid = isMultiPaymentMode
         ? roundMoney(paymentsList.reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0))
         : roundMoney(Math.max(0, Number(singlePaidInput) || 0));
-    const dueAmount = roundMoney(Math.max(0, grandTotal - currentPaid));
-    const paymentStatus = grandTotal === 0 ? "paid" : (currentPaid >= grandTotal ? "paid" : (currentPaid > 0 ? "partial" : "due"));
+    const existingRefund = roundMoney(Number(initialPurchase?.refundAmount) || 0);
+    const existingCashRefunded = roundMoney(Number(initialPurchase?.cashRefunded) || 0);
+    const effectiveNetCost = roundMoney(Math.max(0, grandTotal - existingRefund));
+    const effectiveNetPaid = roundMoney(Math.max(0, currentPaid - existingCashRefunded));
+    const dueAmount = roundMoney(Math.max(0, effectiveNetCost - effectiveNetPaid));
+    const paymentStatus = dueAmount <= 0 ? "paid" : (currentPaid > 0 ? "partial" : "due");
 
     // Select a different catalog product (only allowed when no units are sold)
     const handleSelectProduct = async (prod) => {
@@ -1195,9 +1199,14 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                                 {value}
                                                             </span>
                                                         ))}
-                                                        {row.soldQty > 0 && (
+                                                        {Math.max(0, row.soldQty - (Number(row.returnedQuantity) || 0)) > 0 && (
                                                             <span className="badge badge-xs bg-amber-50 text-amber-800 border-amber-200 font-semibold">
-                                                                {row.soldQty} sold
+                                                                {Math.max(0, row.soldQty - (Number(row.returnedQuantity) || 0))} sold
+                                                            </span>
+                                                        )}
+                                                        {row.returnedQuantity > 0 && (
+                                                            <span className="badge badge-xs bg-rose-50 text-rose-700 border-rose-200 font-semibold">
+                                                                {row.returnedQuantity} returned
                                                             </span>
                                                         )}
                                                     </div>
