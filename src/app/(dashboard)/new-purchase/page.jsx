@@ -334,7 +334,7 @@ const NewPurchase = () => {
             showCancelButton: true,
             confirmButtonText: "View Products",
             cancelButtonText: "Add Another Purchase",
-            confirmButtonColor: "#4f46e5",
+            confirmButtonColor: "#2563eb",
             cancelButtonColor: "#64748b",
             reverseButtons: true,
             scrollbarPadding: false,
@@ -588,7 +588,7 @@ const NewPurchase = () => {
                 {/* Section 1: Purchase & Product Details */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex items-center gap-2.5">
-                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">1</span>
+                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">1</span>
                         <div>
                             <h2 className="text-base font-semibold text-slate-900">Purchase Information</h2>
                             <p className="text-xs text-slate-500 mt-0.5">Select the target catalog product and specify supplier terms.</p>
@@ -606,12 +606,12 @@ const NewPurchase = () => {
                             <input type="hidden" name="productId" value={selectedProduct?._id || ""} />
 
                             <div className="relative flex items-center">
-                                <input type="text" placeholder="Search existing catalog products..." value={selectedProduct ? selectedProduct.name : searchQuery} onChange={(e) => { setSearchQuery(e.target.value); if (selectedProduct) handleClearProduct(); setIsDropdownOpen(true); }} onFocus={() => setIsDropdownOpen(true)} className="input w-full pl-9 pr-16 border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                                <input type="text" placeholder="Search existing catalog products..." value={selectedProduct ? selectedProduct.name : searchQuery} onChange={(e) => { setSearchQuery(e.target.value); if (selectedProduct) handleClearProduct(); setIsDropdownOpen(true); }} onFocus={() => setIsDropdownOpen(true)} className="input w-full pl-9 pr-16 border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                                 <Search size={16} className="absolute left-3 text-slate-400 pointer-events-none" />
 
                                 <div className="absolute right-3 flex items-center gap-1.5">
                                     {loadingVariants && (
-                                        <span className="loading loading-spinner loading-xs text-indigo-600"></span>
+                                        <span className="loading loading-spinner loading-xs text-blue-600"></span>
                                     )}
                                     {selectedProduct && (
                                         <button type="button" onClick={handleClearProduct} title="Clear selection" className="text-slate-400 hover:text-rose-500 p-0.5 transition-colors cursor-pointer">
@@ -635,9 +635,9 @@ const NewPurchase = () => {
                                         filteredProducts.map((prod) => {
                                             const isSelected = selectedProduct?._id === prod._id;
                                             return (
-                                                <li key={prod._id} onClick={() => handleSelectProduct(prod)} className={`px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-indigo-50/60 transition-colors ${isSelected ? "bg-indigo-50 text-indigo-600 font-semibold" : "text-slate-800"}`}>
+                                                <li key={prod._id} onClick={() => handleSelectProduct(prod)} className={`px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-blue-50/60 transition-colors ${isSelected ? "bg-blue-50 text-blue-600 font-semibold" : "text-slate-800"}`}>
                                                     <span>{prod.name}</span>
-                                                    {isSelected && <Check size={16} className="text-indigo-600" />}
+                                                    {isSelected && <Check size={16} className="text-blue-600" />}
                                                 </li>
                                             );
                                         })
@@ -652,7 +652,7 @@ const NewPurchase = () => {
                                 Supplier / Vendor <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex gap-2 items-center">
-                                <select required name="supplierId" value={selectedSupplierId} onChange={(e) => setSelectedSupplierId(e.target.value)} className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm">
+                                <select required name="supplierId" value={selectedSupplierId} onChange={(e) => setSelectedSupplierId(e.target.value)} className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm">
                                     <option value="">Select Supplier</option>
                                     {suppliersName?.map((sup) => (
                                         <option key={sup._id} value={sup._id}>{sup.name}</option>
@@ -669,7 +669,7 @@ const NewPurchase = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Purchase Invoice / Challan #
                             </label>
-                            <input name="invoiceNo" type="text" placeholder="e.g. PO-2026-001" className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input name="invoiceNo" type="text" placeholder="e.g. PO-2026-001" className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                         </div>
 
                         {/* Purchase Date */}
@@ -677,7 +677,7 @@ const NewPurchase = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Purchase Date
                             </label>
-                            <input name="purchaseDate" type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm" />
+                            <input name="purchaseDate" type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm" />
                         </div>
 
                         {/* Condition */}
@@ -685,7 +685,7 @@ const NewPurchase = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Condition <span className="text-rose-500">*</span>
                             </label>
-                            <select required name="condition" defaultValue="new" className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm">
+                            <select required name="condition" defaultValue="new" className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm">
                                 <option value="new">New</option>
                                 <option value="refurbished">Refurbished</option>
                                 <option value="used">Used</option>
@@ -697,7 +697,7 @@ const NewPurchase = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Warranty (Months)
                             </label>
-                            <input name="warranty" type="number" min="0" placeholder="e.g. 12" className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input name="warranty" type="number" min="0" placeholder="e.g. 12" className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                         </div>
 
                         {/* Shipping Cost */}
@@ -713,7 +713,7 @@ const NewPurchase = () => {
                                 placeholder="0.00"
                                 value={shippingCost || ""}
                                 onChange={(e) => setShippingCost(e.target.value)}
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -730,7 +730,7 @@ const NewPurchase = () => {
                                 placeholder="0.00"
                                 value={extraCost || ""}
                                 onChange={(e) => setExtraCost(e.target.value)}
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
                     </div>
@@ -740,7 +740,7 @@ const NewPurchase = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">2</span>
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">2</span>
                             <div>
                                 <h2 className="text-base font-semibold text-slate-900">Variant Pricing &amp; Inventory</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Set purchase cost, retail price, stock quantity, barcode, and IMEI tracking.</p>
@@ -763,7 +763,7 @@ const NewPurchase = () => {
                     {/* Variant Attributes badges (if loaded) */}
                     {isSimpleProduct ? (
                         <div className="flex items-center gap-2 pt-1 pb-1">
-                            <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold px-2.5 py-1">
+                            <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold px-2.5 py-1">
                                 Simple Product (Single Stock Item)
                             </span>
                         </div>
@@ -774,9 +774,9 @@ const NewPurchase = () => {
                                 const vals = getAttributeValues(attr);
                                 if (vals.length === 0) return null;
                                 return (
-                                    <div key={idx} className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50 border border-indigo-100 text-xs text-slate-700">
-                                        <span className="font-semibold text-indigo-700">{attr.name}:</span>
-                                        <span className="text-indigo-900">{vals.join(", ")}</span>
+                                    <div key={idx} className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-100 text-xs text-slate-700">
+                                        <span className="font-semibold text-blue-700">{attr.name}:</span>
+                                        <span className="text-blue-900">{vals.join(", ")}</span>
                                     </div>
                                 );
                             })}
@@ -802,7 +802,7 @@ const NewPurchase = () => {
                                 {loadingVariants ? (
                                     <tr>
                                         <td colSpan={hasIMEI ? 9 : 8} className="text-center py-8 text-slate-500">
-                                            <span className="loading loading-spinner loading-md text-indigo-600"></span>
+                                            <span className="loading loading-spinner loading-md text-blue-600"></span>
                                             <p className="text-xs text-slate-400 mt-2">Fetching variant combinations for {selectedProduct?.name}...</p>
                                         </td>
                                     </tr>
@@ -823,7 +823,7 @@ const NewPurchase = () => {
                                                 <th className="text-slate-500 font-normal">{index + 1}</th>
                                                 <td className="min-w-40">
                                                     {isSimpleProduct ? (
-                                                        <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                                                        <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
                                                             Standard Item
                                                         </span>
                                                     ) : (
@@ -837,7 +837,7 @@ const NewPurchase = () => {
                                                     )}
                                                 </td>
                                                 <td>
-                                                    <input required name={`barcode${index + 1}`} type="text" placeholder="Scan or enter barcode" className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
+                                                    <input required name={`barcode${index + 1}`} type="text" placeholder="Scan or enter barcode" className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
                                                 </td>
                                                 <td>
                                                     <input
@@ -849,18 +849,18 @@ const NewPurchase = () => {
                                                         placeholder="0.00"
                                                         value={rowPrices[combination.join(",")] ?? ""}
                                                         onChange={(e) => setRowPrices(prev => ({ ...prev, [combination.join(",")]: e.target.value }))}
-                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                     />
                                                 </td>
                                                 <td>
-                                                    <input required name={`retailPrice${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
+                                                    <input required name={`retailPrice${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none" />
                                                 </td>
                                                 <td>
-                                                    <input required name={`mrp${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none" />
+                                                    <input required name={`mrp${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none" />
                                                 </td>
                                                 <td>
                                                     {hasIMEI ? (
-                                                        <input key="imei-qty" name={`quantity${index + 1}`} value={IMEI.length} type="number" min="0" readOnly className="input input-sm input-bordered w-20 bg-indigo-50 font-bold text-indigo-700 border-indigo-200 cursor-not-allowed focus:outline-none" />
+                                                        <input key="imei-qty" name={`quantity${index + 1}`} value={IMEI.length} type="number" min="0" readOnly className="input input-sm input-bordered w-20 bg-blue-50 font-bold text-blue-700 border-blue-200 cursor-not-allowed focus:outline-none" />
                                                     ) : (
                                                         <input
                                                             required
@@ -871,13 +871,13 @@ const NewPurchase = () => {
                                                             type="number"
                                                             min="1"
                                                             placeholder="0"
-                                                            className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                            className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                         />
                                                     )}
                                                 </td>
                                                 {hasIMEI && (
                                                     <td>
-                                                        <button onClick={() => openModal(combination)} type="button" className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none font-medium text-sm">
+                                                        <button onClick={() => openModal(combination)} type="button" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none font-medium text-sm">
                                                             Add IMEIs
                                                         </button>
                                                     </td>
@@ -904,7 +904,7 @@ const NewPurchase = () => {
                     {/* Section Header */}
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">
                                 3
                             </span>
                             <div>
@@ -944,7 +944,7 @@ const NewPurchase = () => {
                                         type="checkbox"
                                         checked={includeShippingInTotal}
                                         onChange={(e) => setIncludeShippingInTotal(e.target.checked)}
-                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-indigo-600 checked:border-indigo-600 cursor-pointer"
+                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-blue-600 checked:border-blue-600 cursor-pointer"
                                     />
                                     <span className="text-xs font-semibold text-slate-700">
                                         Include shipping cost
@@ -959,7 +959,7 @@ const NewPurchase = () => {
                                         type="checkbox"
                                         checked={includeExtraInTotal}
                                         onChange={(e) => setIncludeExtraInTotal(e.target.checked)}
-                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-indigo-600 checked:border-indigo-600 cursor-pointer"
+                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-blue-600 checked:border-blue-600 cursor-pointer"
                                     />
                                     <span className="text-xs font-semibold text-slate-700">
                                         Include extra cost
@@ -982,7 +982,7 @@ const NewPurchase = () => {
                                         name="paymentMethod"
                                         value={paymentMethod}
                                         onChange={(e) => setPaymentMethod(e.target.value)}
-                                        className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm font-medium"
+                                        className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm font-medium"
                                     >
                                         <option value="Cash">Cash</option>
                                         <option value="Bank Transfer">Bank Transfer</option>
@@ -1016,7 +1016,7 @@ const NewPurchase = () => {
                                                 onClick={() => setPaidAmount(grandTotal)}
                                                 className={`px-2 py-0.5 text-[10px] font-bold rounded transition-colors cursor-pointer ${Number(paidAmount) === grandTotal
                                                     ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-                                                    : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200"
+                                                    : "bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200"
                                                     }`}
                                                 title="Set Full Amount"
                                             >
@@ -1035,7 +1035,7 @@ const NewPurchase = () => {
                                             placeholder="0.00"
                                             value={paidAmount}
                                             onChange={(e) => setPaidAmount(e.target.value)}
-                                            className="w-full input pl-8 border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm font-bold"
+                                            className="w-full input pl-8 border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm font-bold"
                                         />
                                     </div>
                                 </div>
@@ -1061,7 +1061,7 @@ const NewPurchase = () => {
                                     }
                                     value={paymentNote}
                                     onChange={(e) => setPaymentNote(e.target.value)}
-                                    className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm placeholder:text-slate-400"
+                                    className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm placeholder:text-slate-400"
                                 />
                             </div>
                         </div>
@@ -1113,7 +1113,7 @@ const NewPurchase = () => {
                     <Link href="/product" className="btn btn-sm border-slate-300 text-slate-600 bg-white hover:bg-slate-100">
                         Cancel
                     </Link>
-                    <button disabled={submitting} type="submit" className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm gap-2 px-6">
+                    <button disabled={submitting} type="submit" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm gap-2 px-6">
                         <Save size={16} /> Save Purchase
                     </button>
                 </div>
@@ -1127,7 +1127,7 @@ const NewPurchase = () => {
                     </form>
 
                     <div className="flex items-center gap-2.5 mb-1">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                             <Scan size={18} />
                         </div>
                         <div>
@@ -1167,7 +1167,7 @@ const NewPurchase = () => {
                                             }
                                         }}
                                         placeholder="Scan / Enter IMEI 1..."
-                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
+                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
                                     />
                                     <Scan size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                 </div>
@@ -1190,7 +1190,7 @@ const NewPurchase = () => {
                                             }
                                         }}
                                         placeholder="Scan / Enter IMEI 2..."
-                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
+                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
                                     />
                                     <Scan size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                 </div>
@@ -1200,7 +1200,7 @@ const NewPurchase = () => {
                                 <button
                                     type="button"
                                     onClick={handleAddUnit}
-                                    className="btn btn-sm h-10 w-full bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold text-xs flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                                    className="btn btn-sm h-10 w-full bg-blue-600 hover:bg-blue-700 text-white border-none font-semibold text-xs flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                                 >
                                     <Plus size={15} /> Add
                                 </button>
@@ -1280,7 +1280,7 @@ const NewPurchase = () => {
                             Total Units: <strong className="text-slate-900">{IMEIsToMap.length}</strong>
                         </span>
                         <form method="dialog">
-                            <button className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none px-5 rounded-lg text-xs font-semibold cursor-pointer">
+                            <button className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none px-5 rounded-lg text-xs font-semibold cursor-pointer">
                                 Done
                             </button>
                         </form>

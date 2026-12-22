@@ -67,7 +67,7 @@ export default function SaleDetailsPage() {
     if (isLoading) {
         return (
             <div className="p-8 max-w-5xl mx-auto flex flex-col items-center justify-center min-h-[50vh] gap-3">
-                <span className="loading loading-spinner loading-lg text-indigo-600" />
+                <span className="loading loading-spinner loading-lg text-blue-600" />
                 <p className="text-sm font-medium text-slate-500">Loading invoice details...</p>
             </div>
         );
@@ -94,7 +94,7 @@ export default function SaleDetailsPage() {
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        className="btn btn-sm bg-indigo-600 text-white border-none gap-2"
+                        className="btn btn-sm bg-blue-600 text-white border-none gap-2"
                     >
                         <RotateCcw size={16} /> Retry
                     </button>
@@ -112,7 +112,7 @@ export default function SaleDetailsPage() {
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                     <Link
                         href="/sales-report"
-                        className="hover:text-indigo-600 font-semibold inline-flex items-center gap-1 transition-colors"
+                        className="hover:text-blue-600 font-semibold inline-flex items-center gap-1 transition-colors"
                     >
                         <ArrowLeft size={14} /> Sales Report
                     </Link>
@@ -131,7 +131,7 @@ export default function SaleDetailsPage() {
                     <button
                         type="button"
                         onClick={handlePrint}
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-1.5 shadow-xs cursor-pointer"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-1.5 shadow-xs cursor-pointer"
                     >
                         <Printer size={15} /> Print Invoice
                     </button>
@@ -144,7 +144,7 @@ export default function SaleDetailsPage() {
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
                     <div>
                         <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">
+                            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">
                                 MT
                             </div>
                             <div>
@@ -157,7 +157,7 @@ export default function SaleDetailsPage() {
                     </div>
 
                     <div className="sm:text-right">
-                        <span className="text-xs uppercase font-extrabold tracking-widest text-indigo-600 block mb-1">
+                        <span className="text-xs uppercase font-extrabold tracking-widest text-blue-600 block mb-1">
                             Sales Invoice
                         </span>
                         <div className="font-mono text-lg sm:text-xl font-bold text-slate-900">
@@ -191,7 +191,7 @@ export default function SaleDetailsPage() {
                             Price Type
                         </span>
                         <div>
-                            <span className={`badge badge-sm font-bold uppercase ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-amber-100 text-amber-800 border-amber-300'}`}>
+                            <span className={`badge badge-sm font-bold uppercase ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-amber-100 text-amber-800 border-amber-300'}`}>
                                 {(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'Retail' : 'MRP'}
                             </span>
                         </div>
@@ -203,7 +203,7 @@ export default function SaleDetailsPage() {
                             Payment Method
                         </span>
                         <div className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                            <CreditCard size={14} className="text-indigo-500 shrink-0" />
+                            <CreditCard size={14} className="text-blue-500 shrink-0" />
                             <span>{sale.paymentMethod || "Cash"}</span>
                         </div>
                         <span className="text-[11px] text-slate-500">Method applied at POS</span>
@@ -377,7 +377,7 @@ export default function SaleDetailsPage() {
 
                         <div className="border-t border-slate-200 pt-2 flex justify-between text-sm sm:text-base font-extrabold text-slate-900">
                             <span>Total Payable (Sold Amount):</span>
-                            <span className="text-indigo-700">{fmt(sale.totalPayable)}</span>
+                            <span className="text-blue-700">{fmt(sale.totalPayable)}</span>
                         </div>
 
                         <div className="flex justify-between text-xs text-emerald-700 font-bold">

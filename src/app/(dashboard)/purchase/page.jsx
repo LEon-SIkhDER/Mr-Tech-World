@@ -294,7 +294,7 @@ export default function PurchasesPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                        <Wallet className="text-indigo-600" size={26} />
+                        <Wallet className="text-blue-600" size={26} />
                         Purchase Inventory
                     </h1>
                     <p className="text-sm text-slate-500 mt-1">
@@ -309,7 +309,7 @@ export default function PurchasesPage() {
                         title="Refresh purchases"
                         className="btn btn-sm bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 gap-1.5 shadow-2xs"
                     >
-                        <RefreshCw size={14} className={isFetching ? "animate-spin text-indigo-600" : ""} />
+                        <RefreshCw size={14} className={isFetching ? "animate-spin text-blue-600" : ""} />
                         <span>Refresh</span>
                     </button>
                     <button
@@ -327,7 +327,7 @@ export default function PurchasesPage() {
                     </button>
                     <Link
                         href="/new-purchase"
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-1.5 shadow-sm"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-1.5 shadow-sm"
                     >
                         <Plus size={16} />
                         <span>New Purchase</span>
@@ -385,12 +385,12 @@ export default function PurchasesPage() {
                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             Units Received
                         </span>
-                        <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                        <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
                             <Package size={18} />
                         </div>
                     </div>
                     <div className="mt-2.5">
-                        <h3 className="text-xl sm:text-2xl font-bold text-purple-600">
+                        <h3 className="text-xl sm:text-2xl font-bold text-teal-600">
                             {filteredStats.totalQuantity} <span className="text-xs font-medium text-slate-500">pcs</span>
                         </h3>
                         <p className="text-xs text-slate-400 mt-0.5">
@@ -434,7 +434,7 @@ export default function PurchasesPage() {
                             value={searchInput}
                             onChange={handleSearchChange}
                             placeholder="Search by Invoice #, Product, Supplier, Barcode, or IMEI..."
-                            className="w-full pl-9 pr-9 py-2 text-sm bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 transition-colors placeholder:text-slate-400"
+                            className="w-full pl-9 pr-9 py-2 text-sm bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 transition-colors placeholder:text-slate-400"
                         />
                         {searchInput && (
                             <button
@@ -453,7 +453,7 @@ export default function PurchasesPage() {
                                 key={preset.id}
                                 onClick={() => handleDatePresetChange(preset.id)}
                                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${datePreset === preset.id
-                                        ? "bg-indigo-600 text-white shadow-2xs"
+                                        ? "bg-blue-600 text-white shadow-2xs"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                     }`}
                             >
@@ -467,14 +467,14 @@ export default function PurchasesPage() {
                         <button
                             onClick={() => setShowAdvancedFilters((prev) => !prev)}
                             className={`btn btn-sm gap-1.5 rounded-xl border ${showAdvancedFilters || isFiltered
-                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
                                     : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                                 }`}
                         >
                             <SlidersHorizontal size={14} />
                             <span>Filters</span>
                             {isFiltered && (
-                                <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                <span className="w-2 h-2 rounded-full bg-blue-600"></span>
                             )}
                         </button>
 
@@ -505,7 +505,7 @@ export default function PurchasesPage() {
                                     setSelectedSupplier(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 <option value="all">All Suppliers</option>
                                 {suppliers.map((sup) => (
@@ -527,7 +527,7 @@ export default function PurchasesPage() {
                                     setSelectedCondition(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 <option value="all">All Conditions</option>
                                 <option value="new">New</option>
@@ -547,7 +547,7 @@ export default function PurchasesPage() {
                                     setSelectedHasImei(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 <option value="all">All Types</option>
                                 <option value="true">IMEI Tracked</option>
@@ -566,7 +566,7 @@ export default function PurchasesPage() {
                                     setSortSetting(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {SORT_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -589,7 +589,7 @@ export default function PurchasesPage() {
                                     setDatePreset("custom");
                                     setCurrentPage(1);
                                 }}
-                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             />
                         </div>
 
@@ -606,7 +606,7 @@ export default function PurchasesPage() {
                                     setDatePreset("custom");
                                     setCurrentPage(1);
                                 }}
-                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             />
                         </div>
                     </div>
@@ -640,7 +640,7 @@ export default function PurchasesPage() {
                                 <tr>
                                     <td colSpan={9} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center gap-3">
-                                            <span className="loading loading-spinner loading-md text-indigo-600" />
+                                            <span className="loading loading-spinner loading-md text-blue-600" />
                                             <p className="text-xs font-medium text-slate-500">
                                                 Loading purchase records at light speed...
                                             </p>
@@ -672,7 +672,7 @@ export default function PurchasesPage() {
                                             ) : (
                                                 <Link
                                                     href="/new-purchase"
-                                                    className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl mt-1"
+                                                    className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl mt-1"
                                                 >
                                                     Record First Purchase
                                                 </Link>
@@ -699,7 +699,7 @@ export default function PurchasesPage() {
                                             {/* Invoice # & Condition */}
                                             <td className="py-4 pl-6 font-medium">
                                                 <div className="flex flex-col gap-1 items-start">
-                                                    <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                                                    <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
                                                         {invoiceDisplay}
                                                     </span>
                                                     <div className="flex items-center gap-1">
@@ -715,7 +715,7 @@ export default function PurchasesPage() {
                                                         </span>
                                                         {p.warranty > 0 && (
                                                             <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-500 font-medium">
-                                                                <ShieldCheck size={11} className="text-indigo-500" />
+                                                                <ShieldCheck size={11} className="text-blue-500" />
                                                                 {p.warranty}m
                                                             </span>
                                                         )}
@@ -757,12 +757,12 @@ export default function PurchasesPage() {
                                                         </div>
                                                     )}
                                                     <div className="min-w-0">
-                                                        <span className="font-semibold text-slate-900 line-clamp-1 group-hover:text-indigo-600 transition-colors">
+                                                        <span className="font-semibold text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
                                                             {p.productName || "Standard Product"}
                                                         </span>
                                                         <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
                                                             {p.productBrand && (
-                                                                <span className="text-[11px] font-medium text-indigo-600">
+                                                                <span className="text-[11px] font-medium text-blue-600">
                                                                     {p.productBrand}
                                                                 </span>
                                                             )}
@@ -797,7 +797,7 @@ export default function PurchasesPage() {
                                                         {totalQty} pcs
                                                     </span>
                                                     {hasImei && (
-                                                        <span className="inline-flex items-center gap-1 text-[10px] text-indigo-600 font-medium">
+                                                        <span className="inline-flex items-center gap-1 text-[10px] text-blue-600 font-medium">
                                                             <Smartphone size={10} />
                                                             {p.totalImeis || totalQty} IMEIs
                                                         </span>
@@ -831,7 +831,7 @@ export default function PurchasesPage() {
                                                     <li>
                                                         <Link
                                                             href={`/purchase/${p._id}`}
-                                                            className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 font-medium"
+                                                            className="flex items-center gap-2 text-slate-700 hover:text-blue-600 font-medium"
                                                         >
                                                             <Eye size={14} />
                                                             <span>View Details</span>

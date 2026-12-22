@@ -158,7 +158,7 @@ const Products = () => {
                 </div>
                 <Link
                     href="/add-product"
-                    className="btn bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-xl inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md"
+                    className="btn bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-xl inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md"
                 >
                     <Plus size={18} />
                     <span>Add Product</span>
@@ -174,7 +174,7 @@ const Products = () => {
                         </p>
                         <p className="text-xl font-extrabold text-slate-900 mt-0.5">{totalProductCounts}</p>
                     </div>
-                    <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <Package size={18} />
                     </div>
                 </div>
@@ -198,7 +198,7 @@ const Products = () => {
                         </p>
                         <p className="text-xl font-extrabold text-slate-900 mt-0.5">{categories?.length || 0}</p>
                     </div>
-                    <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <FolderTree size={18} />
                     </div>
                 </div>
@@ -216,7 +216,7 @@ const Products = () => {
                                 value={searchInput}
                                 onChange={handleSearchChange}
                                 placeholder="Search by name, brand, model, barcode..."
-                                className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all"
+                                className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-all"
                             />
                             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             {searchInput && (
@@ -237,7 +237,7 @@ const Products = () => {
                                 setSelectedCategory(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
                         >
                             <option value="all">All Categories</option>
                             {categories?.map((cat) => (
@@ -254,7 +254,7 @@ const Products = () => {
                                 setSelectedSupplier(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
                         >
                             <option value="all">All Suppliers</option>
                             {suppliers?.map((sup) => (
@@ -271,7 +271,7 @@ const Products = () => {
                                 setSelectedStockStatus(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
                         >
                             <option value="all">All Stock Status</option>
                             <option value="inStock">In Stock (&gt;0)</option>
@@ -286,7 +286,7 @@ const Products = () => {
                                 setSortOption(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="max-w-[200px] select select-sm h-9 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
                         >
                             <option value="createdAt:desc">Newest First</option>
                             <option value="createdAt:asc">Oldest First</option>
@@ -313,8 +313,8 @@ const Products = () => {
                     {/* Status Badge */}
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 shrink-0">
                         {isLoading && (
-                            <span className="badge badge-sm bg-indigo-50 border-indigo-200 text-indigo-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-indigo-600" />
+                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
+                                <span className="loading loading-spinner loading-xs text-blue-600" />
                                 Searching...
                             </span>
                         )}
@@ -344,7 +344,7 @@ const Products = () => {
                                 <tr>
                                     <td colSpan={8} className="text-center py-16 text-sm text-slate-400">
                                         <div className="flex flex-col items-center justify-center gap-2">
-                                            <span className="loading loading-spinner loading-md text-indigo-600" />
+                                            <span className="loading loading-spinner loading-md text-blue-600" />
                                             <span>Loading products with live stock...</span>
                                         </div>
                                     </td>
@@ -375,7 +375,7 @@ const Products = () => {
                                             ) : (
                                                 <Link
                                                     href="/add-product"
-                                                    className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-xl px-3.5 gap-1.5 mt-2"
+                                                    className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-xl px-3.5 gap-1.5 mt-2"
                                                 >
                                                     <Plus size={15} />
                                                     <span>Add Product</span>
@@ -433,7 +433,7 @@ const Products = () => {
                                                 </span>
                                             </td>
                                             <td>
-                                                <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                                                <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
                                                     {variantsCount} {variantsCount === 1 ? "Variant" : "Variants"}
                                                 </span>
                                             </td>
@@ -554,7 +554,7 @@ const Products = () => {
                                             disabled={isFetching}
                                             onClick={() => setCurrentPage(pageNum)}
                                             className={`btn btn-xs h-7 w-7 p-0 rounded-lg border font-bold text-xs cursor-pointer ${isActive
-                                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                                                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
                                                 }`}
                                         >

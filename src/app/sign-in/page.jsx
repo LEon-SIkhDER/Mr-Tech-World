@@ -56,7 +56,7 @@ const SignIn = () => {
                                 <label className="label py-0" htmlFor="email">
                                     <span className="label-text text-sm font-medium text-base-content/80">Email Address</span>
                                 </label>
-                                <input id="email" name="email" type="email" placeholder="john@example.com" className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150" required />
+                                <input id="email" name="email" type="email" placeholder="john@example.com" className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150" required />
                             </div>
 
                             {/* Password & Forgot Password */}
@@ -65,11 +65,11 @@ const SignIn = () => {
                                     <label className="label py-0" htmlFor="password">
                                         <span className="label-text text-sm font-medium text-base-content/80">Password</span>
                                     </label>
-                                    <Link href="/forgot-password" className="text-xs text-violet-600 font-medium hover:underline">
+                                    <Link href="/forgot-password" className="text-xs text-blue-600 font-medium hover:underline">
                                         Forgot password?
                                     </Link>
                                 </div>
-                                <input id="password" name="password" type="password" placeholder="Enter your password" className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150" required />
+                                <input id="password" name="password" type="password" placeholder="Enter your password" className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150" required />
                             </div>
 
                             {/* Remember me */}
@@ -81,7 +81,7 @@ const SignIn = () => {
                             </div>
 
                             {/* Submit */}
-                            <button type="submit" className="btn w-full bg-violet-600 hover:bg-violet-700 text-white border-none shadow-sm mt-2">
+                            <button type="submit" className="btn w-full bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm mt-2">
                                 {
                                     loading ?
                                         <span className="loading loading-spinner loading-md"></span> :

@@ -26,7 +26,7 @@ const AddCategoryPage = () => {
             showCancelButton: true,
             confirmButtonText: "View All Categories",
             cancelButtonText: "Add Another Category",
-            confirmButtonColor: "#4f46e5",
+            confirmButtonColor: "#2563eb",
             cancelButtonColor: "#64748b",
             reverseButtons: true,
             scrollbarPadding: false,
@@ -97,7 +97,7 @@ const AddCategoryPage = () => {
                 {/* Form Card */}
                 <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="flex items-center gap-2.5 pb-4 border-b border-slate-200">
-                        <span className="flex items-center justify-center w-8 h-8 rounded-full bg-indigo-50 text-indigo-600">
+                        <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-50 text-blue-600">
                             <FolderPlus size={18} />
                         </span>
                         <div>
@@ -117,7 +117,7 @@ const AddCategoryPage = () => {
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g. Smartphones, Laptops, Audio, Accessories..."
-                            className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                            className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             
                         />
                     </div>
@@ -132,7 +132,7 @@ const AddCategoryPage = () => {
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Briefly describe what kind of products belong in this category..."
-                            className="textarea textarea-bordered w-full resize-none border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                            className="textarea textarea-bordered w-full resize-none border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                         />
                     </div>
 
@@ -144,7 +144,7 @@ const AddCategoryPage = () => {
                         <button
                             type="submit"
                             disabled={submitting || !name.trim()}
-                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm gap-2 px-5 disabled:bg-slate-200 disabled:text-slate-400"
+                            className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm gap-2 px-5 disabled:bg-slate-200 disabled:text-slate-400"
                         >
                             {submitting ? (
                                 <span className="loading loading-spinner loading-xs"></span>

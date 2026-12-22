@@ -76,7 +76,7 @@ const EditCategory = ({ category, isOpen, onClose, refetch }) => {
 
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-5 pb-3 border-b border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <Layers size={20} />
                     </div>
                     <div>
@@ -96,7 +96,7 @@ const EditCategory = ({ category, isOpen, onClose, refetch }) => {
                             name="name"
                             type="text"
                             placeholder="e.g. Smartphones, Laptops"
-                            className="input input-sm h-10 w-full bg-slate-50 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all"
+                            className="input input-sm h-10 w-full bg-slate-50 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-all"
                             required
                             value={name}
                             onChange={(e) => setName(e.target.value)}
@@ -112,7 +112,7 @@ const EditCategory = ({ category, isOpen, onClose, refetch }) => {
                             name="description"
                             placeholder="Briefly describe what kind of products belong in this category..."
                             rows={3}
-                            className="textarea textarea-sm w-full bg-slate-50 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all resize-none"
+                            className="textarea textarea-sm w-full bg-slate-50 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-all resize-none"
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                         />
@@ -130,7 +130,7 @@ const EditCategory = ({ category, isOpen, onClose, refetch }) => {
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="btn btn-sm h-9 px-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl border-none shadow-sm shadow-indigo-200 font-semibold cursor-pointer disabled:opacity-50"
+                            className="btn btn-sm h-9 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl border-none shadow-sm shadow-blue-200 font-semibold cursor-pointer disabled:opacity-50"
                         >
                             {submitting ? "Saving..." : "Save Changes"}
                         </button>

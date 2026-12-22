@@ -79,7 +79,7 @@ const Supplier = () => {
                 </div>`,
                 icon: "warning",
                 confirmButtonText: "Understood",
-                confirmButtonColor: "#4f46e5",
+                confirmButtonColor: "#2563eb",
                 scrollbarPadding: false,
                 heightAuto: false,
             });
@@ -124,7 +124,7 @@ const Supplier = () => {
                     <h1 className="text-2xl lg:text-3xl font-bold text-base-content tracking-tight">Suppliers</h1>
                     <h2 className="text-sm font-normal text-base-content/60 mt-1">Manage all vendors, supplied catalog products, and incoming inventory stock</h2>
                 </div>
-                <AddSupplier refetch={refetch} className="btn btn-sm sm:btn-md h-10 min-h-[40px] px-4 bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md hover:shadow-indigo-200">
+                <AddSupplier refetch={refetch} className="btn btn-sm sm:btn-md h-10 min-h-[40px] px-4 bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md hover:shadow-blue-200">
                     <Plus size={16} className="stroke-[2.5]" />
                     <span>Add Supplier</span>
                 </AddSupplier>
@@ -139,7 +139,7 @@ const Supplier = () => {
                         </p>
                         <p className="text-xl font-extrabold text-slate-900 mt-0.5">{suppliers?.length || 0}</p>
                     </div>
-                    <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <Users size={18} />
                     </div>
                 </div>
@@ -151,7 +151,7 @@ const Supplier = () => {
                         </p>
                         <p className="text-xl font-extrabold text-slate-900 mt-0.5">{totalSuppliedProducts}</p>
                     </div>
-                    <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <Layers size={18} />
                     </div>
                 </div>
@@ -179,7 +179,7 @@ const Supplier = () => {
                             value={searchInput}
                             onChange={handleSearchChange}
                             placeholder="Search suppliers by name, phone, contact..."
-                            className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all"
+                            className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-all"
                         />
                         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                         {searchInput && (
@@ -195,8 +195,8 @@ const Supplier = () => {
 
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                         {isFetching && (
-                            <span className="badge badge-sm bg-indigo-50 border-indigo-200 text-indigo-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-indigo-600" />
+                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
+                                <span className="loading loading-spinner loading-xs text-blue-600" />
                                 Searching...
                             </span>
                         )}
@@ -229,7 +229,7 @@ const Supplier = () => {
                                 <tr>
                                     <td colSpan={11} className="text-center py-16 text-sm text-slate-400">
                                         <div className="flex flex-col items-center justify-center gap-2">
-                                            <span className="loading loading-spinner loading-md text-indigo-600" />
+                                            <span className="loading loading-spinner loading-md text-blue-600" />
                                             <span>Loading suppliers...</span>
                                         </div>
                                     </td>
@@ -247,7 +247,7 @@ const Supplier = () => {
                                                     {debouncedSearch ? `No suppliers matched "${debouncedSearch}".` : "Click \"Add Supplier\" to register your first vendor."}
                                                 </p>
                                                 {!debouncedSearch && (
-                                                    <AddSupplier refetch={refetch} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-xl px-3.5 gap-1.5 mt-2.5 cursor-pointer inline-flex items-center text-xs font-semibold">
+                                                    <AddSupplier refetch={refetch} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-xl px-3.5 gap-1.5 mt-2.5 cursor-pointer inline-flex items-center text-xs font-semibold">
                                                         <Plus size={15} className="stroke-[2.5]" />
                                                         <span>Add Supplier</span>
                                                     </AddSupplier>
@@ -276,7 +276,7 @@ const Supplier = () => {
                                             <th className="w-12 text-center font-normal text-slate-500">{index + 1}</th>
                                             <td className="min-w-[190px]">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 font-bold text-xs">
+                                                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 font-bold text-xs">
                                                         {supplier.name?.slice(0, 2).toUpperCase() || "SU"}
                                                     </div>
                                                     <div>
@@ -328,7 +328,7 @@ const Supplier = () => {
                                             </td>
 
                                             <td className="text-center">
-                                                <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                                                <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
                                                     {productsCount} {productsCount === 1 ? 'Product' : 'Products'}
                                                 </span>
                                             </td>

@@ -1,12 +1,11 @@
 import React from 'react';
-import Image from 'next/image';
 
 const Authenticating = () => {
     return (
         <div className="min-h-screen bg-base-100 flex flex-col relative overflow-hidden">
             {/* 1. Psychological Momentum: Top high-speed indeterminate progress bar */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-base-200 overflow-hidden z-50">
-                <div className="h-full bg-violet-600 rounded-full animate-pulse w-3/4"></div>
+                <div className="h-full bg-blue-600 rounded-full animate-pulse w-3/4"></div>
             </div>
 
             <div className="drawer lg:drawer-open min-h-screen">
@@ -73,12 +72,12 @@ const Authenticating = () => {
                 <div className="drawer-side z-40">
                     <div className="menu bg-base-100 border-r border-base-300 min-h-full w-64 p-4 text-base gap-1 flex flex-col">
 
-                        {/* Anchoring: Keep the real logo and branding visible immediately */}
+                        {/* Sidebar Brand Skeleton */}
                         <div className="flex items-center gap-3 mb-6 px-2">
-                            <Image src="/logo.jpeg" alt="Logo" width={42} height={42} className="rounded-xl shadow-xs" priority />
-                            <div>
-                                <h1 className="font-bold text-base-content leading-tight text-sm">Mr Tech World</h1>
-                                <p className="text-xs text-base-content/40">Admin Panel</p>
+                            <div className="skeleton w-[42px] h-[42px] rounded-xl shrink-0"></div>
+                            <div className="space-y-1.5">
+                                <div className="skeleton h-3.5 w-24 rounded-md"></div>
+                                <div className="skeleton h-2.5 w-16 rounded-md opacity-50"></div>
                             </div>
                         </div>
 

@@ -2,6 +2,13 @@
 
 @plugin "daisyui";
 
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-primary: #2563eb;
+  --color-primary-content: #ffffff;
+}
+
 html {
   scrollbar-gutter: stable;
 }

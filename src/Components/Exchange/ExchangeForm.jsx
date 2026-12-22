@@ -19,7 +19,7 @@ const CONDITION_GRADES = [
         id: 'good',
         label: 'Good',
         score: '8-9/10',
-        color: 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100',
+        color: 'bg-blue-50 text-blue-700 border-blue-300 hover:bg-blue-100',
         desc: 'Minor signs of use, fully functional'
     },
     {
@@ -1285,7 +1285,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                             </h1>
                             {isEditMode ? (
                                 <>
-                                    <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                                    <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                         {initialExchange.exchangeNo || initialExchange.invoiceNo}
                                     </span>
                                     <span className="badge badge-sm bg-slate-900 text-white font-semibold">
@@ -1293,7 +1293,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     </span>
                                 </>
                             ) : (
-                                <span className="badge badge-sm bg-indigo-600 text-white font-bold gap-1">
+                                <span className="badge badge-sm bg-blue-600 text-white font-bold gap-1">
                                     <ArrowRightLeft size={11} /> Exchange
                                 </span>
                             )}
@@ -1350,7 +1350,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
                     <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                                 <Smartphone size={18} />
                             </div>
                             <div>
@@ -1377,7 +1377,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     value={formData.productName}
                                     onChange={handleChange}
                                     placeholder="e.g. iPhone 14 Pro Max / Google Pixel 8 Pro / Samsung Galaxy S23 Ultra"
-                                    className="input w-full pl-9 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                    className="input w-full pl-9 border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                                 />
                                 <Smartphone size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             </div>
@@ -1394,7 +1394,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 value={formData.brand}
                                 onChange={handleChange}
                                 placeholder="e.g. Apple, Samsung, Google"
-                                className="input w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                className="input w-full border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                             />
                         </div>
 
@@ -1409,7 +1409,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 value={formData.model}
                                 onChange={handleChange}
                                 placeholder="e.g. A2894 / SM-S918B"
-                                className="input w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                className="input w-full border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                             />
                         </div>
 
@@ -1423,7 +1423,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 disabled
                                 value={formData.category || defaultSmartphoneCategoryId}
                                 onChange={handleChange}
-                                className="select w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 text-sm rounded-xl h-10 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                className="select w-full border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 text-sm rounded-xl h-10 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                             >
                                 <option value="">Select Category</option>
                                 {categoriesName.map((cat) => (
@@ -1448,7 +1448,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     value={formData.usedTime}
                                     onChange={handleChange}
                                     placeholder="e.g. 8"
-                                    className="input w-full pr-16 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10 font-semibold"
+                                    className="input w-full pr-16 border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10 font-semibold"
                                 />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
                                     Months
@@ -1470,7 +1470,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     value={formData.batteryHealth}
                                     onChange={handleChange}
                                     placeholder="e.g. 88"
-                                    className="input w-full pl-9 pr-9 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                    className="input w-full pl-9 pr-9 border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                                 />
                                 <BatteryCharging size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
@@ -1490,7 +1490,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     value={formData.imei1}
                                     onChange={handleChange}
                                     placeholder="15-digit primary IMEI"
-                                    className="input w-full pl-9 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10 font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                    className="input w-full pl-9 border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10 font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                                 <Hash size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             </div>
@@ -1509,7 +1509,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     value={formData.imei2}
                                     onChange={handleChange}
                                     placeholder="15-digit secondary IMEI"
-                                    className="input w-full pl-9 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10 font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                    className="input w-full pl-9 border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10 font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                                 <Hash size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             </div>
@@ -1528,13 +1528,13 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-mono font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md">
+                                <span className="text-[11px] font-mono font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">
                                     Title: {computedVariantTitle}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={handleAddVariantSpec}
-                                    className="btn btn-xs bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 hover:border-indigo-300 rounded-lg gap-1 cursor-pointer"
+                                    className="btn btn-xs bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 hover:border-blue-300 rounded-lg gap-1 cursor-pointer"
                                 >
                                     <Plus size={12} />
                                     <span>Add Spec</span>
@@ -1555,7 +1555,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 value={spec.value}
                                                 onChange={(e) => handleVariantSpecChange(spec.id, 'value', e.target.value)}
                                                 placeholder={spec.placeholder}
-                                                className="input w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                                className="input w-full border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                                             />
                                         </>
                                     ) : (
@@ -1566,7 +1566,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                     value={spec.name}
                                                     onChange={(e) => handleVariantSpecChange(spec.id, 'name', e.target.value)}
                                                     placeholder="Spec name (e.g. Region)"
-                                                    className="text-xs font-semibold text-slate-700 uppercase tracking-wide bg-transparent border-b border-dashed border-slate-300 focus:border-indigo-500 focus:outline-none w-full py-0.5"
+                                                    className="text-xs font-semibold text-slate-700 uppercase tracking-wide bg-transparent border-b border-dashed border-slate-300 focus:border-blue-500 focus:outline-none w-full py-0.5"
                                                 />
                                                 <button
                                                     type="button"
@@ -1582,7 +1582,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 value={spec.value}
                                                 onChange={(e) => handleVariantSpecChange(spec.id, 'value', e.target.value)}
                                                 placeholder={spec.placeholder}
-                                                className="input w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                                className="input w-full border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                                             />
                                         </>
                                     )}
@@ -1605,8 +1605,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         type="button"
                                         onClick={() => setFormData((prev) => ({ ...prev, physicalGrade: grade.id }))}
                                         className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${selected
-                                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                            : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30'
+                                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                                            : 'bg-white text-slate-800 border-slate-200 hover:border-blue-300 hover:bg-blue-50/30'
                                             }`}
                                     >
                                         <div className="flex items-center justify-between">
@@ -1616,7 +1616,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 {grade.score}
                                             </span>
                                         </div>
-                                        <p className={`text-[11px] mt-1.5 ${selected ? 'text-indigo-100' : 'text-slate-400'}`}>
+                                        <p className={`text-[11px] mt-1.5 ${selected ? 'text-blue-100' : 'text-slate-400'}`}>
                                             {grade.desc}
                                         </p>
                                     </button>
@@ -1773,7 +1773,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
-                                        <Camera size={15} className="text-indigo-600" />
+                                        <Camera size={15} className="text-blue-600" />
                                         <span>Device Condition Photos (Multiple Photos Allowed)</span>
                                     </label>
                                     <p className="text-xs text-slate-500 mt-0.5">
@@ -1816,12 +1816,12 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 /* Empty State Dropzone */
                                 <div
                                     onClick={() => phoneInputRef.current?.click()}
-                                    className="h-44 border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-all duration-150 group"
+                                    className="h-44 border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/30 rounded-2xl flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-all duration-150 group"
                                 >
-                                    <div className="w-11 h-11 rounded-2xl bg-white border border-slate-200 group-hover:border-indigo-200 flex items-center justify-center text-slate-400 group-hover:text-indigo-600 mb-2 transition-colors shadow-2xs">
+                                    <div className="w-11 h-11 rounded-2xl bg-white border border-slate-200 group-hover:border-blue-200 flex items-center justify-center text-slate-400 group-hover:text-blue-600 mb-2 transition-colors shadow-2xs">
                                         <Camera size={22} />
                                     </div>
-                                    <p className="text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">
+                                    <p className="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
                                         Upload Device Condition Photos
                                     </p>
                                     <p className="text-[11px] text-slate-400 mt-0.5">
@@ -1834,7 +1834,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     {phoneImages.map((img, index) => (
                                         <div
                                             key={index}
-                                            className="relative h-36 rounded-2xl border border-indigo-200 bg-slate-900 overflow-hidden shadow-2xs group flex items-center justify-center"
+                                            className="relative h-36 rounded-2xl border border-blue-200 bg-slate-900 overflow-hidden shadow-2xs group flex items-center justify-center"
                                         >
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img
@@ -1842,7 +1842,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 alt={img.label}
                                                 className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
                                             />
-                                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
+                                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
                                                 <Check size={11} />
                                                 <span>#{index + 1}</span>
                                             </div>
@@ -1870,12 +1870,12 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     {/* Add More Tile */}
                                     <div
                                         onClick={() => phoneInputRef.current?.click()}
-                                        className="h-36 border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/20 hover:bg-indigo-50/50 rounded-2xl flex flex-col items-center justify-center p-3 text-center cursor-pointer transition-all duration-150 group"
+                                        className="h-36 border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/20 hover:bg-blue-50/50 rounded-2xl flex flex-col items-center justify-center p-3 text-center cursor-pointer transition-all duration-150 group"
                                     >
-                                        <div className="w-9 h-9 rounded-xl bg-white border border-indigo-200 group-hover:border-indigo-300 flex items-center justify-center text-indigo-600 mb-1.5 transition-colors shadow-2xs">
+                                        <div className="w-9 h-9 rounded-xl bg-white border border-blue-200 group-hover:border-blue-300 flex items-center justify-center text-blue-600 mb-1.5 transition-colors shadow-2xs">
                                             <Plus size={18} />
                                         </div>
-                                        <p className="text-xs font-bold text-indigo-700 group-hover:text-indigo-900 transition-colors">
+                                        <p className="text-xs font-bold text-blue-700 group-hover:text-blue-900 transition-colors">
                                             Add More Photos
                                         </p>
                                         <p className="text-[10px] text-slate-400 mt-0.5">Click to upload</p>
@@ -1892,7 +1892,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-4">
                     <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 shrink-0">
+                            <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 shrink-0">
                                 <User size={18} />
                             </div>
                             <div>
@@ -2000,10 +2000,10 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
 
                     {/* If a product is already selected: Show Clean Selected Card */}
                     {selectedTargetProduct ? (
-                        <div className="rounded-2xl border-2 border-indigo-500 bg-indigo-50/30 p-4 sm:p-5 space-y-4">
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-indigo-100">
+                        <div className="rounded-2xl border-2 border-blue-500 bg-blue-50/30 p-4 sm:p-5 space-y-4">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-blue-100">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-16 h-16 rounded-xl bg-white border border-indigo-200 shadow-2xs flex items-center justify-center overflow-hidden shrink-0">
+                                    <div className="w-16 h-16 rounded-xl bg-white border border-blue-200 shadow-2xs flex items-center justify-center overflow-hidden shrink-0">
                                         {selectedTargetProduct.image ? (
                                             /* eslint-disable-next-line @next/next/no-img-element */
                                             <img
@@ -2012,12 +2012,12 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 className="w-full h-full object-contain p-1"
                                             />
                                         ) : (
-                                            <Smartphone size={28} className="text-indigo-400" />
+                                            <Smartphone size={28} className="text-blue-400" />
                                         )}
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <span className="badge badge-xs bg-indigo-600 text-white font-bold uppercase">
+                                            <span className="badge badge-xs bg-blue-600 text-white font-bold uppercase">
                                                 Selected Device
                                             </span>
                                             {selectedTargetProduct.brand && (
@@ -2040,7 +2040,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                             </span>
                                             {selectedVariant && (
                                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                                    <span className="text-xs font-mono font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200 inline-flex items-center gap-0.5">
+                                                    <span className="text-xs font-mono font-bold text-blue-700 bg-white px-2 py-0.5 rounded-md border border-blue-200 inline-flex items-center gap-0.5">
                                                         MRP: <BangladeshiTaka size={12} className="shrink-0" />{Number(selectedVariant.mrp || selectedVariant.retailPrice || 0).toLocaleString()}
                                                     </span>
                                                     {settlement.discountAmount > 0 && (
@@ -2089,8 +2089,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                     className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between ${isVariantOutOfStock
                                                         ? 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed'
                                                         : isCurrent
-                                                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs cursor-pointer'
-                                                            : 'bg-white text-slate-800 border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/50 cursor-pointer'
+                                                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs cursor-pointer'
+                                                            : 'bg-white text-slate-800 border-blue-200 hover:border-blue-400 hover:bg-blue-50/50 cursor-pointer'
                                                         }`}
                                                 >
                                                     <div className="flex items-center justify-between gap-1">
@@ -2098,7 +2098,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                         {isCurrent && <Check size={14} className="shrink-0 text-white" />}
                                                     </div>
                                                     <div className="flex items-center justify-between mt-1 text-[11px]">
-                                                        <span className={`${isCurrent ? 'text-indigo-100 font-bold' : 'text-indigo-600 font-bold'} inline-flex items-center gap-0.5`}>
+                                                        <span className={`${isCurrent ? 'text-blue-100 font-bold' : 'text-blue-600 font-bold'} inline-flex items-center gap-0.5`}>
                                                             MRP <BangladeshiTaka size={11} className="shrink-0" />{Number(v.mrp || v.retailPrice || 0).toLocaleString()}
                                                         </span>
                                                         <span className={isCurrent ? 'text-white/80' : 'text-slate-400'}>
@@ -2152,8 +2152,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                         /* Product Search & Selection Mode */
                         <div className="space-y-4">
                             {isEditMode && editDefaults?.selectedTargetProduct && !hasOutboundReturn && (
-                                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs">
-                                    <span className="text-indigo-900 font-medium">
+                                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
+                                    <span className="text-blue-900 font-medium">
                                         Original store device:{' '}
                                         <strong className="font-bold">{editDefaults.selectedTargetProduct.name}</strong>
                                     </span>
@@ -2164,7 +2164,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                             setSelectedVariant(editDefaults.selectedVariant);
                                             setSelectedTargetImei(editDefaults.selectedTargetImei);
                                         }}
-                                        className="btn btn-xs bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-300 rounded-lg gap-1 cursor-pointer"
+                                        className="btn btn-xs bg-white hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-300 rounded-lg gap-1 cursor-pointer"
                                     >
                                         <RotateCcw size={12} />
                                         <span>Restore Original Store Device</span>
@@ -2180,10 +2180,10 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         value={productSearchInput}
                                         onChange={handleProductSearchChange}
                                         placeholder="Search store inventory by phone name, brand, model, barcode, or IMEI..."
-                                        className="input w-full pl-9 pr-9 border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
+                                        className="input w-full pl-9 pr-9 border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm rounded-xl h-10"
                                     />
                                     {isFetchingCatalog ? (
-                                        <span className="loading loading-spinner loading-xs text-indigo-600 absolute left-3 top-1/2 -translate-y-1/2"></span>
+                                        <span className="loading loading-spinner loading-xs text-blue-600 absolute left-3 top-1/2 -translate-y-1/2"></span>
                                     ) : (
                                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                     )}
@@ -2203,7 +2203,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     <select
                                         value={selectedProductCategory}
                                         onChange={(e) => setSelectedProductCategory(e.target.value)}
-                                        className="select select-sm w-full border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-800 text-xs rounded-xl h-10"
+                                        className="select select-sm w-full border-slate-300 focus:border-blue-500 focus:outline-none text-slate-800 text-xs rounded-xl h-10"
                                     >
                                         <option value="">All Categories</option>
                                         {categoriesName.map((cat) => (
@@ -2218,7 +2218,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                             {/* Initial Loading State (only shown when no products are loaded yet) */}
                             {isLoadingCatalog && catalogProducts.length === 0 && (
                                 <div className="flex items-center justify-center py-8 text-slate-400 gap-2">
-                                    <span className="loading loading-spinner loading-sm text-indigo-600"></span>
+                                    <span className="loading loading-spinner loading-sm text-blue-600"></span>
                                     <span className="text-xs">Searching store catalog...</span>
                                 </div>
                             )}
@@ -2259,7 +2259,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 key={prod._id}
                                                 className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between bg-white ${isOutOfStock
                                                     ? 'border-slate-200 opacity-60'
-                                                    : 'border-slate-200 hover:border-indigo-300 hover:shadow-xs'
+                                                    : 'border-slate-200 hover:border-blue-300 hover:shadow-xs'
                                                     }`}
                                             >
                                                 <div className="flex items-start gap-3">
@@ -2292,7 +2292,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                             {prod.name}
                                                         </h4>
                                                         <div className="flex items-center justify-between mt-1.5">
-                                                            <span className="text-xs font-bold text-indigo-600 font-mono inline-flex items-center gap-0.5">
+                                                            <span className="text-xs font-bold text-blue-600 font-mono inline-flex items-center gap-0.5">
                                                                 MRP <BangladeshiTaka size={11} className="shrink-0" />{minPrice.toLocaleString()}
                                                             </span>
                                                             <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${isOutOfStock ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'
@@ -2309,7 +2309,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                     onClick={() => handleSelectTargetProduct(prod)}
                                                     className={`mt-3 btn btn-xs w-full rounded-lg font-semibold transition-colors gap-1 ${isOutOfStock
                                                         ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                                                        : 'bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 cursor-pointer'
+                                                        : 'bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600 cursor-pointer'
                                                         }`}
                                                 >
                                                     {isOutOfStock ? (
@@ -2336,7 +2336,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
                     <div className="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                                 <BangladeshiTaka size={18} />
                             </div>
                             <div>
@@ -2360,7 +2360,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                             <div>
                                 <label className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center justify-between">
                                     <span>Old Phone Valuation <span className="text-rose-500">*</span></span>
-                                    <span className="text-indigo-600 lowercase font-normal text-[11px]">what shop pays</span>
+                                    <span className="text-blue-600 lowercase font-normal text-[11px]">what shop pays</span>
                                 </label>
                                 <div className="relative mt-1">
                                     <input
@@ -2373,7 +2373,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         value={formData.tradeInValue}
                                         onChange={handleChange}
                                         placeholder="e.g. 50000"
-                                        className="input w-full pl-8 bg-white border-slate-300 focus:border-indigo-500 text-slate-900 text-base rounded-xl h-11 font-bold disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                        className="input w-full pl-8 bg-white border-slate-300 focus:border-blue-500 text-slate-900 text-base rounded-xl h-11 font-bold disabled:bg-slate-100 disabled:cursor-not-allowed"
                                     />
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                                         <BangladeshiTaka size={15} />
@@ -2421,7 +2421,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                     disabled={hasOutboundReturn}
                                                     onClick={() => setFormData((prev) => ({ ...prev, discountType: 'flat' }))}
                                                     className={`px-2 py-0.5 rounded font-bold cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed ${formData.discountType === 'flat'
-                                                        ? 'bg-indigo-600 text-white shadow-2xs'
+                                                        ? 'bg-blue-600 text-white shadow-2xs'
                                                         : 'text-slate-600 hover:text-slate-900'
                                                         }`}
                                                 >
@@ -2436,7 +2436,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                         storeDiscount: prev.storeDiscount !== '' && Number(prev.storeDiscount) > 100 ? '100' : prev.storeDiscount
                                                     }))}
                                                     className={`px-2 py-0.5 rounded font-bold cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed ${formData.discountType === 'percent'
-                                                        ? 'bg-indigo-600 text-white shadow-2xs'
+                                                        ? 'bg-blue-600 text-white shadow-2xs'
                                                         : 'text-slate-600 hover:text-slate-900'
                                                         }`}
                                                 >
@@ -2455,7 +2455,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 value={formData.storeDiscount}
                                                 onChange={handleChange}
                                                 placeholder={formData.discountType === 'percent' ? 'e.g. 5%' : 'e.g. 2000'}
-                                                className="input w-full pl-8 bg-white border-slate-300 focus:border-indigo-500 text-slate-900 text-sm rounded-xl h-10 font-semibold disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                                className="input w-full pl-8 bg-white border-slate-300 focus:border-blue-500 text-slate-900 text-sm rounded-xl h-10 font-semibold disabled:bg-slate-100 disabled:cursor-not-allowed"
                                             />
                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
                                                 {formData.discountType === 'percent' ? '%' : <BangladeshiTaka size={13} className="shrink-0" />}
@@ -2713,7 +2713,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                     <div>
                                         <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
                                             <span>Recorded Installments (Admin)</span>
-                                            <span className="badge badge-xs bg-indigo-50 text-indigo-700 border-indigo-200 font-mono">
+                                            <span className="badge badge-xs bg-blue-50 text-blue-700 border-blue-200 font-mono">
                                                 {allRows.length} • ৳{combinedSettled.toLocaleString()}
                                             </span>
                                         </h3>
@@ -2859,7 +2859,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl shadow-sm shadow-indigo-200 px-5 gap-1.5 cursor-pointer disabled:cursor-not-allowed font-semibold"
+                            className="btn btn-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white border-none rounded-xl shadow-sm shadow-blue-200 px-5 gap-1.5 cursor-pointer disabled:cursor-not-allowed font-semibold"
                         >
                             {isSubmitting ? (
                                 <>
@@ -2890,7 +2890,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                         {/* Header */}
                         <div className="flex items-center justify-between p-3.5 sm:px-5 border-b border-slate-800 bg-slate-950 text-white shrink-0">
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-8 h-8 rounded-xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-400 shrink-0">
+                                <div className="w-8 h-8 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center text-blue-400 shrink-0">
                                     <ImageIcon size={17} />
                                 </div>
                                 <div className="min-w-0">
@@ -2931,7 +2931,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         <button
                                             type="button"
                                             onClick={() => setZoomScale(1)}
-                                            className="btn btn-ghost btn-xs text-indigo-400 hover:text-indigo-300 text-[10px] font-bold px-1.5"
+                                            className="btn btn-ghost btn-xs text-blue-400 hover:text-blue-300 text-[10px] font-bold px-1.5"
                                             title="Reset to 100%"
                                         >
                                             Reset

@@ -688,7 +688,7 @@ export default function ReturnToSupplierModal({
                             <QrCode
                                 size={14}
                                 aria-hidden="true"
-                                className="text-indigo-600"
+                                className="text-blue-600"
                             />
                             <span className="text-xs font-semibold text-slate-700">
                                 Add via Scanner
@@ -731,7 +731,7 @@ export default function ReturnToSupplierModal({
                                     handleSupplierChange(e.target.value)
                                 }
                                 disabled={suppliersLoading || submitting}
-                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
                             >
                                 <option value="">
                                     {suppliersLoading
@@ -772,7 +772,7 @@ export default function ReturnToSupplierModal({
                                     !effectiveSupplierId &&
                                     !useFocusedPurchaseParam
                                 }
-                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-400"
+                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-400"
                             >
                                 <option value="all">
                                     All Supplier Purchases (
@@ -810,7 +810,7 @@ export default function ReturnToSupplierModal({
                                         setSearchQuery(e.target.value)
                                     }
                                     placeholder="Search product name, IMEI, barcode, or PO..."
-                                    className="input input-sm w-full h-8 pl-8 pr-8 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-indigo-500"
+                                    className="input input-sm w-full h-8 pl-8 pr-8 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500"
                                 />
                                 {searchQuery && (
                                     <button
@@ -828,7 +828,7 @@ export default function ReturnToSupplierModal({
 
                     {/* Scanner / QR Input Bar */}
                     {scannerEnabled && (
-                        <div className="rounded-xl border border-indigo-200/80 bg-white p-3 space-y-2">
+                        <div className="rounded-xl border border-blue-200/80 bg-white p-3 space-y-2">
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
                                 <div className="flex items-center gap-3 shrink-0">
                                     <span className="text-xs font-bold text-slate-700">
@@ -895,7 +895,7 @@ export default function ReturnToSupplierModal({
                                                 : "Scan or type Product Barcode and press Enter..."
                                         }
                                         aria-label="Scanner input for IMEI or barcode"
-                                        className="input input-sm flex-1 h-8 px-3 font-mono text-xs bg-slate-50 border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white disabled:opacity-50"
+                                        className="input input-sm flex-1 h-8 px-3 font-mono text-xs bg-slate-50 border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white disabled:opacity-50"
                                     />
                                     <button
                                         type="button"
@@ -904,7 +904,7 @@ export default function ReturnToSupplierModal({
                                             !scanInput.trim() ||
                                             variantRows.length === 0
                                         }
-                                        className="h-8 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                                        className="h-8 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                                     >
                                         Scan / Add
                                     </button>
@@ -944,7 +944,7 @@ export default function ReturnToSupplierModal({
                                             className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                                                 purchaseFilter ===
                                                 initialPurchaseId
-                                                    ? "bg-indigo-600 text-white"
+                                                    ? "bg-blue-600 text-white"
                                                     : "text-slate-600 hover:text-slate-900"
                                             }`}
                                         >
@@ -957,7 +957,7 @@ export default function ReturnToSupplierModal({
                                             }
                                             className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                                                 purchaseFilter === "all"
-                                                    ? "bg-indigo-600 text-white"
+                                                    ? "bg-blue-600 text-white"
                                                     : "text-slate-600 hover:text-slate-900"
                                             }`}
                                         >
@@ -997,7 +997,7 @@ export default function ReturnToSupplierModal({
                                         <CheckSquare
                                             size={14}
                                             aria-hidden="true"
-                                            className="text-indigo-600"
+                                            className="text-blue-600"
                                         />
                                     ) : (
                                         <Square
@@ -1035,7 +1035,7 @@ export default function ReturnToSupplierModal({
                             <Loader2
                                 size={22}
                                 aria-hidden="true"
-                                className="animate-spin text-indigo-600"
+                                className="animate-spin text-blue-600"
                             />
                             <span>Loading returnable inventory...</span>
                         </div>
@@ -1056,7 +1056,7 @@ export default function ReturnToSupplierModal({
                             <button
                                 type="button"
                                 onClick={() => refetchReturnable()}
-                                className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer"
                             >
                                 Retry
                             </button>
@@ -1082,7 +1082,7 @@ export default function ReturnToSupplierModal({
                                         setSearchQuery("");
                                         setPurchaseFilter("all");
                                     }}
-                                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                                 >
                                     {purchaseFilter !== "all" && !searchQuery
                                         ? `View all ${returnablePurchases.length} returnable purchases from this supplier`
@@ -1253,7 +1253,7 @@ export default function ReturnToSupplierModal({
                                                             )}
                                                         </span>
                                                         {row.isFocusedPurchase && (
-                                                            <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
+                                                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">
                                                                 Current
                                                             </span>
                                                         )}
@@ -1303,7 +1303,7 @@ export default function ReturnToSupplierModal({
                                                                 <Smartphone
                                                                     size={12}
                                                                     aria-hidden="true"
-                                                                    className="text-indigo-500"
+                                                                    className="text-blue-500"
                                                                 />
                                                                 {
                                                                     row
@@ -1346,7 +1346,7 @@ export default function ReturnToSupplierModal({
                                                                 <Smartphone
                                                                     size={12}
                                                                     aria-hidden="true"
-                                                                    className="text-indigo-600"
+                                                                    className="text-blue-600"
                                                                 />
                                                                 <span className="font-mono tabular-nums">
                                                                     {
@@ -1452,7 +1452,7 @@ export default function ReturnToSupplierModal({
                                                                     )
                                                                 }
                                                                 aria-label={`Return quantity for ${row.productName} ${row.variantTitle}`}
-                                                                className="w-14 h-7 px-1.5 text-center text-xs font-mono font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                                className="w-14 h-7 px-1.5 text-center text-xs font-mono font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                             />
                                                             <button
                                                                 type="button"
@@ -1529,7 +1529,7 @@ export default function ReturnToSupplierModal({
                                                                             })
                                                                         )
                                                                     }
-                                                                    className="text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                                                                    className="text-blue-600 hover:text-blue-700 cursor-pointer"
                                                                 >
                                                                     Select All (
                                                                     {
@@ -1636,7 +1636,7 @@ export default function ReturnToSupplierModal({
                                 type="date"
                                 value={returnDate}
                                 onChange={(e) => setReturnDate(e.target.value)}
-                                className="input input-sm w-full h-8 px-3 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full h-8 px-3 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500"
                             />
                         </div>
 
@@ -1653,7 +1653,7 @@ export default function ReturnToSupplierModal({
                                 onChange={(e) =>
                                     setSettlementMethod(e.target.value)
                                 }
-                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
                             >
                                 {SETTLEMENT_METHODS.map((m) => (
                                     <option key={m} value={m}>
@@ -1676,7 +1676,7 @@ export default function ReturnToSupplierModal({
                                 value={reason}
                                 onChange={(e) => setReason(e.target.value)}
                                 placeholder="e.g. Defective display, wrong variant..."
-                                className="input input-sm w-full h-8 px-3 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full h-8 px-3 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500"
                             />
                         </div>
                     </div>

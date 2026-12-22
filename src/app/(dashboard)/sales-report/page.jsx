@@ -346,10 +346,10 @@ export default function SalesReportPage() {
             {/* -------------------------------------------------------------
                 Page Header
             ------------------------------------------------------------- */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-indigo-100">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-blue-100">
                 <div>
                     <div className="flex items-center gap-2.5">
-                        <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-200">
+                        <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-200">
                             <TrendingUp size={22} />
                         </div>
                         <div>
@@ -364,8 +364,8 @@ export default function SalesReportPage() {
                 </div>
 
                 <div className="flex items-center gap-2 self-start md:self-auto">
-                    <button type="button" onClick={() => refetch()} disabled={isFetching} className="btn btn-sm bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 gap-2 cursor-pointer transition-colors shadow-2xs" title="Refresh data from server">
-                        <RotateCcw size={14} className={isFetching ? "animate-spin text-indigo-600" : "text-slate-500"} />
+                    <button type="button" onClick={() => refetch()} disabled={isFetching} className="btn btn-sm bg-white border border-slate-300 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 gap-2 cursor-pointer transition-colors shadow-2xs" title="Refresh data from server">
+                        <RotateCcw size={14} className={isFetching ? "animate-spin text-blue-600" : "text-slate-500"} />
                         <span>{isFetching ? "Updating..." : "Refresh"}</span>
                     </button>
                 </div>
@@ -413,7 +413,7 @@ export default function SalesReportPage() {
                         {DATE_PRESETS.map((p) => {
                             const active = datePreset === p.id;
                             return (
-                                <button key={p.id} type="button" onClick={() => handleDatePresetChange(p.id)} className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer ${active ? "bg-indigo-600 text-white border border-indigo-600 shadow-sm shadow-indigo-200 font-semibold" : "bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80"}`}>
+                                <button key={p.id} type="button" onClick={() => handleDatePresetChange(p.id)} className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer ${active ? "bg-blue-600 text-white border border-blue-600 shadow-sm shadow-blue-200 font-semibold" : "bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80"}`}>
                                     {p.label}
                                 </button>
                             );
@@ -568,15 +568,15 @@ export default function SalesReportPage() {
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80 text-xs">
                         <span className="text-slate-500 font-medium">Applied Filters:</span>
                         {debouncedSearch && (
-                            <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 gap-1 font-medium">
+                            <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 gap-1 font-medium">
                                 Search: &quot;{debouncedSearch}&quot;
-                                <X size={12} className="cursor-pointer hover:text-indigo-900" onClick={clearSearch} />
+                                <X size={12} className="cursor-pointer hover:text-blue-900" onClick={clearSearch} />
                             </span>
                         )}
                         {(startDate || endDate) && (
-                            <span className="badge badge-sm bg-violet-50 text-violet-700 border-violet-200 gap-1 font-medium">
+                            <span className="badge badge-sm bg-teal-50 text-teal-700 border-teal-200 gap-1 font-medium">
                                 Date: {startDate || "Start"} to {endDate || "Today"}
-                                <X size={12} className="cursor-pointer hover:text-violet-900" onClick={() => handleDatePresetChange("all")} />
+                                <X size={12} className="cursor-pointer hover:text-teal-900" onClick={() => handleDatePresetChange("all")} />
                             </span>
                         )}
                         {paymentStatus !== "all" && (
@@ -631,11 +631,11 @@ export default function SalesReportPage() {
                             {isFiltered ? "Filtered Performance Metrics" : "Overall Business Overview"}
                         </h2>
                         {isFiltered ? (
-                            <span className="badge badge-xs bg-indigo-600 text-white font-medium">
+                            <span className="badge badge-xs bg-blue-600 text-white font-medium">
                                 Filtered Dataset
                             </span>
                         ) : (
-                            <span className="badge badge-xs bg-indigo-50 text-indigo-600 border-indigo-200 font-medium">
+                            <span className="badge badge-xs bg-blue-50 text-blue-600 border-blue-200 font-medium">
                                 Lifetime Totals
                             </span>
                         )}
@@ -649,11 +649,11 @@ export default function SalesReportPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     {/* Card 1: Revenue (Total Revenue / Filtered Revenue) */}
-                    <div className="bg-white rounded-2xl p-4 border border-indigo-100 shadow-sm relative overflow-hidden transition-all hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-50 group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/60 to-transparent pointer-events-none" />
+                    <div className="bg-white rounded-2xl p-4 border border-blue-100 shadow-sm relative overflow-hidden transition-all hover:border-blue-300 hover:shadow-md hover:shadow-blue-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 to-transparent pointer-events-none" />
                         <div className="flex items-start justify-between relative">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-500">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-500">
                                     {isFiltered ? "Filtered Revenue" : "Total Revenue"}
                                 </p>
                                 <h3 className="text-2xl font-black text-slate-900 mt-1 tracking-tight">
@@ -663,7 +663,7 @@ export default function SalesReportPage() {
                                     {isFiltered ? `All-Time: ${fmt(overallStats.totalRevenue)}` : "Gross invoiced sales"}
                                 </p>
                             </div>
-                            <div className="w-9 h-9 rounded-xl bg-indigo-100 border border-indigo-200/80 flex items-center justify-center text-indigo-600 shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-blue-100 border border-blue-200/80 flex items-center justify-center text-blue-600 shrink-0">
                                 <TrendingUp size={18} />
                             </div>
                         </div>
@@ -762,11 +762,11 @@ export default function SalesReportPage() {
                     </div>
 
                     {/* Card 4: Orders Count (Total Orders / Filtered Orders) */}
-                    <div className="bg-white rounded-2xl p-4 border border-violet-100 shadow-sm relative overflow-hidden transition-all hover:border-violet-300 hover:shadow-md hover:shadow-violet-50 group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-violet-50/60 to-transparent pointer-events-none" />
+                    <div className="bg-white rounded-2xl p-4 border border-teal-100 shadow-sm relative overflow-hidden transition-all hover:border-teal-300 hover:shadow-md hover:shadow-teal-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-teal-50/60 to-transparent pointer-events-none" />
                         <div className="flex items-start justify-between relative">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-violet-600">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
                                     {isFiltered ? "Filtered Invoices" : "Total Invoices"}
                                 </p>
                                 <h3 className="text-2xl font-black text-slate-900 mt-1 tracking-tight">
@@ -776,7 +776,7 @@ export default function SalesReportPage() {
                                     {isFiltered ? `Of ${overallStats.totalOrders} total sales` : "Completed transactions"}
                                 </p>
                             </div>
-                            <div className="w-9 h-9 rounded-xl bg-violet-100 border border-violet-200/80 flex items-center justify-center text-violet-700 shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-teal-100 border border-teal-200/80 flex items-center justify-center text-teal-700 shrink-0">
                                 <FileText size={18} />
                             </div>
                         </div>
@@ -847,12 +847,12 @@ export default function SalesReportPage() {
 
                     <div className="flex items-center gap-2 text-xs">
                         {isFetching && (
-                            <span className="badge badge-sm bg-indigo-50 border-indigo-200 text-indigo-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-indigo-600" />
+                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
+                                <span className="loading loading-spinner loading-xs text-blue-600" />
                                 Synchronizing...
                             </span>
                         )}
-                        <span className="badge badge-sm bg-white border-indigo-200 text-indigo-700 font-semibold shadow-2xs">
+                        <span className="badge badge-sm bg-white border-blue-200 text-blue-700 font-semibold shadow-2xs">
                             Page {pagination.currentPage} of {pagination.totalPages}
                         </span>
                     </div>
@@ -882,7 +882,7 @@ export default function SalesReportPage() {
                                 <tr>
                                     <td colSpan={12} className="py-16 text-center text-slate-400">
                                         <div className="flex flex-col items-center justify-center gap-3">
-                                            <span className="loading loading-spinner loading-lg text-indigo-600" />
+                                            <span className="loading loading-spinner loading-lg text-blue-600" />
                                             <p className="text-sm font-medium text-slate-600">
                                                 Loading sales report data...
                                             </p>
@@ -893,7 +893,7 @@ export default function SalesReportPage() {
                                 <tr>
                                     <td colSpan={12} className="py-16 text-center text-slate-400">
                                         <div className="flex flex-col items-center justify-center gap-3">
-                                            <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-400">
+                                            <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-400">
                                                 <FileText size={28} />
                                             </div>
                                             <p className="text-base font-semibold text-slate-700">
@@ -905,7 +905,7 @@ export default function SalesReportPage() {
                                                     : "No sales recorded yet. Process sales in the POS to view records here."}
                                             </p>
                                             {isFiltered && (
-                                                <button type="button" onClick={handleResetFilters} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none mt-1">
+                                                <button type="button" onClick={handleResetFilters} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none mt-1">
                                                     <RotateCcw size={14} /> Clear All Filters
                                                 </button>
                                             )}
@@ -921,7 +921,7 @@ export default function SalesReportPage() {
                                         .join(", ");
 
                                     return (
-                                        <tr key={sale._id || index} className="hover:bg-indigo-50/40 border-b border-slate-100 transition-colors">
+                                        <tr key={sale._id || index} className="hover:bg-blue-50/40 border-b border-slate-100 transition-colors">
                                             {/* S/N */}
                                             <td className="text-center font-medium text-slate-400 text-xs">
                                                 {serialNumber}
@@ -929,14 +929,14 @@ export default function SalesReportPage() {
 
                                             {/* Invoice No */}
                                             <td>
-                                                <Link href={`/sales-report/${sale._id}`} className="font-bold font-mono text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1.5 transition-colors text-xs sm:text-sm">
-                                                    <FileText size={14} className="text-indigo-400 shrink-0" />
+                                                <Link href={`/sales-report/${sale._id}`} className="font-bold font-mono text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1.5 transition-colors text-xs sm:text-sm">
+                                                    <FileText size={14} className="text-blue-400 shrink-0" />
                                                     <span className="tracking-tight">
                                                         {sale.invoiceNo || "N/A"}
                                                     </span>
                                                 </Link>
                                                 <div className="mt-0.5">
-                                                    <span className={`badge badge-xs font-semibold ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+                                                    <span className={`badge badge-xs font-semibold ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
                                                         {(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'Retail' : 'MRP'}
                                                     </span>
                                                 </div>
@@ -945,7 +945,7 @@ export default function SalesReportPage() {
                                             {/* Date & Time */}
                                             <td className="text-xs text-slate-600 whitespace-nowrap">
                                                 <div className="flex items-center gap-1.5">
-                                                    <Clock size={13} className="text-indigo-300 shrink-0" />
+                                                    <Clock size={13} className="text-blue-300 shrink-0" />
                                                     <span>{formatSaleDate(sale.createdAt || sale.saleDate)}</span>
                                                 </div>
                                             </td>
@@ -967,7 +967,7 @@ export default function SalesReportPage() {
                                             {/* Items */}
                                             <td>
                                                 <div className="tooltip tooltip-top cursor-help" data-tip={itemsPreview || "No item details"}>
-                                                    <span className="badge badge-sm bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700 font-medium min-w-[60px]">
+                                                    <span className="badge badge-sm bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700 font-medium min-w-[60px]">
                                                         {sale.totalCartItems || itemsList.length}{" "}
                                                         {(sale.totalCartItems || itemsList.length) === 1
                                                             ? "item"
@@ -1030,7 +1030,7 @@ export default function SalesReportPage() {
 
                                             {/* Actions -> Link to Details Page */}
                                             <td className="text-center">
-                                                <Link href={`/sales-report/${sale._id}`} className="btn btn-xs bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border-indigo-200 hover:border-indigo-600 font-semibold gap-1 transition-all inline-flex items-center shadow-2xs" title="View complete sale and invoice details">
+                                                <Link href={`/sales-report/${sale._id}`} className="btn btn-xs bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border-blue-200 hover:border-blue-600 font-semibold gap-1 transition-all inline-flex items-center shadow-2xs" title="View complete sale and invoice details">
                                                     <Eye size={13} />
                                                     <span>Details</span>
                                                 </Link>
@@ -1061,22 +1061,22 @@ export default function SalesReportPage() {
 
                     {/* Grand Totals Summary */}
                     {/* {sales.length > 0 && (
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 px-3.5 py-1.5 bg-white border border-indigo-200 rounded-xl text-xs shadow-sm">
-                            <span className="font-bold text-indigo-700 uppercase tracking-wide text-[11px]">
+                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 px-3.5 py-1.5 bg-white border border-blue-200 rounded-xl text-xs shadow-sm">
+                            <span className="font-bold text-blue-700 uppercase tracking-wide text-[11px]">
                                 {isFiltered ? "Filtered Grand Total:" : "All-Time Grand Total:"}
                             </span>
                             <span className="font-extrabold text-slate-900">
                                 Sold: {fmt(filteredStats.totalRevenue)}
                             </span>
-                            <span className="text-indigo-200">•</span>
+                            <span className="text-blue-200">•</span>
                             <span className="font-bold text-emerald-700">
                                 Paid: {fmt(filteredStats.totalCollection)}
                             </span>
-                            <span className="text-indigo-200">•</span>
+                            <span className="text-blue-200">•</span>
                             <span className="font-bold text-rose-600">
                                 Due: {fmt(filteredStats.totalDue)}
                             </span>
-                            <span className="text-indigo-200">•</span>
+                            <span className="text-blue-200">•</span>
                             <span className="font-semibold text-slate-500">
                                 {filteredStats.totalOrders} Invoices Total
                             </span>
@@ -1085,7 +1085,7 @@ export default function SalesReportPage() {
 
                     <div className="flex items-center gap-1.5">
                         {/* Prev Page Button */}
-                        <button type="button" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={!pagination.hasPrevPage || isFetching} className="btn btn-xs bg-white border-indigo-200 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-indigo-600 shadow-2xs transition-all">
+                        <button type="button" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={!pagination.hasPrevPage || isFetching} className="btn btn-xs bg-white border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-blue-600 shadow-2xs transition-all">
                             <ChevronLeft size={14} />
                             <span>Previous</span>
                         </button>
@@ -1112,7 +1112,7 @@ export default function SalesReportPage() {
                                                     ...
                                                 </button>
                                             )}
-                                            <button type="button" onClick={() => setCurrentPage(pageNumber)} className={`join-item btn btn-xs ${pageNumber === pagination.currentPage ? "bg-indigo-600 text-white font-bold border-indigo-600 shadow-sm shadow-indigo-200" : "bg-white hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border-slate-200"}`}>
+                                            <button type="button" onClick={() => setCurrentPage(pageNumber)} className={`join-item btn btn-xs ${pageNumber === pagination.currentPage ? "bg-blue-600 text-white font-bold border-blue-600 shadow-sm shadow-blue-200" : "bg-white hover:bg-blue-50 hover:text-blue-700 text-slate-700 border-slate-200"}`}>
                                                 {pageNumber}
                                             </button>
                                         </React.Fragment>
@@ -1121,7 +1121,7 @@ export default function SalesReportPage() {
                         </div>
 
                         {/* Next Page Button */}
-                        <button type="button" onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))} disabled={!pagination.hasNextPage || isFetching} className="btn btn-xs bg-white border-indigo-200 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-indigo-600 shadow-2xs transition-all">
+                        <button type="button" onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))} disabled={!pagination.hasNextPage || isFetching} className="btn btn-xs bg-white border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-blue-600 shadow-2xs transition-all">
                             <span>Next</span>
                             <ChevronRight size={14} />
                         </button>

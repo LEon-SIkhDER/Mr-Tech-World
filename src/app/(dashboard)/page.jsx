@@ -27,7 +27,7 @@ import {
     Clock,
     AlertCircle,
     ArrowRight,
-    Sparkles,
+    LayoutDashboard,
     ShieldAlert,
     ExternalLink
 } from "lucide-react";
@@ -288,11 +288,11 @@ export default function OverviewPage() {
             {/* -------------------------------------------------------------
                 Top Header: Welcome & Quick Control Actions
             ------------------------------------------------------------- */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-indigo-100">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-blue-100">
                 <div>
                     <div className="flex items-center gap-2.5">
-                        <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-200">
-                            <Sparkles size={22} />
+                        <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-200">
+                            <LayoutDashboard size={22} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
@@ -318,7 +318,7 @@ export default function OverviewPage() {
                             type="date"
                             value={selectedDate}
                             onChange={(e) => setSelectedDate(e.target.value)}
-                            className="input input-sm h-9 bg-white border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:border-indigo-500 focus:outline-none cursor-pointer"
+                            className="input input-sm h-9 bg-white border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                             title="Filter overview by target date"
                         />
                     </div>
@@ -338,17 +338,17 @@ export default function OverviewPage() {
                         type="button"
                         onClick={() => refetch()}
                         disabled={isFetching}
-                        className="btn btn-sm h-9 bg-white border border-slate-300 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 rounded-xl gap-1.5 cursor-pointer transition-colors shadow-2xs"
+                        className="btn btn-sm h-9 bg-white border border-slate-300 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 rounded-xl gap-1.5 cursor-pointer transition-colors shadow-2xs"
                         title="Refresh live data"
                     >
-                        <RotateCcw size={14} className={isFetching ? "animate-spin text-indigo-600" : "text-slate-500"} />
+                        <RotateCcw size={14} className={isFetching ? "animate-spin text-blue-600" : "text-slate-500"} />
                         <span className="hidden sm:inline">{isFetching ? "Refreshing..." : "Refresh"}</span>
                     </button>
 
                     {/* New POS Sale Action */}
                     <Link
                         href="/pos"
-                        className="btn btn-sm h-9 bg-indigo-600 hover:bg-indigo-700 text-white border-none rounded-xl shadow-sm shadow-indigo-200 gap-1.5 px-3.5 cursor-pointer font-semibold"
+                        className="btn btn-sm h-9 bg-blue-600 hover:bg-blue-700 text-white border-none rounded-xl shadow-sm shadow-blue-200 gap-1.5 px-3.5 cursor-pointer font-semibold"
                     >
                         <ScanBarcode size={16} />
                         <span>Open POS</span>
@@ -383,7 +383,7 @@ export default function OverviewPage() {
             <div>
                 <div className="flex items-center justify-between mb-3 px-1">
                     <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <Clock size={14} className="text-indigo-600" />
+                        <Clock size={14} className="text-blue-600" />
                         <span>Today&apos;s Performance &amp; Cash Flow</span>
                         <span className="text-slate-400 font-normal">
                             ({overviewData?.date || format(new Date(), "yyyy-MM-dd")})
@@ -393,17 +393,17 @@ export default function OverviewPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
                     {/* Card 1: Today's Sales */}
-                    <div className="bg-white rounded-2xl p-4 border border-indigo-100 shadow-sm relative overflow-hidden transition-all hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-50 group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/60 to-transparent pointer-events-none" />
+                    <div className="bg-white rounded-2xl p-4 border border-blue-100 shadow-sm relative overflow-hidden transition-all hover:border-blue-300 hover:shadow-md hover:shadow-blue-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 to-transparent pointer-events-none" />
                         <div className="relative flex flex-col justify-between h-full">
                             <div className="flex items-start justify-between">
                                 <div>
-                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200/60">
+                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
                                         Gross Sales
                                     </span>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
-                                            <span className="loading loading-spinner loading-sm text-indigo-600" />
+                                            <span className="loading loading-spinner loading-sm text-blue-600" />
                                         ) : (
                                             fmt(todayStats.todaySales)
                                         )}
@@ -412,11 +412,11 @@ export default function OverviewPage() {
                                         Gross invoiced sales today
                                     </p>
                                 </div>
-                                <div className="w-10 h-10 rounded-xl bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
+                                <div className="w-10 h-10 rounded-xl bg-blue-100 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
                                     <DollarSign size={20} />
                                 </div>
                             </div>
-                            <div className="mt-3 pt-2.5 border-t border-indigo-100/70 flex items-center justify-between">
+                            <div className="mt-3 pt-2.5 border-t border-blue-100/70 flex items-center justify-between">
                                 {renderTrendBadge(todayStats.percentageChanges?.sales)}
                                 <span className="text-[11px] text-slate-400 font-medium">
                                     Yest: {fmt(todayStats.yesterdaySales)}
@@ -573,7 +573,7 @@ export default function OverviewPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                         <div>
                             <div className="flex items-center gap-2">
-                                <TrendingUp size={18} className="text-indigo-600" />
+                                <TrendingUp size={18} className="text-blue-600" />
                                 <h2 className="text-base font-bold text-slate-900">
                                     Sales Velocity &amp; Revenue Trend
                                 </h2>
@@ -598,7 +598,7 @@ export default function OverviewPage() {
                                         onClick={() => setSelectedDays(tab.count)}
                                         className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                                             active
-                                                ? "bg-white text-indigo-600 shadow-xs border border-slate-200"
+                                                ? "bg-white text-blue-600 shadow-xs border border-slate-200"
                                                 : "text-slate-600 hover:text-slate-900"
                                         }`}
                                     >
@@ -638,7 +638,7 @@ export default function OverviewPage() {
                             <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                 Daily Average
                             </span>
-                            <span className="font-extrabold text-indigo-600 text-sm sm:text-base">
+                            <span className="font-extrabold text-blue-600 text-sm sm:text-base">
                                 {fmt(salesTrend.summary?.dailyAverage)}
                             </span>
                         </div>
@@ -669,7 +669,7 @@ export default function OverviewPage() {
                                     </span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                                    <span className="text-indigo-600 font-bold">
+                                    <span className="text-blue-600 font-bold">
                                         Sales: {fmt(activePoint.sales)}
                                     </span>
                                     <span
@@ -696,8 +696,8 @@ export default function OverviewPage() {
                             >
                                 <defs>
                                     <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.32" />
-                                        <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.0" />
+                                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.32" />
+                                        <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
                                     </linearGradient>
                                 </defs>
 
@@ -748,12 +748,12 @@ export default function OverviewPage() {
                                     />
                                 )}
 
-                                {/* Sales Line (solid indigo) */}
+                                {/* Sales Line (solid blue) */}
                                 {salesPathD && (
                                     <path
                                         d={salesPathD}
                                         fill="none"
-                                        stroke="#4f46e5"
+                                        stroke="#2563eb"
                                         strokeWidth="2.5"
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
@@ -777,7 +777,7 @@ export default function OverviewPage() {
                                                     y1={paddingY}
                                                     x2={pt.x}
                                                     y2={chartHeight - paddingY}
-                                                    stroke="#6366f1"
+                                                    stroke="#3b82f6"
                                                     strokeDasharray="3 3"
                                                     strokeWidth="1.5"
                                                 />
@@ -789,7 +789,7 @@ export default function OverviewPage() {
                                                 cy={pt.ySales}
                                                 r={isHovered ? 6 : 4}
                                                 fill="#ffffff"
-                                                stroke="#4f46e5"
+                                                stroke="#2563eb"
                                                 strokeWidth={isHovered ? 3 : 2}
                                                 className="transition-all duration-150"
                                             />
@@ -835,7 +835,7 @@ export default function OverviewPage() {
                         <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
                             <div className="flex items-center gap-4">
                                 <div className="flex items-center gap-1.5">
-                                    <span className="w-3 h-0.5 bg-indigo-600 rounded-full" />
+                                    <span className="w-3 h-0.5 bg-blue-600 rounded-full" />
                                     <span className="font-semibold text-slate-700">Gross Sales</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
@@ -856,7 +856,7 @@ export default function OverviewPage() {
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
                                 <div className="flex items-center gap-2">
-                                    <ShoppingBag size={18} className="text-indigo-600" />
+                                    <ShoppingBag size={18} className="text-blue-600" />
                                     <h2 className="text-base font-bold text-slate-900">
                                         Today&apos;s Sold Products
                                     </h2>
@@ -865,7 +865,7 @@ export default function OverviewPage() {
                                     Current day live item checkout feed
                                 </p>
                             </div>
-                            <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                            <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
                                 {todaySoldProducts.items?.length || 0} Products
                             </span>
                         </div>
@@ -880,7 +880,7 @@ export default function OverviewPage() {
                                 Diversity: <strong className="text-slate-900">{todaySoldProducts.summary?.uniqueProductLines || 0} Lines</strong>
                             </span>
                             <span className="text-slate-400">•</span>
-                            <span className="font-extrabold text-indigo-700">
+                            <span className="font-extrabold text-blue-700">
                                 {fmt(todaySoldProducts.summary?.totalRevenue)}
                             </span>
                         </div>
@@ -898,7 +898,7 @@ export default function OverviewPage() {
                                     </p>
                                     <Link
                                         href="/pos"
-                                        className="btn btn-xs bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg mt-3"
+                                        className="btn btn-xs bg-blue-600 text-white hover:bg-blue-700 rounded-lg mt-3"
                                     >
                                         <Plus size={12} /> Create First Sale
                                     </Link>
@@ -909,7 +909,7 @@ export default function OverviewPage() {
                                     return (
                                         <div
                                             key={idx}
-                                            className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-slate-50/70 transition-colors"
+                                            className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-slate-50/70 transition-colors"
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0">
                                                 <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
@@ -945,7 +945,7 @@ export default function OverviewPage() {
                                                 {item.saleId ? (
                                                     <Link
                                                         href={`/sales-report/${item.saleId}`}
-                                                        className="text-[10px] text-indigo-600 hover:underline flex items-center justify-end gap-0.5 font-medium"
+                                                        className="text-[10px] text-blue-600 hover:underline flex items-center justify-end gap-0.5 font-medium"
                                                     >
                                                         <span>{item.invoiceNo ? `#${item.invoiceNo.split("-")[1] || item.invoiceNo}` : "Invoice"}</span>
                                                         <ExternalLink size={9} />
@@ -966,7 +966,7 @@ export default function OverviewPage() {
                     <div className="pt-3 border-t border-slate-100  text-right">
                         <Link
                             href="/sales-report"
-                            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
+                            className="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
                         >
                             <span>View All Sales Reports</span>
                             <ArrowRight size={13} />
@@ -984,7 +984,7 @@ export default function OverviewPage() {
             <div>
                 <div className="flex items-center justify-between mb-3 px-1">
                     <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <Layers size={14} className="text-indigo-600" />
+                        <Layers size={14} className="text-blue-600" />
                         <span>Overall Store Operations &amp; Inventory Alerts</span>
                     </h2>
                 </div>
@@ -996,7 +996,7 @@ export default function OverviewPage() {
                             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <TrendingUp size={18} className="text-indigo-600" />
+                                        <TrendingUp size={18} className="text-blue-600" />
                                         <h3 className="text-sm sm:text-base font-bold text-slate-900">
                                             Top Selling Products
                                         </h3>
@@ -1022,7 +1022,7 @@ export default function OverviewPage() {
                                         return (
                                             <div
                                                 key={prod.productId || idx}
-                                                className="p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-slate-50/70 transition-colors"
+                                                className="p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-slate-50/70 transition-colors"
                                             >
                                                 <div className="flex items-center justify-between gap-3">
                                                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1057,7 +1057,7 @@ export default function OverviewPage() {
                                                             {prod.productId ? (
                                                                 <Link
                                                                     href={`/product/${prod.productId}`}
-                                                                    className="text-xs font-bold text-slate-900 truncate hover:text-indigo-600 block"
+                                                                    className="text-xs font-bold text-slate-900 truncate hover:text-blue-600 block"
                                                                 >
                                                                     {prod.name}
                                                                 </Link>
@@ -1076,7 +1076,7 @@ export default function OverviewPage() {
                                                         <p className="text-xs font-extrabold text-slate-900">
                                                             {fmt(prod.totalRevenue)}
                                                         </p>
-                                                        <span className="text-[10px] font-semibold text-indigo-600">
+                                                        <span className="text-[10px] font-semibold text-blue-600">
                                                             {prod.revenueShare}% share
                                                         </span>
                                                     </div>
@@ -1085,7 +1085,7 @@ export default function OverviewPage() {
                                                 {/* Mini Revenue Share Progress Bar */}
                                                 <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
                                                     <div
-                                                        className="bg-indigo-600 h-1.5 rounded-full"
+                                                        className="bg-blue-600 h-1.5 rounded-full"
                                                         style={{ width: `${Math.min(100, Math.max(5, prod.revenueShare || 5))}%` }}
                                                     />
                                                 </div>
@@ -1099,7 +1099,7 @@ export default function OverviewPage() {
                         <div className="pt-3 border-t border-slate-100 mt-3 text-right">
                             <Link
                                 href="/product"
-                                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
+                                className="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
                             >
                                 <span>View Full Product Catalog</span>
                                 <ArrowRight size={13} />
@@ -1113,7 +1113,7 @@ export default function OverviewPage() {
                             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <FileText size={18} className="text-indigo-600" />
+                                        <FileText size={18} className="text-blue-600" />
                                         <h3 className="text-sm sm:text-base font-bold text-slate-900">
                                             Recent Invoices
                                         </h3>
@@ -1138,13 +1138,13 @@ export default function OverviewPage() {
                                         return (
                                             <div
                                                 key={inv._id}
-                                                className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-slate-50/70 transition-colors"
+                                                className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-slate-50/70 transition-colors"
                                             >
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2">
                                                         <Link
                                                             href={`/sales-report/${inv._id}`}
-                                                            className="text-xs font-bold text-indigo-600 hover:underline truncate"
+                                                            className="text-xs font-bold text-blue-600 hover:underline truncate"
                                                         >
                                                             #{inv.invoiceNo}
                                                         </Link>
@@ -1182,7 +1182,7 @@ export default function OverviewPage() {
                         <div className="pt-3 border-t border-slate-100 mt-3 text-right">
                             <Link
                                 href="/sales-report"
-                                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
+                                className="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
                             >
                                 <span>Browse All Transactions</span>
                                 <ArrowRight size={13} />
@@ -1272,7 +1272,7 @@ export default function OverviewPage() {
                                                     </span>
                                                     <Link
                                                         href="/new-purchase"
-                                                        className="text-[10px] text-indigo-600 hover:underline block font-semibold mt-1"
+                                                        className="text-[10px] text-blue-600 hover:underline block font-semibold mt-1"
                                                     >
                                                         + Restock
                                                     </Link>
@@ -1341,7 +1341,7 @@ export default function OverviewPage() {
 
                     <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
                         <span className="text-[10px] font-bold uppercase text-slate-400 block">Lifetime Revenue</span>
-                        <span className="text-base font-black text-indigo-700 mt-0.5 block">
+                        <span className="text-base font-black text-blue-700 mt-0.5 block">
                             {fmt(storeSummary.lifetimeRevenue)}
                         </span>
                     </div>

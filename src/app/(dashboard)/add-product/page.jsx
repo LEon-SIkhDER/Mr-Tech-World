@@ -46,7 +46,7 @@ const AddProduct = () => {
             showCancelButton: true,
             confirmButtonText: "View All Products",
             cancelButtonText: "Add Another Product",
-            confirmButtonColor: "#4f46e5",
+            confirmButtonColor: "#2563eb",
             cancelButtonColor: "#64748b",
             reverseButtons: true,
             scrollbarPadding: false,
@@ -352,7 +352,7 @@ const AddProduct = () => {
                 {/* Basic Product Info Card */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex items-center gap-2.5">
-                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">1</span>
+                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">1</span>
                         <div>
                             <h2 className="text-base font-semibold text-slate-900">General Information</h2>
                             <p className="text-xs text-slate-500 mt-0.5">Basic information of the parent catalog product.</p>
@@ -365,7 +365,7 @@ const AddProduct = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Product Name <span className="text-rose-500">*</span>
                             </label>
-                            <input required type="text" name="name" placeholder="e.g. iPhone 15 Pro Max, Galaxy S24 Ultra..." className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input required type="text" name="name" placeholder="e.g. iPhone 15 Pro Max, Galaxy S24 Ultra..." className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                         </div>
 
                         {/* Product Category with Add Category Quick Modal */}
@@ -374,7 +374,7 @@ const AddProduct = () => {
                                 Product Category <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex gap-2 items-center">
-                                <select required ref={selectRef} name="category" className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm">
+                                <select required ref={selectRef} name="category" className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm">
                                     <option value="">Select Category</option>
                                     {categoriesName?.map((category) => (
                                         <option key={category._id} value={category._id}>{category.name}</option>
@@ -391,7 +391,7 @@ const AddProduct = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Brand
                             </label>
-                            <input name="brand" type="text" placeholder="e.g. Apple, Samsung, Xiaomi..." className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input name="brand" type="text" placeholder="e.g. Apple, Samsung, Xiaomi..." className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                         </div>
 
                         {/* Model */}
@@ -399,7 +399,7 @@ const AddProduct = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Model / Model Number
                             </label>
-                            <input name="model" type="text" placeholder="e.g. A3106, SM-S928B..." className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <input name="model" type="text" placeholder="e.g. A3106, SM-S928B..." className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                         </div>
 
                         {/* Product Images Field with Multiple Preview and Remove */}
@@ -423,7 +423,7 @@ const AddProduct = () => {
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src={imgItem.preview || imgItem} alt={`Preview ${index + 1}`} className="w-full h-full object-contain rounded-lg" />
                                                 {index === 0 && (
-                                                    <span className="absolute bottom-1 left-1 bg-indigo-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs pointer-events-none">
+                                                    <span className="absolute bottom-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs pointer-events-none">
                                                         Thumbnail
                                                     </span>
                                                 )}
@@ -434,7 +434,7 @@ const AddProduct = () => {
                                         ))}
 
                                         {/* Add More button */}
-                                        <div onClick={() => fileInputRef.current?.click()} className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white hover:bg-indigo-50/40 flex flex-col items-center justify-center cursor-pointer transition-colors text-slate-500 hover:text-indigo-600 gap-1 shrink-0">
+                                        <div onClick={() => fileInputRef.current?.click()} className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-white hover:bg-blue-50/40 flex flex-col items-center justify-center cursor-pointer transition-colors text-slate-500 hover:text-blue-600 gap-1 shrink-0">
                                             <Plus size={20} />
                                             <span className="text-[11px] font-medium">Add More</span>
                                         </div>
@@ -442,7 +442,7 @@ const AddProduct = () => {
                                     <p className="text-xs text-slate-400">First image will be used as the primary thumbnail across POS and product tables.</p>
                                 </div>
                             ) : (
-                                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-xl p-6 text-center cursor-pointer transition-colors duration-150 flex flex-col items-center justify-center gap-1.5 bg-slate-50/60">
+                                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl p-6 text-center cursor-pointer transition-colors duration-150 flex flex-col items-center justify-center gap-1.5 bg-slate-50/60">
                                     <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 mb-1">
                                         <UploadCloud size={20} />
                                     </div>
@@ -458,7 +458,7 @@ const AddProduct = () => {
                             <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
                                 Product Description &amp; Specifications
                             </label>
-                            <textarea name="description" rows={4} placeholder="Enter specifications, key features, or box contents..." className="textarea textarea-bordered w-full resize-none border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                            <textarea name="description" rows={4} placeholder="Enter specifications, key features, or box contents..." className="textarea textarea-bordered w-full resize-none border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                         </div>
                     </div>
                 </div>
@@ -467,7 +467,7 @@ const AddProduct = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">2</span>
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">2</span>
                             <div>
                                 <h2 className="text-base font-semibold text-slate-900">Product Type &amp; Variants</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Select product type and configure attributes if applicable.</p>
@@ -476,11 +476,11 @@ const AddProduct = () => {
 
                         {/* Segmented Button: Simple Product vs Variable Product */}
                         <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/80 shrink-0 self-start sm:self-auto">
-                            <button type="button" onClick={() => setProductType("simple")} className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 cursor-pointer ${productType === "simple" ? "bg-white text-indigo-600 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>
+                            <button type="button" onClick={() => setProductType("simple")} className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 cursor-pointer ${productType === "simple" ? "bg-white text-blue-600 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>
                                 <Package size={14} />
                                 <span>Simple Product</span>
                             </button>
-                            <button type="button" onClick={() => setProductType("variable")} className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 cursor-pointer ${productType === "variable" ? "bg-white text-indigo-600 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>
+                            <button type="button" onClick={() => setProductType("variable")} className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 cursor-pointer ${productType === "variable" ? "bg-white text-blue-600 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>
                                 <Layers size={14} />
                                 <span>Variable Product</span>
                             </button>
@@ -488,12 +488,12 @@ const AddProduct = () => {
                     </div>
 
                     {productType === "simple" ? (
-                        <div className="p-5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 flex items-start gap-3.5">
-                            <div className="p-2 rounded-lg bg-indigo-100 text-indigo-600 shrink-0 mt-0.5">
+                        <div className="p-5 rounded-xl border border-dashed border-blue-200 bg-blue-50/50 flex items-start gap-3.5">
+                            <div className="p-2 rounded-lg bg-blue-100 text-blue-600 shrink-0 mt-0.5">
                                 <Package size={20} />
                             </div>
                             <div className="space-y-1">
-                                <h4 className="text-sm font-semibold text-indigo-950">Simple Product (No Variants)</h4>
+                                <h4 className="text-sm font-semibold text-blue-950">Simple Product (No Variants)</h4>
                                 <p className="text-xs text-slate-600 leading-relaxed">
                                     This product will be created as a standalone item without color, size, or spec variations.
                                     You don&apos;t need to define any variant attributes. Barcode, purchase price, retail price, MRP, stock quantity, and optional IMEI tracking will be configured when recording inventory in <strong>New Purchase</strong>.
@@ -506,16 +506,16 @@ const AddProduct = () => {
                                 <div key={variant.id} className="rounded-xl flex items-end gap-3 p-4 border border-slate-200 bg-slate-50">
                                     <div className="shrink-0 flex flex-col gap-1">
                                         <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Variant Name</label>
-                                        <input value={variant.name || ""} onChange={(e) => handleVariantName(variant.id, e.target.value)} type="text" placeholder="e.g. Color" className="input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
+                                        <input value={variant.name || ""} onChange={(e) => handleVariantName(variant.id, e.target.value)} type="text" placeholder="e.g. Color" className="input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm" />
                                     </div>
                                     <div className="w-full flex flex-col gap-1">
                                         <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Variant Values</label>
                                         <div className="input gap-0 w-full border-slate-300 bg-white flex items-center min-h-10">
                                             {variant.value?.length > 0 &&
                                                 variant.value.map((value) => (
-                                                    <div key={value} className="flex items-center mr-1 bg-indigo-100 text-indigo-700 rounded px-1.5 py-0.5 text-xs font-medium gap-1">
+                                                    <div key={value} className="flex items-center mr-1 bg-blue-100 text-blue-700 rounded px-1.5 py-0.5 text-xs font-medium gap-1">
                                                         <span>{value}</span>
-                                                        <button onClick={() => removeVariantValue(variant.id, value)} type="button" className="cursor-pointer hover:scale-110 text-indigo-500 hover:text-indigo-700">
+                                                        <button onClick={() => removeVariantValue(variant.id, value)} type="button" className="cursor-pointer hover:scale-110 text-blue-500 hover:text-blue-700">
                                                             <X size={11} />
                                                         </button>
                                                     </div>
@@ -558,7 +558,7 @@ const AddProduct = () => {
                     <Link href="/product" className="btn btn-sm border-slate-300 text-slate-600 bg-white hover:bg-slate-100">
                         Cancel
                     </Link>
-                    <button disabled={submitting} type="submit" className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm gap-2 px-6">
+                    <button disabled={submitting} type="submit" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm gap-2 px-6">
                         <Save size={16} /> Save Product
                     </button>
                 </div>

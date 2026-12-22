@@ -527,12 +527,12 @@ const Pos = () => {
                     <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0">
                         <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto flex-1">
                             <div className="relative w-full sm:w-72 md:w-80">
-                                <input onChange={handleSearch} type="text" placeholder="Scan barcode, IMEI, or search product..." className="input input-sm h-10 w-full pl-10 pr-8 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all" />
+                                <input onChange={handleSearch} type="text" placeholder="Scan barcode, IMEI, or search product..." className="input input-sm h-10 w-full pl-10 pr-8 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-all" />
                                 <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                             </div>
 
                             {/* Category Filter Select */}
-                            <select onChange={(e) => { setSelectedCategory(e.target.value); }} defaultValue={""} className="select select-sm h-10 w-full sm:w-44 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 font-medium focus:bg-white focus:border-indigo-500 focus:outline-none">
+                            <select onChange={(e) => { setSelectedCategory(e.target.value); }} defaultValue={""} className="select select-sm h-10 w-full sm:w-44 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 font-medium focus:bg-white focus:border-blue-500 focus:outline-none">
                                 <option value="">All</option>
                                 {categoriesName?.map(category => (
                                     <option key={category._id} value={category._id}>
@@ -554,7 +554,7 @@ const Pos = () => {
                         {
                             (!products || products.length === 0) ? (
                                 <div className="overflow-y-auto w-full py-10  px-4 flex flex-col items-center justify-center text-center gap-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
-                                    <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-xs">
+                                    <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs">
                                         <Package size={26} />
                                     </div>
                                     <div className="space-y-1">
@@ -563,7 +563,7 @@ const Pos = () => {
                                             There are no products in your catalog. Add products to start selling in POS.
                                         </p>
                                     </div>
-                                    <Link href="/add-product" className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm gap-1.5 px-4 mt-1">
+                                    <Link href="/add-product" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm gap-1.5 px-4 mt-1">
                                         <Plus size={16} />
                                         <span>Add New Product</span>
                                     </Link>
@@ -606,7 +606,7 @@ const Pos = () => {
                                             type="button"
                                             onClick={() => setCurrentPage(i + 1)}
                                             className={`btn btn-xs h-7 w-7 p-0 rounded-lg border font-bold text-xs ${currentPage === i + 1
-                                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                                                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
                                                 }`}
                                         >
@@ -635,7 +635,7 @@ const Pos = () => {
                         <div className='flex justify-between items-center'>
                             <div>
                                 <div className="flex items-center gap-1.5">
-                                    <ShoppingCart size={18} className="text-indigo-600" />
+                                    <ShoppingCart size={18} className="text-blue-600" />
                                     <h2 className="text-base font-bold text-slate-900">Current Sale</h2>
                                 </div>
                                 <span className="text-[11px] font-mono text-slate-400">New Sale</span>
@@ -646,7 +646,7 @@ const Pos = () => {
                                         type="button"
                                         onClick={() => handleInvoicePriceTypeChange('retailPrice')}
                                         title="Apply standard Retail Price to current sale"
-                                        className={`cursor-pointer px-2 py-0.5 rounded-md transition-all font-bold ${priceType === 'retailPrice' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+                                        className={`cursor-pointer px-2 py-0.5 rounded-md transition-all font-bold ${priceType === 'retailPrice' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
                                     >
                                         Retail
                                     </button>
@@ -659,6 +659,16 @@ const Pos = () => {
                                         MRP
                                     </button>
                                 </div>
+                                {cart.length > 0 && (
+                                    <button
+                                        type="button"
+                                        title="Hold current sale"
+                                        className="btn btn-xs h-7 px-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg font-semibold gap-1 cursor-pointer"
+                                    >
+                                        <PauseCircle size={14} className="text-amber-600" />
+                                        <span>Hold</span>
+                                    </button>
+                                )}
                                 <Trash size={16} className='text-red-500 ' />
                             </div>
                         </div>
@@ -666,16 +676,16 @@ const Pos = () => {
 
                         <div className="grid grid-cols-2 gap-2 mt-2">
                             <div className="relative">
-                                <input type="text" placeholder="Customer name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="input input-xs h-8 w-full pl-7 pr-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
+                                <input type="text" placeholder="Customer name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="input input-xs h-8 w-full pl-7 pr-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
                                 <User size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             </div>
                             <div className="relative">
-                                <input type="text" placeholder="Phone (e.g. 017...)" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="input input-xs h-8 w-full pl-7 pr-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
+                                <input type="text" placeholder="Phone (e.g. 017...)" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="input input-xs h-8 w-full pl-7 pr-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
                                 <Phone size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             </div>
 
                             <div className="relative col-span-2">
-                                <input type="text" placeholder="Scan barcode or IMEI & press Enter to add..." onKeyDown={handleBarcode} className="input input-xs h-8 w-full pl-7 pr-7 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
+                                <input type="text" placeholder="Scan barcode or IMEI & press Enter to add..." onKeyDown={handleBarcode} className="input input-xs h-8 w-full pl-7 pr-7 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
                                 <Barcode size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             </div>
                         </div>
@@ -817,7 +827,7 @@ const Pos = () => {
                                                     setDiscountType('flat');
                                                     if (discountValue > subtotal) setDiscountValue(subtotal);
                                                 }}
-                                                className={`px-1.5 py-0.5 rounded ${discountType === 'flat' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'}`}
+                                                className={`px-1.5 py-0.5 rounded ${discountType === 'flat' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}
                                             >
                                                 <BangladeshiTaka size={11} />
                                             </button>
@@ -827,7 +837,7 @@ const Pos = () => {
                                                     setDiscountType('percent');
                                                     if (discountValue > 100) setDiscountValue(100);
                                                 }}
-                                                className={`px-1.5 py-0.5 rounded ${discountType === 'percent' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'}`}
+                                                className={`px-1.5 py-0.5 rounded ${discountType === 'percent' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}
                                             >
                                                 %
                                             </button>
@@ -852,7 +862,7 @@ const Pos = () => {
                             )}
 
                             {Number(deliveryFee) > 0 && (
-                                <div className="flex justify-between text-indigo-600 font-medium">
+                                <div className="flex justify-between text-blue-600 font-medium">
                                     <span>Delivery / Courier Fee</span>
                                     <span className="inline-flex items-center">+<BangladeshiTaka size={13} className="shrink-0" />{Number(deliveryFee).toLocaleString()}</span>
                                 </div>
@@ -870,7 +880,7 @@ const Pos = () => {
 
                                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Payment method</span>
 
-                                <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="select select-xs w-32 h-8 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                                <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="select select-xs w-32 h-8 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none">
                                     {['Cash', 'bKash', 'Nagad', 'Card', "Others"].map(method => (
                                         <option key={method} value={method}>{method}</option>
                                     ))}
@@ -882,7 +892,7 @@ const Pos = () => {
                         <div className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs text-slate-600 font-medium inline-flex items-center gap-0.5">Received (<BangladeshiTaka size={11} className="shrink-0" />):</span>
-                                <input type="number" min="0" step="any" placeholder={totalPayable ? `${totalPayable.toLocaleString()}` : "0.00"} value={paidAmount} onChange={handlePaidAmount} onFocus={(e) => e.target.select()} className="input input-xs h-7 w-28 border border-slate-300 text-right font-bold text-slate-900 text-xs focus:border-indigo-500 focus:outline-none rounded-lg" />
+                                <input type="number" min="0" step="any" placeholder={totalPayable ? `${totalPayable.toLocaleString()}` : "0.00"} value={paidAmount} onChange={handlePaidAmount} onFocus={(e) => e.target.select()} className="input input-xs h-7 w-28 border border-slate-300 text-right font-bold text-slate-900 text-xs focus:border-blue-500 focus:outline-none rounded-lg" />
                             </div>
 
                             {/* Due Amount Banner */}
@@ -964,12 +974,12 @@ const Pos = () => {
                                         ref={modalImeiInputRef} type="text"
                                         placeholder="Scan barcode or type IMEI & press Enter..."
                                         value={modalImeiInput} onChange={(e) => setModalImeiInput(e.target.value)}
-                                        className="input input-sm h-10 w-full pl-9 pr-20 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none transition-all"
+                                        className="input input-sm h-10 w-full pl-9 pr-20 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none transition-all"
                                     />
                                     <Scan size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                     <button
                                         type="submit"
-                                        className="btn btn-xs h-7 absolute right-1.5 top-1/2 -translate-y-1/2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg border-none text-[11px] px-3 font-semibold"
+                                        className="btn btn-xs h-7 absolute right-1.5 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg border-none text-[11px] px-3 font-semibold"
                                     >
                                         Assign
                                     </button>
@@ -1029,8 +1039,8 @@ const Pos = () => {
                                                     key={getImeiKey(imei) || idx}
                                                     onClick={() => (isSelected ? handleRemoveAssignedImei(imei) : handleAssignImei(imei))}
                                                     className={`p-2 rounded-lg border text-xs font-mono flex items-center justify-between cursor-pointer transition-all ${isSelected
-                                                        ? 'bg-indigo-600 text-white border-indigo-600 font-bold'
-                                                        : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-300'
+                                                        ? 'bg-blue-600 text-white border-blue-600 font-bold'
+                                                        : 'bg-white text-slate-800 border-slate-200 hover:border-blue-300'
                                                         }`}
                                                 >
                                                     <div className="flex items-center gap-2">
@@ -1060,7 +1070,7 @@ const Pos = () => {
                             <button
                                 type="button"
                                 onClick={() => setImeiModalItem(null)}
-                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold"
+                                className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
                             >
                                 Done
                             </button>

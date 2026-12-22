@@ -59,7 +59,7 @@ const DeleteProduct = ({ children, className, id, productName = "this product", 
             `,
                     icon: "warning",
                     confirmButtonText: "Understood",
-                    confirmButtonColor: "#4f46e5",
+                    confirmButtonColor: "#2563eb",
                     scrollbarPadding: false,
                     heightAuto: false,
                 });

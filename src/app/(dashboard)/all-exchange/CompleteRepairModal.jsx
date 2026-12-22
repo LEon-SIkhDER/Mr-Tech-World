@@ -88,7 +88,7 @@ const CompleteRepairModal = ({ exchange, isOpen, onClose, onCompleted }) => {
                     <div>
                         <div className="flex items-center gap-2">
                             <h3 className="text-lg font-bold text-slate-900">Complete Repair &amp; Activate</h3>
-                            <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                            <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                 {exchange.exchangeNo || exchange.invoiceNo}
                             </span>
                         </div>
@@ -113,7 +113,7 @@ const CompleteRepairModal = ({ exchange, isOpen, onClose, onCompleted }) => {
                             <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                 Total Investment
                             </span>
-                            <span className="font-mono font-bold text-purple-700 text-sm">
+                            <span className="font-mono font-bold text-teal-700 text-sm">
                                 ৳{totalInvestment.toLocaleString()}
                             </span>
                         </div>
@@ -149,7 +149,7 @@ const CompleteRepairModal = ({ exchange, isOpen, onClose, onCompleted }) => {
                                 value={repairCost}
                                 onChange={(e) => setRepairCost(e.target.value)}
                                 placeholder="0"
-                                className="input input-sm h-10 w-full bg-slate-50 border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-10 w-full bg-slate-50 border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
                         <div>

@@ -111,13 +111,13 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
 
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-5 pb-3 border-b border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <Package size={20} />
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-lg font-bold text-slate-900">Edit Product</h3>
-                            <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                            <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                 {String(product._id).slice(-6).toUpperCase()}
                             </span>
                         </div>
@@ -140,7 +140,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 value={formData.name}
                                 onChange={handleChange}
                                 placeholder="e.g. iPhone 15 Pro Max"
-                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
 
@@ -153,7 +153,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 required
                                 value={formData.category}
                                 onChange={handleChange}
-                                className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             >
                                 <option value="">Select Category</option>
                                 {formData.category &&
@@ -177,7 +177,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 name="status"
                                 value={formData.status}
                                 onChange={handleChange}
-                                className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             >
                                 {STATUS_OPTIONS.map((st) => (
                                     <option key={st.value} value={st.value}>
@@ -197,7 +197,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 value={formData.brand}
                                 onChange={handleChange}
                                 placeholder="e.g. Apple, Motorola"
-                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
 
@@ -211,7 +211,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 value={formData.model}
                                 onChange={handleChange}
                                 placeholder="e.g. Edge 60 Fusion"
-                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
 
@@ -225,7 +225,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 name="warranty"
                                 value={formData.warranty}
                                 onChange={handleChange}
-                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
 
@@ -239,7 +239,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 value={formData.notes}
                                 onChange={handleChange}
                                 placeholder="Optional notes..."
-                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
 
@@ -253,7 +253,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                                 value={formData.description}
                                 onChange={handleChange}
                                 placeholder="Enter specifications, key features, or box contents..."
-                                className="textarea textarea-bordered w-full resize-none bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="textarea textarea-bordered w-full resize-none bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             />
                         </div>
                     </div>
@@ -264,7 +264,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                             href={`/product/${product._id}/edit`}
                             onClick={() => onClose?.()}
                             title="Open advanced product editor (images, product type, variant attributes, prices & barcodes)"
-                            className="btn btn-sm bg-slate-50 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 hover:border-indigo-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
+                            className="btn btn-sm bg-slate-50 hover:bg-blue-50 text-blue-700 border border-blue-200 hover:border-blue-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
                         >
                             <SlidersHorizontal size={14} />
                             <span>Advanced Edit</span>
@@ -282,7 +282,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl px-5 cursor-pointer"
+                                className="btn btn-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white border-none rounded-xl px-5 cursor-pointer"
                             >
                                 {submitting ? (
                                     <>

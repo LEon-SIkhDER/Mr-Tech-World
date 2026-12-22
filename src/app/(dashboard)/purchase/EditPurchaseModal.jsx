@@ -185,13 +185,13 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
 
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-5 pb-3 border-b border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <FileText size={20} />
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-lg font-bold text-slate-900">Edit Purchase</h3>
-                            <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                            <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                 {invoiceLabel}
                             </span>
                         </div>
@@ -205,7 +205,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                     {/* Common Purchase Info */}
                     <div className="space-y-3">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                            <FileText size={14} className="text-indigo-600" />
+                            <FileText size={14} className="text-blue-600" />
                             <span>Purchase Details</span>
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -219,7 +219,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     value={formData.invoiceNo}
                                     onChange={handleChange}
                                     placeholder="e.g. PO-2026-001"
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -231,7 +231,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     name="purchaseDate"
                                     value={formData.purchaseDate}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -242,7 +242,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     name="condition"
                                     value={formData.condition}
                                     onChange={handleChange}
-                                    className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 >
                                     {CONDITIONS.map((c) => (
                                         <option key={c.value} value={c.value}>
@@ -261,7 +261,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     name="warranty"
                                     value={formData.warranty}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div className="sm:col-span-2">
@@ -274,7 +274,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     value={formData.notes}
                                     onChange={handleChange}
                                     placeholder="Optional purchase notes..."
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                         </div>
@@ -298,7 +298,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     name="shippingCost"
                                     value={formData.shippingCost}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                                 <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600">
                                     <input
@@ -322,7 +322,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                     name="extraCost"
                                     value={formData.extraCost}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                                 <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600">
                                     <input
@@ -388,7 +388,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                                         <button
                                             type="button"
                                             onClick={() => setFormData((prev) => ({ ...prev, addPaymentAmount: String(remainingDue) }))}
-                                            className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                                            className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
                                         >
                                             Full Due (৳{remainingDue.toLocaleString()})
                                         </button>
@@ -442,7 +442,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                             href={`/purchase/${purchase._id}/edit`}
                             onClick={() => onClose?.()}
                             title="Open advanced purchase editor (product, supplier, variants, prices, IMEIs, payments)"
-                            className="btn btn-sm bg-slate-50 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 hover:border-indigo-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
+                            className="btn btn-sm bg-slate-50 hover:bg-blue-50 text-blue-700 border border-blue-200 hover:border-blue-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
                         >
                             <SlidersHorizontal size={14} />
                             <span>Advanced Edit</span>
@@ -460,7 +460,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl px-5 cursor-pointer"
+                                className="btn btn-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white border-none rounded-xl px-5 cursor-pointer"
                             >
                                 {submitting ? (
                                     <>

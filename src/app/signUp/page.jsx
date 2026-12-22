@@ -57,7 +57,7 @@ const SignUp = () => {
                                     name="name"
                                     type="text"
                                     placeholder="John Doe"
-                                    className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                    className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                     required
                                 />
                             </div>
@@ -72,7 +72,7 @@ const SignUp = () => {
                                     name="email"
                                     type="email"
                                     placeholder="john@example.com"
-                                    className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                    className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                     required
                                 />
                             </div>
@@ -87,7 +87,7 @@ const SignUp = () => {
                                     name="password"
                                     type="password"
                                     placeholder="Min. 8 characters"
-                                    className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                    className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                     required
                                     minLength={8}
                                 />
@@ -103,7 +103,7 @@ const SignUp = () => {
                                     name="confirmPassword"
                                     type="password"
                                     placeholder="Re-enter your password"
-                                    className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                    className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                     required
                                     minLength={8}
                                 />
@@ -112,7 +112,7 @@ const SignUp = () => {
                             {/* Submit */}
                             <button
                                 type="submit"
-                                className="btn w-full bg-violet-600 hover:bg-violet-700 text-white border-none shadow-sm mt-2"
+                                className="btn w-full bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm mt-2"
                             >
                                 Create Account
                             </button>
@@ -124,7 +124,7 @@ const SignUp = () => {
                         {/* Sign-in link */}
                         <p className="text-center text-sm text-base-content/60">
                             Already have an account?{' '}
-                            <a href="#" className="text-violet-600 font-semibold hover:underline">Sign in</a>
+                            <a href="#" className="text-blue-600 font-semibold hover:underline">Sign in</a>
                         </p>
 
                     </div>

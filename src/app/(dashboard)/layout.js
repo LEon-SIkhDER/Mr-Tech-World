@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { AnimatePresence, motion } from "motion/react";
 import NavLink from '@/Components/NavLink/NavLink';
 import { Boxes, ChevronDown, ChevronUp, LayoutDashboard, List, ListPlus, LogOut, Moon, Package, PackagePlus, PanelLeftClose, Plus, PlusCircle, Repeat, ScanBarcode, Settings, ShoppingCart, ShoppingCartPlus, Timeline, TrendingUp, UserRound, Users } from 'lucide-react';
@@ -100,11 +100,11 @@ const DashboardLayout = ({ children }) => {
         });
     }, [pathname]);
 
-    useEffect(() => {
-        if (!isPending && !user) {
-            return router.push('/sign-in');
-        }
-    }, [user, isPending, router]);
+    // useEffect(() => {
+    //     if (!isPending && !user) {
+    //         return router.push('/sign-in');
+    //     }
+    // }, [user, isPending, router]);
 
     if (isPending || !user) {
         return <Authenticating></Authenticating>;
@@ -200,8 +200,8 @@ const DashboardLayout = ({ children }) => {
                                         type="button"
                                         onClick={() => toggleMenu(link.label)}
                                         className={`flex items-center justify-between w-full rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${isParentActive
-                                            ? 'text-indigo-600 bg-indigo-50 font-semibold'
-                                            : 'text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50'
+                                            ? 'text-blue-600 bg-blue-50 font-semibold'
+                                            : 'text-base-content/70 hover:text-blue-600 hover:bg-blue-50'
                                             }`}
                                     >
                                         <div className="flex items-center gap-3">
@@ -229,7 +229,7 @@ const DashboardLayout = ({ children }) => {
                                                         <li key={subIdx}>
                                                             <NavLink
                                                                 to={sub.to}
-                                                                className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-base-content/60 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                                                                className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs font-medium text-base-content/60 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                                                             >
                                                                 {SubIcon && <SubIcon size={14} className="shrink-0 opacity-70" />}
                                                                 <span>{sub.label}</span>
@@ -248,7 +248,7 @@ const DashboardLayout = ({ children }) => {
                         // Single Link (e.g. Overview, POS, Sales Report)
                         return (
                             <li key={index}>
-                                <NavLink to={link.to} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 active:bg-indigo-100 transition-colors duration-150">
+                                <NavLink to={link.to} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-base-content/70 hover:text-blue-600 hover:bg-blue-50 active:bg-blue-100 transition-colors duration-150">
                                     <Icon size={18} className="shrink-0" />
                                     {link.label}
                                 </NavLink>
@@ -291,7 +291,7 @@ const DashboardLayout = ({ children }) => {
                                         <li>
                                             <button
                                                 type="button"
-                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer text-left"
+                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer text-left"
                                             >
                                                 <UserRound size={15} className="shrink-0 opacity-70" />
                                                 <span>Profile</span>
@@ -301,7 +301,7 @@ const DashboardLayout = ({ children }) => {
                                         <li>
                                             <button
                                                 type="button"
-                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer text-left"
+                                                className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer text-left"
                                             >
                                                 <Settings size={15} className="shrink-0 opacity-70" />
                                                 <span>Settings</span>
@@ -310,7 +310,7 @@ const DashboardLayout = ({ children }) => {
 
                                         {/* Dark Theme */}
                                         <li>
-                                            <label className="flex items-center justify-between w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer">
+                                            <label className="flex items-center justify-between w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer">
                                                 <div className="flex items-center gap-2.5">
                                                     <Moon size={15} className="shrink-0 opacity-70" />
                                                     <span>Dark Theme</span>
@@ -363,7 +363,7 @@ const DashboardLayout = ({ children }) => {
                             </div>
                             <ChevronUp
                                 size={16}
-                                className={`text-base-content/40 transition-transform duration-200 shrink-0 ${dropdown ? "rotate-180 text-indigo-600" : ""
+                                className={`text-base-content/40 transition-transform duration-200 shrink-0 ${dropdown ? "rotate-180 text-blue-600" : ""
                                     }`}
                             />
                         </div>

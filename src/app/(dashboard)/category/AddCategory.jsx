@@ -88,7 +88,7 @@ const AddCategory = ({ className, children, refetch }) => {
                                         type="text"
                                         placeholder="e.g. Smartphones, Laptops"
                                         name='name'
-                                        className="input input-bordered w-full focus:border-indigo-500 focus:outline-none transition-colors duration-150"
+                                        className="input input-bordered w-full focus:border-blue-500 focus:outline-none transition-colors duration-150"
                                         required
                                         value={name}
                                     />
@@ -103,7 +103,7 @@ const AddCategory = ({ className, children, refetch }) => {
                                         onChange={(e) => setDescription(e.target.value)}
                                         placeholder="Briefly describe this category..."
                                         rows={3}
-                                        className="textarea textarea-bordered w-full focus:border-indigo-500 focus:outline-none transition-colors duration-150 resize-none"
+                                        className="textarea textarea-bordered w-full focus:border-blue-500 focus:outline-none transition-colors duration-150 resize-none"
                                         value={description}
                                     />
                                 </div>
@@ -111,7 +111,7 @@ const AddCategory = ({ className, children, refetch }) => {
                                 {/* Actions */}
                                 <div className="flex justify-end gap-2 pt-2">
                                     <button type="button" onClick={() => modalRef.current.close()} className="btn btn-ghost btn-sm rounded-lg text-slate-600 hover:bg-slate-100">Cancel</button>
-                                    <button onClick={handleSubmit} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200 rounded-lg px-4 font-semibold">Add Category</button>
+                                    <button onClick={handleSubmit} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-lg px-4 font-semibold">Add Category</button>
                                 </div>
 
                             </div>

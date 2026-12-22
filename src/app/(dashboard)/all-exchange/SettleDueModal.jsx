@@ -116,7 +116,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                     <div>
                         <div className="flex items-center gap-2">
                             <h3 className="text-lg font-bold text-slate-900">Settle Due Payment</h3>
-                            <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                            <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                 {exchange.exchangeNo || exchange.invoiceNo}
                             </span>
                         </div>
@@ -141,7 +141,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-slate-500">Device / Deal</span>
                             <span className="font-semibold text-slate-800 flex items-center gap-1 truncate">
-                                <ArrowRightLeft size={12} className="text-indigo-500 shrink-0" />
+                                <ArrowRightLeft size={12} className="text-blue-500 shrink-0" />
                                 <span className="truncate">{exchange.productName || "Trade-In Device"}</span>
                             </span>
                         </div>
@@ -182,7 +182,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                                     <button
                                         type="button"
                                         onClick={() => setAmount(String(totalDue))}
-                                        className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
                                     >
                                         Full Due (৳{totalDue.toLocaleString()})
                                     </button>
@@ -198,7 +198,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                                 value={amount}
                                 onChange={handleAmountChange}
                                 placeholder={`Max ৳${totalDue}`}
-                                className="input input-sm h-10 w-full bg-white border-rose-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:border-indigo-500 focus:outline-none"
+                                className="input input-sm h-10 w-full bg-white border-rose-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:border-blue-500 focus:outline-none"
                             />
                         </div>
 
@@ -209,7 +209,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                             <select
                                 value={paymentMethod}
                                 onChange={(e) => setPaymentMethod(e.target.value)}
-                                className="select select-sm h-10 w-full bg-slate-50 border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                className="select select-sm h-10 w-full bg-slate-50 border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                             >
                                 {PAYMENT_METHODS.map((method) => (
                                     <option key={method} value={method}>

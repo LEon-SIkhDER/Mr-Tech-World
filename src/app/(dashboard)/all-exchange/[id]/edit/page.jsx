@@ -33,7 +33,7 @@ export default function FullEditExchangePage() {
     if (isLoading) {
         return (
             <div className="p-8 max-w-5xl mx-auto flex flex-col items-center justify-center min-h-[55vh] gap-3">
-                <span className="loading loading-spinner loading-lg text-indigo-600" />
+                <span className="loading loading-spinner loading-lg text-blue-600" />
                 <p className="text-sm font-medium text-slate-500">Loading exchange record for full editing...</p>
             </div>
         );
@@ -61,7 +61,7 @@ export default function FullEditExchangePage() {
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-2 rounded-xl cursor-pointer"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-2 rounded-xl cursor-pointer"
                     >
                         <RotateCcw size={16} /> Retry
                     </button>

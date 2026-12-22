@@ -854,7 +854,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-2xl font-bold text-slate-900">Advanced Edit Purchase</h1>
-                                <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                                <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                     {invoiceBadge}
                                 </span>
                                 <span className="badge badge-sm bg-slate-900 text-white font-semibold">
@@ -895,7 +895,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                 {/* Section 1: Purchase Information */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex items-center gap-2.5">
-                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">1</span>
+                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">1</span>
                         <div>
                             <h2 className="text-base font-semibold text-slate-900">Purchase Information</h2>
                             <p className="text-xs text-slate-500 mt-0.5">Update catalog product, supplier terms, invoice, and extra fees.</p>
@@ -922,12 +922,12 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                     onFocus={() => {
                                         if (!hasAnySoldUnits) setIsDropdownOpen(true);
                                     }}
-                                    className="input w-full pl-9 pr-16 border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed"
+                                    className="input w-full pl-9 pr-16 border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed"
                                 />
                                 <Search size={16} className="absolute left-3 text-slate-400 pointer-events-none" />
 
                                 <div className="absolute right-3 flex items-center gap-1.5">
-                                    {loadingVariants && <span className="loading loading-spinner loading-xs text-indigo-600" />}
+                                    {loadingVariants && <span className="loading loading-spinner loading-xs text-blue-600" />}
                                     {!hasAnySoldUnits && selectedProduct && (
                                         <button
                                             type="button"
@@ -968,10 +968,10 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                 <li
                                                     key={prod._id}
                                                     onClick={() => handleSelectProduct(prod)}
-                                                    className={`px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-indigo-50/60 transition-colors ${isSelected ? "bg-indigo-50 text-indigo-600 font-semibold" : "text-slate-800"}`}
+                                                    className={`px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-blue-50/60 transition-colors ${isSelected ? "bg-blue-50 text-blue-600 font-semibold" : "text-slate-800"}`}
                                                 >
                                                     <span>{prod.name}</span>
-                                                    {isSelected && <Check size={16} className="text-indigo-600" />}
+                                                    {isSelected && <Check size={16} className="text-blue-600" />}
                                                 </li>
                                             );
                                         })
@@ -990,7 +990,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                     required
                                     value={selectedSupplierId}
                                     onChange={(e) => setSelectedSupplierId(e.target.value)}
-                                    className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm"
+                                    className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
                                 >
                                     <option value="">Select Supplier</option>
                                     {selectedSupplierId &&
@@ -1024,7 +1024,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 value={invoiceNo}
                                 onChange={(e) => setInvoiceNo(e.target.value)}
                                 placeholder="e.g. PO-2026-001"
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -1037,7 +1037,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 type="date"
                                 value={purchaseDate}
                                 onChange={(e) => setPurchaseDate(e.target.value)}
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
                             />
                         </div>
 
@@ -1050,7 +1050,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 required
                                 value={condition}
                                 onChange={(e) => setCondition(e.target.value)}
-                                className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm"
+                                className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
                             >
                                 <option value="new">New</option>
                                 <option value="refurbished">Refurbished</option>
@@ -1069,7 +1069,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 value={warranty}
                                 onChange={(e) => setWarranty(e.target.value)}
                                 placeholder="e.g. 12"
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -1085,7 +1085,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 value={shippingCost}
                                 onChange={(e) => setShippingCost(e.target.value)}
                                 placeholder="0.00"
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -1101,7 +1101,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 value={extraCost}
                                 onChange={(e) => setExtraCost(e.target.value)}
                                 placeholder="0.00"
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -1115,7 +1115,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Any additional notes about this purchase..."
-                                className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
                     </div>
@@ -1125,7 +1125,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">2</span>
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">2</span>
                             <div>
                                 <h2 className="text-base font-semibold text-slate-900">Variant Pricing &amp; Inventory</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Edit purchase cost, retail price, MRP, stock quantity, barcode, and IMEIs.</p>
@@ -1173,7 +1173,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 {loadingVariants ? (
                                     <tr>
                                         <td colSpan={hasIMEI ? 9 : 8} className="text-center py-8 text-slate-500">
-                                            <span className="loading loading-spinner loading-md text-indigo-600" />
+                                            <span className="loading loading-spinner loading-md text-blue-600" />
                                             <p className="text-xs text-slate-400 mt-2">Loading variants...</p>
                                         </td>
                                     </tr>
@@ -1189,7 +1189,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                             <th className="text-slate-500 font-normal">{index + 1}</th>
                                             <td className="min-w-40">
                                                 {isSimpleProduct ? (
-                                                    <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                                                    <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
                                                         Standard Item
                                                     </span>
                                                 ) : (
@@ -1219,7 +1219,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                     value={row.barcode}
                                                     onChange={(e) => handleRowFieldChange(row.rowKey, "barcode", e.target.value)}
                                                     placeholder="Scan or enter barcode"
-                                                    className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td>
@@ -1231,7 +1231,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                     value={row.purchasePrice}
                                                     onChange={(e) => handleRowFieldChange(row.rowKey, "purchasePrice", e.target.value)}
                                                     placeholder="0.00"
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td>
@@ -1243,7 +1243,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                     value={row.retailPrice}
                                                     onChange={(e) => handleRowFieldChange(row.rowKey, "retailPrice", e.target.value)}
                                                     placeholder="0.00"
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td>
@@ -1255,7 +1255,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                     value={row.mrp}
                                                     onChange={(e) => handleRowFieldChange(row.rowKey, "mrp", e.target.value)}
                                                     placeholder="0.00"
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td>
@@ -1265,7 +1265,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                         type="number"
                                                         min="0"
                                                         readOnly
-                                                        className="input input-sm input-bordered w-20 bg-indigo-50 font-bold text-indigo-700 border-indigo-200 cursor-not-allowed focus:outline-none"
+                                                        className="input input-sm input-bordered w-20 bg-blue-50 font-bold text-blue-700 border-blue-200 cursor-not-allowed focus:outline-none"
                                                     />
                                                 ) : (
                                                     <div className="space-y-0.5">
@@ -1276,7 +1276,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                             value={row.quantity}
                                                             onChange={(e) => handleRowFieldChange(row.rowKey, "quantity", e.target.value)}
                                                             placeholder="0"
-                                                            className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                            className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                         />
                                                         {row.soldQty > 0 && (
                                                             <span className="text-[10px] text-amber-700 block">Min: {row.soldQty}</span>
@@ -1289,7 +1289,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                     <button
                                                         onClick={() => openImeiModal(row.rowKey)}
                                                         type="button"
-                                                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none font-medium text-xs"
+                                                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none font-medium text-xs"
                                                     >
                                                         IMEIs ({row.imeis.length})
                                                     </button>
@@ -1322,7 +1322,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">3</span>
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">3</span>
                             <div>
                                 <h2 className="text-base font-semibold text-slate-900">Payment &amp; Settlement</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Manage supplier payments and track outstanding due.</p>
@@ -1357,7 +1357,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                         type="checkbox"
                                         checked={includeShippingInTotal}
                                         onChange={(e) => setIncludeShippingInTotal(e.target.checked)}
-                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-indigo-600 checked:border-indigo-600 cursor-pointer"
+                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-blue-600 checked:border-blue-600 cursor-pointer"
                                     />
                                     <span className="text-xs font-semibold text-slate-700">
                                         Include shipping cost
@@ -1372,7 +1372,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                         type="checkbox"
                                         checked={includeExtraInTotal}
                                         onChange={(e) => setIncludeExtraInTotal(e.target.checked)}
-                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-indigo-600 checked:border-indigo-600 cursor-pointer"
+                                        className="checkbox checkbox-xs rounded border-slate-300 checked:bg-blue-600 checked:border-blue-600 cursor-pointer"
                                     />
                                     <span className="text-xs font-semibold text-slate-700">
                                         Include extra cost
@@ -1394,7 +1394,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                 required
                                                 value={paymentMethod}
                                                 onChange={(e) => setPaymentMethod(e.target.value)}
-                                                className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm font-medium"
+                                                className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm font-medium"
                                             >
                                                 {PAYMENT_METHODS.map((m) => (
                                                     <option key={m} value={m}>
@@ -1425,7 +1425,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                         onClick={() => setSinglePaidInput(String(grandTotal))}
                                                         className={`px-2 py-0.5 text-[10px] font-bold rounded transition-colors cursor-pointer ${Number(singlePaidInput) === grandTotal
                                                             ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-                                                            : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200"
+                                                            : "bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200"
                                                             }`}
                                                     >
                                                         Full
@@ -1442,7 +1442,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                     placeholder="0.00"
                                                     value={singlePaidInput}
                                                     onChange={(e) => setSinglePaidInput(e.target.value)}
-                                                    className="w-full input pl-8 border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm font-bold"
+                                                    className="w-full input pl-8 border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm font-bold"
                                                 />
                                             </div>
                                         </div>
@@ -1456,7 +1456,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                             <button
                                                 type="button"
                                                 onClick={handleAddInstallmentRow}
-                                                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1 cursor-pointer"
+                                                className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 cursor-pointer"
                                             >
                                                 <Plus size={12} /> Add Installment
                                             </button>
@@ -1466,7 +1466,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                             value={paymentNote}
                                             onChange={(e) => setPaymentNote(e.target.value)}
                                             placeholder="e.g. TrxID / Cheque # / Counter cash"
-                                            className="w-full input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm placeholder:text-slate-400"
+                                            className="w-full input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm placeholder:text-slate-400"
                                         />
                                     </div>
                                 </>
@@ -1479,7 +1479,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                         <button
                                             type="button"
                                             onClick={handleAddInstallmentRow}
-                                            className="btn btn-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg gap-1 cursor-pointer"
+                                            className="btn btn-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg gap-1 cursor-pointer"
                                         >
                                             <Plus size={12} /> Add Payment
                                         </button>
@@ -1584,7 +1584,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                     <button
                         disabled={submitting}
                         type="submit"
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm gap-2 px-6 cursor-pointer"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm gap-2 px-6 cursor-pointer"
                     >
                         <Save size={16} /> {submitting ? "Saving..." : "Save Full Changes"}
                     </button>
@@ -1599,7 +1599,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                     </form>
 
                     <div className="flex items-center gap-2.5 mb-1">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                             <Scan size={18} />
                         </div>
                         <div>
@@ -1638,7 +1638,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                             }
                                         }}
                                         placeholder="Scan / Enter IMEI 1..."
-                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
+                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
                                     />
                                     <Scan size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                 </div>
@@ -1661,7 +1661,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                             }
                                         }}
                                         placeholder="Scan / Enter IMEI 2..."
-                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
+                                        className="input input-sm h-10 input-bordered w-full pr-8 font-mono text-xs border-slate-300 focus:border-blue-500 focus:outline-none text-slate-900 placeholder:text-slate-400"
                                     />
                                     <Scan size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                 </div>
@@ -1671,7 +1671,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                 <button
                                     type="button"
                                     onClick={handleAddUnit}
-                                    className="btn btn-sm h-10 w-full bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold text-xs flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                                    className="btn btn-sm h-10 w-full bg-blue-600 hover:bg-blue-700 text-white border-none font-semibold text-xs flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                                 >
                                     <Plus size={15} /> Add
                                 </button>
@@ -1750,7 +1750,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                             Total Units: <strong className="text-slate-900">{activeRow?.imeis.length || 0}</strong>
                         </span>
                         <form method="dialog">
-                            <button className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none px-5 rounded-lg text-xs font-semibold cursor-pointer">
+                            <button className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none px-5 rounded-lg text-xs font-semibold cursor-pointer">
                                 Done
                             </button>
                         </form>

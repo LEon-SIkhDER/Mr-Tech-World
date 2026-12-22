@@ -314,13 +314,13 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
 
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-5 pb-3 border-b border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <ArrowRightLeft size={20} />
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
                             <h3 className="text-lg font-bold text-slate-900">Edit Exchange</h3>
-                            <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                            <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                 {exchange.exchangeNo || exchange.invoiceNo}
                             </span>
                         </div>
@@ -334,7 +334,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                     {/* Customer KYC */}
                     <div className="space-y-3">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                            <User size={14} className="text-purple-600" />
+                            <User size={14} className="text-teal-600" />
                             <span>Customer / Seller KYC</span>
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -348,7 +348,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     required
                                     value={formData.sellerName}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -360,7 +360,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="sellerNumber"
                                     value={formData.sellerNumber}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -372,7 +372,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="sellerNid"
                                     value={formData.sellerNid}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -384,7 +384,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="sellerAddress"
                                     value={formData.sellerAddress}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                         </div>
@@ -393,7 +393,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                     {/* Inbound Device Info */}
                     <div className="space-y-3 pt-3 border-t border-slate-100">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                            <Smartphone size={14} className="text-indigo-600" />
+                            <Smartphone size={14} className="text-blue-600" />
                             <span>Inbound Trade-In Device</span>
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -408,7 +408,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     disabled={isSoldOrRemoved}
                                     value={formData.productName}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div>
@@ -419,7 +419,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     disabled={isSoldOrRemoved}
                                     value={formData.brand}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div>
@@ -430,7 +430,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     disabled={isSoldOrRemoved}
                                     value={formData.model}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div className="sm:col-span-2 space-y-2">
@@ -440,7 +440,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                         type="button"
                                         disabled={isSoldOrRemoved}
                                         onClick={handleAddVariantSpec}
-                                        className="btn btn-xs h-6 min-h-6 px-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="btn btn-xs h-6 min-h-6 px-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <Plus size={11} /> Add Spec
                                     </button>
@@ -491,7 +491,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="physicalGrade"
                                     value={formData.physicalGrade}
                                     onChange={handleChange}
-                                    className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 >
                                     {GRADES.map((g) => (
                                         <option key={g.value} value={g.value}>
@@ -509,7 +509,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="batteryHealth"
                                     value={formData.batteryHealth}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -519,7 +519,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="usedTime"
                                     value={formData.usedTime}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                         </div>
@@ -573,7 +573,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     name="repairCost"
                                     value={formData.repairCost}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <div>
@@ -586,7 +586,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                     disabled={isSoldOrRemoved}
                                     value={formData.targetResalePrice}
                                     onChange={handleChange}
-                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                    className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                                 />
                             </div>
                             <div>
@@ -600,7 +600,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                                         name="deviceStatus"
                                         value={formData.deviceStatus}
                                         onChange={handleChange}
-                                        className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                                        className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none"
                                     >
                                         {DEVICE_STATUSES.map((st) => (
                                             <option key={st.value} value={st.value}>
@@ -745,7 +745,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                             href={`/all-exchange/${exchange._id}/edit`}
                             onClick={() => onClose?.()}
                             title="Open advanced exchange editor (photos, IMEI, store device, valuation)"
-                            className="btn btn-sm bg-slate-50 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 hover:border-indigo-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
+                            className="btn btn-sm bg-slate-50 hover:bg-blue-50 text-blue-700 border border-blue-200 hover:border-blue-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
                         >
                             <SlidersHorizontal size={14} />
                             <span>Advanced Edit</span>
@@ -763,7 +763,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white border-none rounded-xl px-5 cursor-pointer"
+                                className="btn btn-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white border-none rounded-xl px-5 cursor-pointer"
                             >
                                 {submitting ? (
                                     <>

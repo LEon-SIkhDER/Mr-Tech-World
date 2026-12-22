@@ -529,7 +529,7 @@ const EditProductForm = ({ initialProduct }) => {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-2xl font-bold text-slate-900">Advanced Edit Product</h1>
-                                <span className="badge badge-sm font-mono bg-indigo-50 text-indigo-700 border-indigo-200 font-bold">
+                                <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                     {String(initialProduct._id).slice(-6).toUpperCase()}
                                 </span>
                                 <span className="badge badge-sm bg-slate-900 text-white font-semibold">
@@ -573,7 +573,7 @@ const EditProductForm = ({ initialProduct }) => {
                 {/* Section 1: General Info & Images */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex items-center gap-2.5">
-                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">1</span>
+                        <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">1</span>
                         <div>
                             <h2 className="text-base font-semibold text-slate-900">General Information</h2>
                             <p className="text-xs text-slate-500 mt-0.5">Update catalog title, category, warranty, images, and specifications.</p>
@@ -591,7 +591,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="e.g. iPhone 15 Pro Max..."
-                                className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -605,7 +605,7 @@ const EditProductForm = ({ initialProduct }) => {
                                     ref={selectRef}
                                     value={category}
                                     onChange={(e) => setCategory(e.target.value)}
-                                    className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm"
+                                    className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
                                 >
                                     <option value="">Select Category</option>
                                     {category &&
@@ -635,7 +635,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 value={brand}
                                 onChange={(e) => setBrand(e.target.value)}
                                 placeholder="e.g. Apple, Samsung..."
-                                className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -646,7 +646,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 value={model}
                                 onChange={(e) => setModel(e.target.value)}
                                 placeholder="e.g. A3106..."
-                                className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -658,7 +658,7 @@ const EditProductForm = ({ initialProduct }) => {
                                     min="0"
                                     value={warranty}
                                     onChange={(e) => setWarranty(e.target.value)}
-                                    className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm"
+                                    className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
                                 />
                             </div>
                             <div className="flex flex-col gap-1.5">
@@ -666,7 +666,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 <select
                                     value={status}
                                     onChange={(e) => setStatus(e.target.value)}
-                                    className="select w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 text-sm"
+                                    className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
                                 >
                                     <option value="active">Active</option>
                                     <option value="inactive">Inactive</option>
@@ -715,7 +715,7 @@ const EditProductForm = ({ initialProduct }) => {
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src={imgItem.preview} alt={`Product ${index + 1}`} className="w-full h-full object-contain rounded-lg" />
                                                 {index === 0 ? (
-                                                    <span className="absolute bottom-1 left-1 bg-indigo-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs pointer-events-none">
+                                                    <span className="absolute bottom-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs pointer-events-none">
                                                         Thumbnail
                                                     </span>
                                                 ) : (
@@ -723,7 +723,7 @@ const EditProductForm = ({ initialProduct }) => {
                                                         type="button"
                                                         onClick={() => handleMakePrimaryImage(index)}
                                                         title="Set as primary thumbnail"
-                                                        className="absolute bottom-1 left-1 bg-white/90 hover:bg-indigo-600 text-slate-600 hover:text-white rounded-full p-1 border border-slate-200 shadow-xs transition-colors cursor-pointer"
+                                                        className="absolute bottom-1 left-1 bg-white/90 hover:bg-blue-600 text-slate-600 hover:text-white rounded-full p-1 border border-slate-200 shadow-xs transition-colors cursor-pointer"
                                                     >
                                                         <Star size={11} />
                                                     </button>
@@ -741,7 +741,7 @@ const EditProductForm = ({ initialProduct }) => {
 
                                         <div
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white hover:bg-indigo-50/40 flex flex-col items-center justify-center cursor-pointer transition-colors text-slate-500 hover:text-indigo-600 gap-1 shrink-0"
+                                            className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-white hover:bg-blue-50/40 flex flex-col items-center justify-center cursor-pointer transition-colors text-slate-500 hover:text-blue-600 gap-1 shrink-0"
                                         >
                                             <Plus size={20} />
                                             <span className="text-[11px] font-medium">Add More</span>
@@ -752,7 +752,7 @@ const EditProductForm = ({ initialProduct }) => {
                             ) : (
                                 <div
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="border-2 border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-xl p-6 text-center cursor-pointer transition-colors duration-150 flex flex-col items-center justify-center gap-1.5 bg-slate-50/60"
+                                    className="border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl p-6 text-center cursor-pointer transition-colors duration-150 flex flex-col items-center justify-center gap-1.5 bg-slate-50/60"
                                 >
                                     <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 mb-1">
                                         <UploadCloud size={20} />
@@ -773,7 +773,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Enter specifications, key features, or box contents..."
-                                className="textarea textarea-bordered w-full resize-none border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="textarea textarea-bordered w-full resize-none border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
 
@@ -786,7 +786,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Optional internal remarks..."
-                                className="input w-full border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                className="input w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                             />
                         </div>
                     </div>
@@ -796,7 +796,7 @@ const EditProductForm = ({ initialProduct }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">2</span>
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">2</span>
                             <div>
                                 <h2 className="text-base font-semibold text-slate-900">Product Type &amp; Variant Attributes</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Configure catalog attribute options for this product.</p>
@@ -808,7 +808,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 type="button"
                                 disabled={defaults.hasInventoryHistory}
                                 onClick={() => handleProductTypeSwitch("simple")}
-                                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed ${productType === "simple" ? "bg-white text-indigo-600 shadow-xs" : "text-slate-600 hover:text-slate-900 cursor-pointer"}`}
+                                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed ${productType === "simple" ? "bg-white text-blue-600 shadow-xs" : "text-slate-600 hover:text-slate-900 cursor-pointer"}`}
                             >
                                 <Package size={14} />
                                 <span>Simple Product</span>
@@ -817,7 +817,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 type="button"
                                 disabled={defaults.hasInventoryHistory}
                                 onClick={() => handleProductTypeSwitch("variable")}
-                                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed ${productType === "variable" ? "bg-white text-indigo-600 shadow-xs" : "text-slate-600 hover:text-slate-900 cursor-pointer"}`}
+                                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed ${productType === "variable" ? "bg-white text-blue-600 shadow-xs" : "text-slate-600 hover:text-slate-900 cursor-pointer"}`}
                             >
                                 <Layers size={14} />
                                 <span>Variable Product</span>
@@ -826,8 +826,8 @@ const EditProductForm = ({ initialProduct }) => {
                     </div>
 
                     {productType === "simple" ? (
-                        <div className="p-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 text-xs text-slate-600">
-                            <strong className="text-indigo-950 block mb-0.5">Simple Product (Single Standard Variant)</strong>
+                        <div className="p-4 rounded-xl border border-dashed border-blue-200 bg-blue-50/50 text-xs text-slate-600">
+                            <strong className="text-blue-950 block mb-0.5">Simple Product (Single Standard Variant)</strong>
                             Edit the standard barcode, retail price, and MRP in Section 3 below.
                         </div>
                     ) : (
@@ -841,19 +841,19 @@ const EditProductForm = ({ initialProduct }) => {
                                             onChange={(e) => handleAttributeNameChange(attr.id, e.target.value)}
                                             type="text"
                                             placeholder="e.g. Color"
-                                            className="input border-slate-300 focus:border-indigo-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
+                                            className="input border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 placeholder:text-slate-400 text-sm"
                                         />
                                     </div>
                                     <div className="w-full flex flex-col gap-1">
                                         <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Variant Values</label>
                                         <div className="input gap-1 flex-wrap w-full border-slate-300 bg-white flex items-center min-h-10 py-1">
                                             {attr.values.map((val) => (
-                                                <div key={val} className="flex items-center bg-indigo-100 text-indigo-700 rounded px-1.5 py-0.5 text-xs font-medium gap-1">
+                                                <div key={val} className="flex items-center bg-blue-100 text-blue-700 rounded px-1.5 py-0.5 text-xs font-medium gap-1">
                                                     <span>{val}</span>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveAttributeValue(attr.id, val)}
-                                                        className="cursor-pointer hover:scale-110 text-indigo-500 hover:text-indigo-700"
+                                                        className="cursor-pointer hover:scale-110 text-blue-500 hover:text-blue-700"
                                                     >
                                                         <X size={11} />
                                                     </button>
@@ -905,7 +905,7 @@ const EditProductForm = ({ initialProduct }) => {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
                     <div className="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0">3</span>
+                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">3</span>
                             <div>
                                 <h2 className="text-base font-semibold text-slate-900">Catalog Variants (Pricing &amp; Barcodes)</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Update variant labels, barcodes, retail price, and MRP. Existing stock and batches remain intact.</p>
@@ -949,7 +949,7 @@ const EditProductForm = ({ initialProduct }) => {
                                             <th className="text-slate-500 font-normal">{idx + 1}</th>
                                             <td className="min-w-44">
                                                 {productType === "simple" ? (
-                                                    <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                                                    <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
                                                         Standard
                                                     </span>
                                                 ) : (
@@ -957,7 +957,7 @@ const EditProductForm = ({ initialProduct }) => {
                                                         type="text"
                                                         value={row.title}
                                                         onChange={(e) => handleVariantRowChange(row.rowKey, "title", e.target.value)}
-                                                        className="input input-sm input-bordered border-slate-300 w-full text-xs font-semibold text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                        className="input input-sm input-bordered border-slate-300 w-full text-xs font-semibold text-slate-800 focus:border-blue-400 focus:outline-none"
                                                     />
                                                 )}
                                             </td>
@@ -967,7 +967,7 @@ const EditProductForm = ({ initialProduct }) => {
                                                     value={row.barcode}
                                                     onChange={(e) => handleVariantRowChange(row.rowKey, "barcode", e.target.value)}
                                                     placeholder="Barcode..."
-                                                    className="input input-sm input-bordered border-slate-300 w-40 font-mono text-xs text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-40 font-mono text-xs text-slate-800 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td>
@@ -977,7 +977,7 @@ const EditProductForm = ({ initialProduct }) => {
                                                     min="0"
                                                     value={row.retailPrice}
                                                     onChange={(e) => handleVariantRowChange(row.rowKey, "retailPrice", e.target.value)}
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-xs font-semibold text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-32 text-xs font-semibold text-slate-800 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td>
@@ -987,7 +987,7 @@ const EditProductForm = ({ initialProduct }) => {
                                                     min="0"
                                                     value={row.mrp}
                                                     onChange={(e) => handleVariantRowChange(row.rowKey, "mrp", e.target.value)}
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-xs font-semibold text-slate-800 focus:border-indigo-400 focus:outline-none"
+                                                    className="input input-sm input-bordered border-slate-300 w-32 text-xs font-semibold text-slate-800 focus:border-blue-400 focus:outline-none"
                                                 />
                                             </td>
                                             <td className="text-center whitespace-nowrap">
@@ -1029,7 +1029,7 @@ const EditProductForm = ({ initialProduct }) => {
                     <button
                         disabled={submitting}
                         type="submit"
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm gap-2 px-6 cursor-pointer"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm gap-2 px-6 cursor-pointer"
                     >
                         <Save size={16} /> {submitting ? "Saving..." : "Save Full Changes"}
                     </button>

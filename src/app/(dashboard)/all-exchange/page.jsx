@@ -113,11 +113,11 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const getOptionBadgeClass = (optionId) => {
     switch (optionId) {
         case 1:
-            return "bg-indigo-50 text-indigo-700 border-indigo-200";
+            return "bg-blue-50 text-blue-700 border-blue-200";
         case 2:
             return "bg-emerald-50 text-emerald-700 border-emerald-200";
         case 3:
-            return "bg-violet-50 text-violet-700 border-violet-200";
+            return "bg-teal-50 text-teal-700 border-teal-200";
         case 4:
             return "bg-amber-50 text-amber-800 border-amber-200";
         default:
@@ -512,7 +512,7 @@ export default function AllExchangePage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-200">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-                        <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+                        <span className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shadow-blue-200 shrink-0">
                             <ArrowRightLeft size={20} />
                         </span>
                         <span>Exchange &amp; Buyback Records</span>
@@ -530,12 +530,12 @@ export default function AllExchangePage() {
                         title="Refresh exchanges"
                         className="btn btn-sm bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 gap-1.5 shadow-2xs rounded-xl cursor-pointer"
                     >
-                        <RefreshCw size={14} className={isFetching ? "animate-spin text-indigo-600" : ""} />
+                        <RefreshCw size={14} className={isFetching ? "animate-spin text-blue-600" : ""} />
                         <span>Refresh</span>
                     </button>
                     <Link
                         href="/new-exchange"
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-1.5 shadow-sm shadow-indigo-200 rounded-xl"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-1.5 shadow-sm shadow-blue-200 rounded-xl"
                     >
                         <Plus size={16} />
                         <span>New Exchange</span>
@@ -555,8 +555,8 @@ export default function AllExchangePage() {
                         <span
                             className={`badge badge-xs font-semibold ${
                                 isFiltered
-                                    ? "bg-indigo-600 text-white border-indigo-600"
-                                    : "bg-indigo-50 text-indigo-600 border-indigo-200"
+                                    ? "bg-blue-600 text-white border-blue-600"
+                                    : "bg-blue-50 text-blue-600 border-blue-200"
                             }`}
                         >
                             {isFiltered ? "Filtered Dataset" : "Lifetime Totals"}
@@ -565,13 +565,13 @@ export default function AllExchangePage() {
 
                     {/* Option Breakdown Pills */}
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80">
                             Exchange: {filteredStats.optionCounts?.exchange ?? 0}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                             Pay-In: {filteredStats.optionCounts?.payIn ?? 0}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200/80">
+                        <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/80">
                             Pay-Out: {filteredStats.optionCounts?.payOut ?? 0}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80">
@@ -587,7 +587,7 @@ export default function AllExchangePage() {
                             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                 {isFiltered ? "Matched Deals" : "Total Deals"}
                             </span>
-                            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                                 <FileText size={16} />
                             </div>
                         </div>
@@ -629,12 +629,12 @@ export default function AllExchangePage() {
                             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                 Investment
                             </span>
-                            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
                                 <TrendingUp size={16} />
                             </div>
                         </div>
                         <div className="mt-2">
-                            <h3 className="text-xl font-extrabold text-purple-700">
+                            <h3 className="text-xl font-extrabold text-teal-700">
                                 {formatCurrency(filteredStats.totalInvestment)}
                             </h3>
                             <p className="text-[11px] text-slate-400 mt-0.5">
@@ -730,7 +730,7 @@ export default function AllExchangePage() {
                             value={searchInput}
                             onChange={handleSearchChange}
                             placeholder="Search by Exchange #, Invoice #, Customer, Phone, Device, or IMEI..."
-                            className="w-full pl-9 pr-9 py-2 text-sm bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 transition-colors placeholder:text-slate-400"
+                            className="w-full pl-9 pr-9 py-2 text-sm bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 transition-colors placeholder:text-slate-400"
                         />
                         {searchInput && (
                             <button
@@ -752,7 +752,7 @@ export default function AllExchangePage() {
                                 onClick={() => handleDatePresetChange(preset.id)}
                                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                                     datePreset === preset.id
-                                        ? "bg-indigo-600 text-white shadow-2xs"
+                                        ? "bg-blue-600 text-white shadow-2xs"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                 }`}
                             >
@@ -768,13 +768,13 @@ export default function AllExchangePage() {
                             onClick={() => setShowAdvancedFilters((prev) => !prev)}
                             className={`btn btn-sm gap-1.5 rounded-xl border cursor-pointer ${
                                 showAdvancedFilters || isFiltered
-                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
                                     : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                             }`}
                         >
                             <SlidersHorizontal size={14} />
                             <span>Filters</span>
-                            {isFiltered && <span className="w-2 h-2 rounded-full bg-indigo-600" />}
+                            {isFiltered && <span className="w-2 h-2 rounded-full bg-blue-600" />}
                         </button>
 
                         {isFiltered && (
@@ -805,7 +805,7 @@ export default function AllExchangePage() {
                                     setOptionType(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {OPTION_TYPES.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -826,7 +826,7 @@ export default function AllExchangePage() {
                                     setPaymentStatus(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {PAYMENT_STATUSES.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -847,7 +847,7 @@ export default function AllExchangePage() {
                                     setPaymentMethod(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {PAYMENT_METHODS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -868,7 +868,7 @@ export default function AllExchangePage() {
                                     setPhysicalGrade(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {PHYSICAL_GRADES.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -889,7 +889,7 @@ export default function AllExchangePage() {
                                     setDeviceStatus(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {DEVICE_STATUSES.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -910,7 +910,7 @@ export default function AllExchangePage() {
                                     setSortSetting(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 {SORT_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -931,7 +931,7 @@ export default function AllExchangePage() {
                                     setHasImei(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 <option value="all">All Devices</option>
                                 <option value="true">IMEI Recorded</option>
@@ -950,7 +950,7 @@ export default function AllExchangePage() {
                                     setHasDeviceIssues(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="select select-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             >
                                 <option value="all">All</option>
                                 <option value="true">Has Issues</option>
@@ -971,7 +971,7 @@ export default function AllExchangePage() {
                                     setDatePreset("custom");
                                     setCurrentPage(1);
                                 }}
-                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             />
                         </div>
 
@@ -988,7 +988,7 @@ export default function AllExchangePage() {
                                     setDatePreset("custom");
                                     setCurrentPage(1);
                                 }}
-                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             />
                         </div>
 
@@ -1006,7 +1006,7 @@ export default function AllExchangePage() {
                                     setCurrentPage(1);
                                 }}
                                 placeholder="e.g. 5000"
-                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             />
                         </div>
 
@@ -1024,7 +1024,7 @@ export default function AllExchangePage() {
                                     setCurrentPage(1);
                                 }}
                                 placeholder="e.g. 150000"
-                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                                className="input input-sm w-full bg-slate-50 border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                             />
                         </div>
                     </div>
@@ -1035,17 +1035,17 @@ export default function AllExchangePage() {
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
                         <span className="text-slate-500 font-medium">Applied Filters:</span>
                         {debouncedSearch && (
-                            <span className="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 gap-1 font-medium">
+                            <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 gap-1 font-medium">
                                 Search: &quot;{debouncedSearch}&quot;
-                                <X size={12} className="cursor-pointer hover:text-indigo-900" onClick={clearSearch} />
+                                <X size={12} className="cursor-pointer hover:text-blue-900" onClick={clearSearch} />
                             </span>
                         )}
                         {(startDate || endDate) && (
-                            <span className="badge badge-sm bg-violet-50 text-violet-700 border-violet-200 gap-1 font-medium">
+                            <span className="badge badge-sm bg-teal-50 text-teal-700 border-teal-200 gap-1 font-medium">
                                 Date: {startDate || "Start"} to {endDate || "Today"}
                                 <X
                                     size={12}
-                                    className="cursor-pointer hover:text-violet-900"
+                                    className="cursor-pointer hover:text-teal-900"
                                     onClick={() => handleDatePresetChange("all")}
                                 />
                             </span>
@@ -1103,11 +1103,11 @@ export default function AllExchangePage() {
                             </span>
                         )}
                         {deviceStatus !== "all" && (
-                            <span className="badge badge-sm bg-purple-50 text-purple-700 border-purple-200 gap-1 font-medium">
+                            <span className="badge badge-sm bg-cyan-50 text-cyan-700 border-cyan-200 gap-1 font-medium">
                                 Device: {getDeviceStatusMeta(deviceStatus).label}
                                 <X
                                     size={12}
-                                    className="cursor-pointer hover:text-purple-900"
+                                    className="cursor-pointer hover:text-cyan-900"
                                     onClick={() => {
                                         setDeviceStatus("all");
                                         setCurrentPage(1);
@@ -1183,7 +1183,7 @@ export default function AllExchangePage() {
                                 <tr>
                                     <td colSpan={8} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center gap-3">
-                                            <span className="loading loading-spinner loading-md text-indigo-600" />
+                                            <span className="loading loading-spinner loading-md text-blue-600" />
                                             <p className="text-xs font-medium text-slate-500">
                                                 Loading exchange records...
                                             </p>
@@ -1208,7 +1208,7 @@ export default function AllExchangePage() {
                                             <button
                                                 type="button"
                                                 onClick={() => refetch()}
-                                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none rounded-xl cursor-pointer"
+                                                className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-xl cursor-pointer"
                                             >
                                                 Retry
                                             </button>
@@ -1241,7 +1241,7 @@ export default function AllExchangePage() {
                                             ) : (
                                                 <Link
                                                     href="/new-exchange"
-                                                    className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none rounded-xl mt-1"
+                                                    className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-xl mt-1"
                                                 >
                                                     Process First Exchange
                                                 </Link>
@@ -1272,7 +1272,7 @@ export default function AllExchangePage() {
                                             {/* 1. Exchange # & Date */}
                                             <td className="py-4 pl-6 whitespace-nowrap">
                                                 <div className="flex flex-col gap-1 items-start">
-                                                    <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                                                    <span className="font-mono text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
                                                         {exchangeCode}
                                                     </span>
                                                     <span className="text-[11px] text-slate-500">
@@ -1334,7 +1334,7 @@ export default function AllExchangePage() {
                                                         </div>
                                                     )}
                                                     <div className="min-w-0">
-                                                        <div className="font-semibold text-slate-900 text-xs sm:text-sm line-clamp-1 group-hover:text-indigo-600 transition-colors">
+                                                        <div className="font-semibold text-slate-900 text-xs sm:text-sm line-clamp-1 group-hover:text-blue-600 transition-colors">
                                                             {ex.productName || "Used Device"}
                                                         </div>
                                                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px]">
@@ -1386,7 +1386,7 @@ export default function AllExchangePage() {
                                                             {ex.targetProduct.variantTitle && (
                                                                 <span>{ex.targetProduct.variantTitle}</span>
                                                             )}
-                                                            <span className="font-mono font-bold text-indigo-700">
+                                                            <span className="font-mono font-bold text-blue-700">
                                                                 {formatCurrency(ex.storeFinalPrice)}
                                                             </span>
                                                         </div>
@@ -1419,7 +1419,7 @@ export default function AllExchangePage() {
                                                     </div>
                                                 )}
                                                 {ex.optionId === 1 && (
-                                                    <div className="text-[11px] font-medium text-indigo-600">
+                                                    <div className="text-[11px] font-medium text-blue-600">
                                                         Even Swap (৳0)
                                                     </div>
                                                 )}
@@ -1464,7 +1464,7 @@ export default function AllExchangePage() {
                                                         <li>
                                                             <Link
                                                                 href={`/all-exchange/${ex._id}`}
-                                                                className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 font-medium"
+                                                                className="flex items-center gap-2 text-slate-700 hover:text-blue-600 font-medium"
                                                             >
                                                                 <Eye size={14} />
                                                                 <span>View Full Details</span>
@@ -1534,7 +1534,7 @@ export default function AllExchangePage() {
                                                             <li>
                                                                 <Link
                                                                     href={`/product/${ex.productId}`}
-                                                                    className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 font-medium"
+                                                                    className="flex items-center gap-2 text-slate-700 hover:text-blue-600 font-medium"
                                                                 >
                                                                     <Package size={14} />
                                                                     <span>View Inventory Item</span>
@@ -1545,7 +1545,7 @@ export default function AllExchangePage() {
                                                             <li>
                                                                 <Link
                                                                     href={`/sales-report/${ex.saleId}`}
-                                                                    className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 font-medium"
+                                                                    className="flex items-center gap-2 text-slate-700 hover:text-blue-600 font-medium"
                                                                 >
                                                                     <FileText size={14} />
                                                                     <span>View Linked Sale</span>

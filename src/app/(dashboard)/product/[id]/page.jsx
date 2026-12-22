@@ -155,7 +155,7 @@ const ProductDetails = () => {
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-2"
+                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-2"
                     >
                         <RotateCcw size={16} /> Retry
                     </button>
@@ -176,9 +176,9 @@ const ProductDetails = () => {
                 <div>
                     {/* Breadcrumbs */}
                     <div className="flex items-center gap-2 text-xs text-slate-400 font-medium mb-1.5">
-                        <Link href="/" className="hover:text-indigo-600 transition-colors">Dashboard</Link>
+                        <Link href="/" className="hover:text-blue-600 transition-colors">Dashboard</Link>
                         <span>/</span>
-                        <Link href="/product" className="hover:text-indigo-600 transition-colors">Products</Link>
+                        <Link href="/product" className="hover:text-blue-600 transition-colors">Products</Link>
                         <span>/</span>
                         <span className="text-slate-700 font-semibold">{product.name}</span>
                     </div>
@@ -208,7 +208,7 @@ const ProductDetails = () => {
                         )}
 
                         {/* Product Type Badge */}
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
                             {isVariable ? `Variable Product (${variantsList.length} Variants)` : "Simple Product"}
                         </span>
 
@@ -296,11 +296,11 @@ const ProductDetails = () => {
                                     : "—"}
                             </span>
                         </div>
-                        <p className="text-[11px] text-indigo-600 font-semibold mt-1">
+                        <p className="text-[11px] text-blue-600 font-semibold mt-1">
                             MRP: {product.mrpRange?.formatted && product.mrpRange.formatted !== "N/A" ? product.mrpRange.formatted : "—"}
                         </p>
                     </div>
-                    <div className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <Tag size={20} />
                     </div>
                 </div>
@@ -339,7 +339,7 @@ const ProductDetails = () => {
                             Potential Revenue: {fmt(product.totalProjectedRevenue)}
                         </p>
                     </div>
-                    <div className="w-11 h-11 rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                         <TrendingUp size={20} />
                     </div>
                 </div>
@@ -355,7 +355,7 @@ const ProductDetails = () => {
                     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Catalog Gallery</span>
-                            <span className="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                            <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
                                 {imageList.length} {imageList.length === 1 ? "Image" : "Images"}
                             </span>
                         </div>
@@ -377,7 +377,7 @@ const ProductDetails = () => {
                             )}
 
                             {activeMainImage && (
-                                <span className="absolute top-3 left-3 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs">
+                                <span className="absolute top-3 left-3 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs">
                                     {selectedImageIndex === 0 ? "Primary Thumbnail" : `Photo ${selectedImageIndex + 1}`}
                                 </span>
                             )}
@@ -391,7 +391,7 @@ const ProductDetails = () => {
                                         key={idx}
                                         type="button"
                                         onClick={() => setSelectedImageIndex(idx)}
-                                        className={`w-20 h-20 rounded-xl bg-slate-50 p-1.5 cursor-pointer shrink-0 transition-all flex items-center justify-center border-2 ${selectedImageIndex === idx ? "border-indigo-600 shadow-xs" : "border-slate-200 hover:border-slate-300 opacity-80 hover:opacity-100"}`}
+                                        className={`w-20 h-20 rounded-xl bg-slate-50 p-1.5 cursor-pointer shrink-0 transition-all flex items-center justify-center border-2 ${selectedImageIndex === idx ? "border-blue-600 shadow-xs" : "border-slate-200 hover:border-slate-300 opacity-80 hover:opacity-100"}`}
                                     >
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img src={customizeImageWidth(imgUrl, 160)} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-contain" />
@@ -404,7 +404,7 @@ const ProductDetails = () => {
                     {/* Product Specifications Card */}
                     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
                         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-2 border-b border-slate-100 flex items-center gap-2">
-                            <Info size={15} className="text-indigo-600" />
+                            <Info size={15} className="text-blue-600" />
                             <span>Product Specifications</span>
                         </h2>
 
@@ -419,7 +419,7 @@ const ProductDetails = () => {
                             </div>
                             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block">Category</span>
-                                <span className="font-bold text-indigo-700 text-xs mt-0.5 block">{product.categoryName || "Uncategorized"}</span>
+                                <span className="font-bold text-blue-700 text-xs mt-0.5 block">{product.categoryName || "Uncategorized"}</span>
                             </div>
                             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block">Inventory Type</span>
@@ -459,7 +459,7 @@ const ProductDetails = () => {
                                             <span className="font-semibold text-slate-600">{attr.name}:</span>
                                             <div className="flex gap-1.5 flex-wrap justify-end">
                                                 {(Array.isArray(attr.values) ? attr.values : []).map((val, vIdx) => (
-                                                    <span key={vIdx} className="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-bold rounded text-[11px]">
+                                                    <span key={vIdx} className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[11px]">
                                                         {val}
                                                     </span>
                                                 ))}
@@ -492,7 +492,7 @@ const ProductDetails = () => {
                     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
                         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                                <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
                                     <Layers size={16} />
                                 </div>
                                 <div>
@@ -507,7 +507,7 @@ const ProductDetails = () => {
                                     <button
                                         type="button"
                                         onClick={() => setSelectedVariantFilter("all")}
-                                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${selectedVariantFilter === "all" ? "bg-indigo-600 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"}`}
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${selectedVariantFilter === "all" ? "bg-blue-600 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"}`}
                                     >
                                         All ({variantsList.length})
                                     </button>
@@ -516,7 +516,7 @@ const ProductDetails = () => {
                                             key={v.variantId || idx}
                                             type="button"
                                             onClick={() => setSelectedVariantFilter(v.title || `Variant ${idx + 1}`)}
-                                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${selectedVariantFilter.toLowerCase() === (v.title || "").toLowerCase() ? "bg-indigo-600 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"}`}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${selectedVariantFilter.toLowerCase() === (v.title || "").toLowerCase() ? "bg-blue-600 text-white shadow-xs" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"}`}
                                         >
                                             {v.title || `Variant ${idx + 1}`}
                                         </button>
@@ -557,7 +557,7 @@ const ProductDetails = () => {
                                                 <tr
                                                     key={v.variantId || index}
                                                     onClick={() => setSelectedVariantFilter(selectedVariantFilter.toLowerCase() === (v.title || "").toLowerCase() ? "all" : v.title)}
-                                                    className={`hover:bg-slate-50/60 transition-colors cursor-pointer ${isSelected ? "bg-indigo-50/20" : "opacity-60"}`}
+                                                    className={`hover:bg-slate-50/60 transition-colors cursor-pointer ${isSelected ? "bg-blue-50/20" : "opacity-60"}`}
                                                 >
                                                     <td className="py-3.5 px-4 text-center font-bold text-slate-400">{index + 1}</td>
                                                     <td className="py-3.5 px-4">
@@ -680,7 +680,7 @@ const ProductDetails = () => {
                                     >
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                                                <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
                                                     Invoice #{batch.invoiceNo || "N/A"}
                                                 </span>
                                                 <span className="text-xs font-bold text-slate-800">
@@ -711,7 +711,7 @@ const ProductDetails = () => {
                                             </div>
                                             <div className="pl-4 border-l border-slate-200">
                                                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Remaining Valuation</span>
-                                                <span className="text-sm font-extrabold text-indigo-600">{fmt(batch.totalCostValue)}</span>
+                                                <span className="text-sm font-extrabold text-blue-600">{fmt(batch.totalCostValue)}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -742,7 +742,7 @@ const ProductDetails = () => {
                                             value={imeiSearchQuery}
                                             onChange={(e) => setImeiSearchQuery(e.target.value)}
                                             placeholder="Search IMEI..."
-                                            className="input input-xs h-8 pl-8 pr-6 text-xs bg-slate-50 border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none w-full"
+                                            className="input input-xs h-8 pl-8 pr-6 text-xs bg-slate-50 border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none w-full"
                                         />
                                         <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                         {imeiSearchQuery && (
@@ -774,10 +774,10 @@ const ProductDetails = () => {
                                     {filteredImeis.map((im, imIdx) => (
                                         <div
                                             key={imIdx}
-                                            className="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-indigo-300 transition-all space-y-2"
+                                            className="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-blue-300 transition-all space-y-2"
                                         >
                                             <div className="flex items-center justify-between">
-                                                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                                                     {im.variantTitle || "Standard"}
                                                 </span>
                                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -797,7 +797,7 @@ const ProductDetails = () => {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleCopyImei(im.imei1)}
-                                                            className="text-slate-400 hover:text-indigo-600 transition-colors p-1 cursor-pointer"
+                                                            className="text-slate-400 hover:text-blue-600 transition-colors p-1 cursor-pointer"
                                                             title="Copy IMEI-1"
                                                         >
                                                             {copiedImei === im.imei1 ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
@@ -818,7 +818,7 @@ const ProductDetails = () => {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleCopyImei(im.imei2)}
-                                                            className="text-slate-400 hover:text-indigo-600 transition-colors p-1 cursor-pointer"
+                                                            className="text-slate-400 hover:text-blue-600 transition-colors p-1 cursor-pointer"
                                                             title="Copy IMEI-2"
                                                         >
                                                             {copiedImei === im.imei2 ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}

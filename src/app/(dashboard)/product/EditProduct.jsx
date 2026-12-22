@@ -43,7 +43,7 @@ const EditProduct = ({ product, children, className }) => {
                                         name="productName"
                                         type="text"
                                         placeholder="e.g. iPhone 15 Pro, MacBook Pro"
-                                        className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                        className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                         required
                                         defaultValue={product?.productName}
                                     />
@@ -58,7 +58,7 @@ const EditProduct = ({ product, children, className }) => {
                                         name="category"
                                         type="text"
                                         placeholder="e.g. Smartphones, Laptops"
-                                        className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                        className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                         required
                                         defaultValue={product?.category}
                                     />
@@ -74,7 +74,7 @@ const EditProduct = ({ product, children, className }) => {
                                         type="number"
                                         step="0.01"
                                         placeholder="e.g. 999.99"
-                                        className="input input-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150"
+                                        className="input input-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150"
                                         required
                                         defaultValue={product?.price}
                                     />
@@ -89,7 +89,7 @@ const EditProduct = ({ product, children, className }) => {
                                         name="description"
                                         placeholder="Briefly describe this product..."
                                         rows={3}
-                                        className="textarea textarea-bordered w-full focus:border-violet-400 focus:outline-none transition-colors duration-150 resize-none"
+                                        className="textarea textarea-bordered w-full focus:border-blue-400 focus:outline-none transition-colors duration-150 resize-none"
                                         defaultValue={product?.description}
                                     />
                                 </div>
@@ -97,7 +97,7 @@ const EditProduct = ({ product, children, className }) => {
                                 {/* Actions */}
                                 <div className="flex justify-end gap-2 pt-2">
                                     <button type="button" onClick={() => modalRef.current.close()} className="btn btn-ghost btn-sm">Cancel</button>
-                                    <button type="submit" className="btn btn-sm bg-violet-600 hover:bg-violet-700 text-white border-none shadow-sm">Edit Product</button>
+                                    <button type="submit" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm">Edit Product</button>
                                 </div>
 
                             </form>

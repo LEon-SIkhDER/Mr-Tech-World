@@ -727,14 +727,14 @@ export default function PurchaseDetailsPage() {
                         <button
                             type="button"
                             onClick={() => refetch()}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                         >
                             <RefreshCw size={15} aria-hidden="true" />
                             Retry
                         </button>
                         <Link
                             href="/purchase"
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                         >
                             <ArrowLeft size={15} aria-hidden="true" />
                             Back to Purchases
@@ -761,7 +761,7 @@ export default function PurchaseDetailsPage() {
         (purchase.returnStatus && purchase.returnStatus !== "none");
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6 bg-slate-50/40 min-h-screen">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6  min-h-screen">
             {/* ------------------------------------------------------------- */}
             {/* Top Navigation & Action Toolbar (Hidden on Print)             */}
             {/* ------------------------------------------------------------- */}
@@ -769,7 +769,7 @@ export default function PurchaseDetailsPage() {
                 <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 flex-wrap">
                     <Link
                         href="/purchase"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                     >
                         <ArrowLeft size={14} aria-hidden="true" />
                         Purchases
@@ -799,7 +799,7 @@ export default function PurchaseDetailsPage() {
                             <button
                                 type="button"
                                 onClick={() => setIsEditOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
                                 <Edit size={14} aria-hidden="true" />
                                 Quick Edit
@@ -807,7 +807,7 @@ export default function PurchaseDetailsPage() {
 
                             <Link
                                 href={`/purchase/${purchase._id}/edit`}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
                                 <SlidersHorizontal size={14} aria-hidden="true" />
                                 Advanced Edit
@@ -837,7 +837,7 @@ export default function PurchaseDetailsPage() {
                             <button
                                 type="button"
                                 onClick={() => window.print()}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
                                 <Printer size={14} aria-hidden="true" />
                                 Print
@@ -859,14 +859,14 @@ export default function PurchaseDetailsPage() {
                                 <>
                                     <Link
                                         href={`/all-exchange/${analytics.exchangeSlug}`}
-                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                                     >
                                         <ExternalLink size={14} aria-hidden="true" />
                                         View Exchange
                                     </Link>
                                     <Link
                                         href={`/all-exchange/${analytics.exchangeSlug}/edit`}
-                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
                                     >
                                         <Edit size={14} aria-hidden="true" />
                                         Edit Exchange
@@ -877,7 +877,7 @@ export default function PurchaseDetailsPage() {
                             <button
                                 type="button"
                                 onClick={() => window.print()}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
                                 <Printer size={14} aria-hidden="true" />
                                 Print
@@ -891,12 +891,12 @@ export default function PurchaseDetailsPage() {
             {/* Exchange Origin Notice Banner                                 */}
             {/* ------------------------------------------------------------- */}
             {analytics.isExchange && (
-                <div className="bg-violet-50 border border-violet-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:border-slate-300">
-                    <div className="flex items-start sm:items-center gap-2.5 text-xs text-violet-900">
+                <div className="bg-teal-50 border border-teal-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:border-slate-300">
+                    <div className="flex items-start sm:items-center gap-2.5 text-xs text-teal-900">
                         <ArrowRightLeft
                             size={16}
                             aria-hidden="true"
-                            className="text-violet-600 shrink-0 mt-0.5 sm:mt-0"
+                            className="text-teal-600 shrink-0 mt-0.5 sm:mt-0"
                         />
                         <span>
                             This purchase receipt was automatically recorded from{" "}
@@ -917,7 +917,7 @@ export default function PurchaseDetailsPage() {
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                     <div className="space-y-2.5">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0">
                                 <Wallet size={20} aria-hidden="true" />
                             </div>
                             <div>
@@ -937,7 +937,7 @@ export default function PurchaseDetailsPage() {
                                         }
                                         aria-label="Copy purchase ID"
                                         title="Copy purchase ID"
-                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-[11px] font-medium transition-colors cursor-pointer print:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-[11px] font-medium transition-colors cursor-pointer print:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                         {copiedKey === "purchase-id" ? (
                                             <>
@@ -980,8 +980,8 @@ export default function PurchaseDetailsPage() {
                             <span
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${
                                     analytics.isExchange
-                                        ? "bg-violet-50 text-violet-700 border-violet-200"
-                                        : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                        ? "bg-teal-50 text-teal-700 border-teal-200"
+                                        : "bg-blue-50 text-blue-700 border-blue-200"
                                 }`}
                             >
                                 {analytics.isExchange ? (
@@ -1065,7 +1065,7 @@ export default function PurchaseDetailsPage() {
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                             Total Investment
                         </p>
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
                             <Wallet size={16} aria-hidden="true" />
                         </div>
                     </div>
@@ -1236,14 +1236,14 @@ export default function PurchaseDetailsPage() {
                                 <Package
                                     size={16}
                                     aria-hidden="true"
-                                    className="text-indigo-600"
+                                    className="text-blue-600"
                                 />
                                 Target Product
                             </h2>
                             {analytics.productInfo && purchase.productId && (
                                 <Link
                                     href={`/product/${purchase.productId}`}
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 print:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg px-2 py-1"
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 print:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg px-2 py-1"
                                 >
                                     View Product
                                     <ExternalLink size={12} aria-hidden="true" />
@@ -1359,7 +1359,7 @@ export default function PurchaseDetailsPage() {
                             <Building2
                                 size={16}
                                 aria-hidden="true"
-                                className="text-indigo-600"
+                                className="text-blue-600"
                             />
                             {analytics.supplier.type === "customer"
                                 ? "Trade-In Customer"
@@ -1368,7 +1368,7 @@ export default function PurchaseDetailsPage() {
                         <span
                             className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold capitalize ${
                                 analytics.supplier.type === "customer"
-                                    ? "bg-violet-50 text-violet-700 border-violet-200"
+                                    ? "bg-teal-50 text-teal-700 border-teal-200"
                                     : "bg-slate-100 text-slate-700 border-slate-200"
                             }`}
                         >
@@ -1411,7 +1411,7 @@ export default function PurchaseDetailsPage() {
                             {analytics.supplier.phone ? (
                                 <a
                                     href={`tel:${analytics.supplier.phone}`}
-                                    className="font-mono font-medium text-slate-800 hover:text-indigo-600"
+                                    className="font-mono font-medium text-slate-800 hover:text-blue-600"
                                 >
                                     {analytics.supplier.phone}
                                 </a>
@@ -1429,7 +1429,7 @@ export default function PurchaseDetailsPage() {
                                 />
                                 <a
                                     href={`mailto:${analytics.supplier.email}`}
-                                    className="font-medium text-slate-800 hover:text-indigo-600 truncate"
+                                    className="font-medium text-slate-800 hover:text-blue-600 truncate"
                                 >
                                     {analytics.supplier.email}
                                 </a>
@@ -1497,7 +1497,7 @@ export default function PurchaseDetailsPage() {
                             <Layers
                                 size={16}
                                 aria-hidden="true"
-                                className="text-indigo-600"
+                                className="text-blue-600"
                             />
                             Purchased Variants Breakdown
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono tabular-nums">
@@ -1522,7 +1522,7 @@ export default function PurchaseDetailsPage() {
                                 onChange={(e) => setVariantSearch(e.target.value)}
                                 placeholder="Filter variants or barcode..."
                                 aria-label="Filter variants or barcode"
-                                className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                                className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
                             />
                             {variantSearch && (
                                 <button
@@ -1639,7 +1639,7 @@ export default function PurchaseDetailsPage() {
                                                             )
                                                         }
                                                         aria-label={`Copy barcode ${v.barcode}`}
-                                                        className="text-slate-400 hover:text-indigo-600 cursor-pointer print:hidden"
+                                                        className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
                                                     >
                                                         {copiedKey ===
                                                         `bar-${v.index}` ? (
@@ -1745,7 +1745,7 @@ export default function PurchaseDetailsPage() {
                                 <Smartphone
                                     size={16}
                                     aria-hidden="true"
-                                    className="text-indigo-600"
+                                    className="text-blue-600"
                                 />
                                 Hardware IMEI / Serial Registry
                                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono tabular-nums">
@@ -1781,7 +1781,7 @@ export default function PurchaseDetailsPage() {
                                         onClick={() => setImeiStatusFilter(pill.id)}
                                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                                             imeiStatusFilter === pill.id
-                                                ? "bg-indigo-600 text-white border-indigo-600"
+                                                ? "bg-blue-600 text-white border-blue-600"
                                                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                                         }`}
                                     >
@@ -1802,7 +1802,7 @@ export default function PurchaseDetailsPage() {
                                     onChange={(e) => setImeiSearch(e.target.value)}
                                     placeholder="Search IMEI, variant, barcode..."
                                     aria-label="Search IMEI, variant, or barcode"
-                                    className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                                    className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
                                 />
                                 {imeiSearch && (
                                     <button
@@ -1832,7 +1832,7 @@ export default function PurchaseDetailsPage() {
                                         setImeiSearch("");
                                         setImeiStatusFilter("all");
                                     }}
-                                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                                 >
                                     Reset IMEI filters
                                 </button>
@@ -1883,7 +1883,7 @@ export default function PurchaseDetailsPage() {
                                                                 )
                                                             }
                                                             aria-label={`Copy IMEI ${row.imei1}`}
-                                                            className="text-slate-400 hover:text-indigo-600 cursor-pointer print:hidden"
+                                                            className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
                                                         >
                                                             {copiedKey ===
                                                             `im1-${row.id}` ? (
@@ -1915,7 +1915,7 @@ export default function PurchaseDetailsPage() {
                                                                     )
                                                                 }
                                                                 aria-label={`Copy IMEI 2 ${row.imei2}`}
-                                                                className="text-slate-400 hover:text-indigo-600 cursor-pointer print:hidden"
+                                                                className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
                                                             >
                                                                 {copiedKey ===
                                                                 `im2-${row.id}` ? (
@@ -1970,7 +1970,7 @@ export default function PurchaseDetailsPage() {
                             <CreditCard
                                 size={16}
                                 aria-hidden="true"
-                                className="text-indigo-600"
+                                className="text-blue-600"
                             />
                             Payment Ledger
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono tabular-nums">
@@ -2054,7 +2054,7 @@ export default function PurchaseDetailsPage() {
                         <FileText
                             size={16}
                             aria-hidden="true"
-                            className="text-indigo-600"
+                            className="text-blue-600"
                         />
                         Cost &amp; Settlement Summary
                     </h2>
@@ -2073,7 +2073,7 @@ export default function PurchaseDetailsPage() {
                                 <span
                                     className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                         purchase.includeShippingInTotal
-                                            ? "bg-indigo-50 text-indigo-700"
+                                            ? "bg-blue-50 text-blue-700"
                                             : "bg-slate-100 text-slate-500"
                                     }`}
                                 >
@@ -2093,7 +2093,7 @@ export default function PurchaseDetailsPage() {
                                 <span
                                     className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                         purchase.includeExtraInTotal
-                                            ? "bg-indigo-50 text-indigo-700"
+                                            ? "bg-blue-50 text-blue-700"
                                             : "bg-slate-100 text-slate-500"
                                     }`}
                                 >

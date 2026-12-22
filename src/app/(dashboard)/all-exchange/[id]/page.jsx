@@ -20,7 +20,7 @@ const getOptionBadgeClass = (optionId) => {
         case 2:
             return "bg-emerald-50 text-emerald-700 border-emerald-200";
         case 3:
-            return "bg-violet-50 text-violet-700 border-violet-200";
+            return "bg-teal-50 text-teal-700 border-teal-200";
         case 4:
             return "bg-amber-50 text-amber-800 border-amber-200";
         default:
@@ -198,7 +198,7 @@ export default function ExchangeDetailsPage() {
                     <button type="button" onClick={() => router.push("/all-exchange")} className="btn btn-sm btn-outline gap-2 rounded-xl cursor-pointer">
                         <ArrowLeft size={16} /> Back to All Exchanges
                     </button>
-                    <button type="button" onClick={() => refetch()} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-2 rounded-xl cursor-pointer">
+                    <button type="button" onClick={() => refetch()} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-2 rounded-xl cursor-pointer">
                         <RotateCcw size={16} /> Retry
                     </button>
                 </div>
@@ -377,7 +377,7 @@ export default function ExchangeDetailsPage() {
                         <Edit size={14} /> Edit
                     </button>
 
-                    <button type="button" disabled title="Print is currently disabled" className="btn btn-sm bg-indigo-600 text-white border-none gap-1.5 rounded-xl shadow-xs opacity-50 cursor-not-allowed">
+                    <button type="button" disabled title="Print is currently disabled" className="btn btn-sm bg-blue-600 text-white border-none gap-1.5 rounded-xl shadow-xs opacity-50 cursor-not-allowed">
                         <Printer size={14} /> Print
                     </button>
 
@@ -807,7 +807,7 @@ export default function ExchangeDetailsPage() {
                                             <img src={customizeImageWidth(exchange.targetProduct.image, 128)} alt={exchange.targetProduct.name || "Store Device"} className="w-full h-full object-cover" />
                                         </div>
                                     ) : (
-                                        <div className="w-16 h-16 rounded-xl border border-slate-200 bg-indigo-50 text-indigo-500 flex items-center justify-center shrink-0">
+                                        <div className="w-16 h-16 rounded-xl border border-slate-200 bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">
                                             <Smartphone size={26} />
                                         </div>
                                     )}

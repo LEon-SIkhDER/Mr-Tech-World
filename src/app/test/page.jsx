@@ -273,13 +273,13 @@ const ImageTest = () => {
             {/* Top Toolbar */}
             <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
+                    <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md">
                         <Sparkles size={18} />
                     </div>
                     <div>
                         <h1 className="text-base font-bold text-white flex items-center gap-2">
                             Image Inspection &amp; Compression Lab
-                            <span className="text-[10px] font-semibold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-1.5 py-0.5 rounded uppercase">Pro</span>
+                            <span className="text-[10px] font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded uppercase">Pro</span>
                         </h1>
                         <p className="text-xs text-slate-400">Deep-inspect quality, artifacts &amp; pixel deltas with Squoosh-style controls</p>
                     </div>
@@ -287,7 +287,7 @@ const ImageTest = () => {
 
                 {/* Right Top Actions */}
                 <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-1.5 shadow-sm">
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-1.5 shadow-sm">
                         <UploadCloud size={14} /> Select Image
                     </button>
 
@@ -306,14 +306,14 @@ const ImageTest = () => {
                 <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-2.5">
                         <div className="flex items-center gap-2">
-                            <Sliders size={16} className="text-indigo-400" />
+                            <Sliders size={16} className="text-blue-400" />
                             <h2 className="text-xs font-bold text-white uppercase tracking-wider">Compression Parameters</h2>
                         </div>
                         <div className="flex items-center gap-2">
                             <button type="button" onClick={handleResetOptions} className="btn btn-xs bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700">
                                 Reset Defaults
                             </button>
-                            <button type="button" disabled={loading || !originalData} onClick={handleRecompress} className="btn btn-xs bg-indigo-600 hover:bg-indigo-700 text-white border-none gap-1.5 shadow-sm px-3">
+                            <button type="button" disabled={loading || !originalData} onClick={handleRecompress} className="btn btn-xs bg-blue-600 hover:bg-blue-700 text-white border-none gap-1.5 shadow-sm px-3">
                                 <Zap size={13} /> {loading ? 'Compressing...' : 'Apply & Re-compress'}
                             </button>
                         </div>
@@ -324,7 +324,7 @@ const ImageTest = () => {
                         <div className="space-y-1.5 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                             <div className="flex items-center justify-between">
                                 <label className="font-semibold text-slate-300">maxSizeMB (Limit)</label>
-                                <span className="text-indigo-400 font-mono font-bold">{options.maxSizeMB} MB</span>
+                                <span className="text-blue-400 font-mono font-bold">{options.maxSizeMB} MB</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <input type="number" min="0.05" max="10" step="0.05" value={options.maxSizeMB} onChange={(e) => setOptions(prev => ({ ...prev, maxSizeMB: parseFloat(e.target.value) || 0.1 }))} className="input input-xs input-bordered bg-slate-900 border-slate-700 text-white w-20 font-mono" />
@@ -336,7 +336,7 @@ const ImageTest = () => {
                         <div className="space-y-1.5 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                             <div className="flex items-center justify-between">
                                 <label className="font-semibold text-slate-300">maxWidthOrHeight</label>
-                                <span className="text-indigo-400 font-mono font-bold">{options.maxWidthOrHeight} px</span>
+                                <span className="text-blue-400 font-mono font-bold">{options.maxWidthOrHeight} px</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <input type="number" min="200" max="4000" step="50" value={options.maxWidthOrHeight} onChange={(e) => setOptions(prev => ({ ...prev, maxWidthOrHeight: parseInt(e.target.value) || 600 }))} className="input input-xs input-bordered bg-slate-900 border-slate-700 text-white w-20 font-mono" />
@@ -348,7 +348,7 @@ const ImageTest = () => {
                         <div className="space-y-1.5 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                             <div className="flex items-center justify-between">
                                 <label className="font-semibold text-slate-300">initialQuality</label>
-                                <span className="text-indigo-400 font-mono font-bold">{Math.round(options.initialQuality * 100)}%</span>
+                                <span className="text-blue-400 font-mono font-bold">{Math.round(options.initialQuality * 100)}%</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <input type="number" min="0.1" max="1" step="0.05" value={options.initialQuality} onChange={(e) => setOptions(prev => ({ ...prev, initialQuality: parseFloat(e.target.value) || 0.1 }))} className="input input-xs input-bordered bg-slate-900 border-slate-700 text-white w-20 font-mono" />
@@ -375,8 +375,8 @@ const ImageTest = () => {
                 {/* Empty State */}
                 {!originalData && (
                     <div className="flex-1 flex items-center justify-center p-6">
-                        <div onClick={() => fileInputRef.current?.click()} className="max-w-xl w-full border-2 border-dashed border-slate-700 hover:border-indigo-500 bg-slate-950/60 hover:bg-indigo-950/20 rounded-3xl p-12 text-center cursor-pointer transition-all duration-200 flex flex-col items-center gap-4 shadow-2xl">
-                            <div className="w-20 h-20 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                        <div onClick={() => fileInputRef.current?.click()} className="max-w-xl w-full border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60 hover:bg-blue-950/20 rounded-3xl p-12 text-center cursor-pointer transition-all duration-200 flex flex-col items-center gap-4 shadow-2xl">
+                            <div className="w-20 h-20 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                                 <UploadCloud size={40} />
                             </div>
                             <div>
@@ -385,7 +385,7 @@ const ImageTest = () => {
                                     Compare the original vs compressed image with live split slider, difference map, and synchronized zoom &amp; pan.
                                 </p>
                             </div>
-                            <span className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-md px-6">
+                            <span className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none shadow-md px-6">
                                 Browse Image File
                             </span>
                         </div>
@@ -395,7 +395,7 @@ const ImageTest = () => {
                 {/* Loading Indicator */}
                 {loading && (
                     <div className="flex flex-col items-center justify-center p-12 text-slate-400 gap-3">
-                        <span className="loading loading-spinner loading-lg text-indigo-500"></span>
+                        <span className="loading loading-spinner loading-lg text-blue-500"></span>
                         <p className="text-sm font-medium text-slate-300">Compressing with WebWorker...</p>
                     </div>
                 )}
@@ -417,7 +417,7 @@ const ImageTest = () => {
                                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Size Comparison</span>
                                 <div className="text-sm font-bold text-white mt-1">
                                     <span className="text-slate-400 font-mono">{formatBytes(originalData.size)}</span>
-                                    <span className="text-indigo-400 mx-1.5">→</span>
+                                    <span className="text-blue-400 mx-1.5">→</span>
                                     <span className="text-emerald-400 font-mono">{formatBytes(compressedData.size)}</span>
                                 </div>
                                 <span className="text-[11px] text-slate-500">Ratio: {compressionRatio}:1</span>
@@ -427,7 +427,7 @@ const ImageTest = () => {
                                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Dimensions</span>
                                 <div className="text-sm font-bold text-white mt-1 font-mono">
                                     {originalData.width}×{originalData.height}
-                                    <span className="text-indigo-400 mx-1">→</span>
+                                    <span className="text-blue-400 mx-1">→</span>
                                     {compressedData.width}×{compressedData.height}
                                 </div>
                                 <span className="text-[11px] text-slate-500">{(originalData.width * originalData.height / 1000000).toFixed(1)} MP → {(compressedData.width * compressedData.height / 1000000).toFixed(1)} MP</span>
@@ -436,7 +436,7 @@ const ImageTest = () => {
                             <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col">
                                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Processing Time</span>
                                 <div className="text-xl font-bold text-white mt-0.5 flex items-center gap-1.5 font-mono">
-                                    <Clock size={16} className="text-indigo-400" /> {compressionTime} ms
+                                    <Clock size={16} className="text-blue-400" /> {compressionTime} ms
                                 </div>
                                 <span className="text-[11px] text-emerald-400 flex items-center gap-1">
                                     <Check size={11} /> Multi-thread WebWorker
@@ -445,7 +445,7 @@ const ImageTest = () => {
 
                             <div className="col-span-2 md:col-span-1 bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
                                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Download Result</span>
-                                <a href={compressedData.url} download={compressedData.name} className="btn btn-xs bg-indigo-600 hover:bg-indigo-700 text-white border-none w-full gap-1">
+                                <a href={compressedData.url} download={compressedData.name} className="btn btn-xs bg-blue-600 hover:bg-blue-700 text-white border-none w-full gap-1">
                                     <Download size={13} /> Download WebP
                                 </a>
                             </div>
@@ -455,16 +455,16 @@ const ImageTest = () => {
                         <div className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                             {/* View Modes Tabs */}
                             <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
-                                <button type="button" onClick={() => setViewMode('split')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'split' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+                                <button type="button" onClick={() => setViewMode('split')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'split' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                                     <Split size={14} /> Split Slider
                                 </button>
-                                <button type="button" onClick={() => setViewMode('side-by-side')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'side-by-side' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+                                <button type="button" onClick={() => setViewMode('side-by-side')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'side-by-side' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                                     <Columns2 size={14} /> Side by Side
                                 </button>
-                                <button type="button" onClick={() => setViewMode('difference')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'difference' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+                                <button type="button" onClick={() => setViewMode('difference')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'difference' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                                     <Layers size={14} /> Difference Map
                                 </button>
-                                <button type="button" onClick={() => setViewMode('onion')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'onion' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+                                <button type="button" onClick={() => setViewMode('onion')} className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5 ${viewMode === 'onion' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                                     <Eye size={14} /> Onion Skin
                                 </button>
                             </div>
@@ -476,7 +476,7 @@ const ImageTest = () => {
                                     <div className="flex items-center gap-2">
                                         <span className="text-slate-400">Divider:</span>
                                         <input type="range" min="0" max="100" value={sliderPos} onChange={(e) => setSliderPos(parseFloat(e.target.value))} className="range range-xs range-primary w-28" />
-                                        <span className="text-indigo-400 font-mono w-9">{Math.round(sliderPos)}%</span>
+                                        <span className="text-blue-400 font-mono w-9">{Math.round(sliderPos)}%</span>
                                     </div>
                                 )}
 
@@ -499,12 +499,12 @@ const ImageTest = () => {
                                     <div className="flex items-center gap-2">
                                         <span className="text-slate-400">Blend:</span>
                                         <input type="range" min="0" max="100" value={onionOpacity} onChange={(e) => setOnionOpacity(parseInt(e.target.value))} className="range range-xs range-primary w-28" />
-                                        <span className="text-indigo-400 font-mono w-9">{onionOpacity}%</span>
+                                        <span className="text-blue-400 font-mono w-9">{onionOpacity}%</span>
                                     </div>
                                 )}
 
                                 {/* Pixelated Rendering Toggle */}
-                                <button type="button" onClick={() => setPixelated(prev => !prev)} title="Toggle pixelated rendering without bilinear blur" className={`btn btn-xs gap-1 border ${pixelated ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'}`}>
+                                <button type="button" onClick={() => setPixelated(prev => !prev)} title="Toggle pixelated rendering without bilinear blur" className={`btn btn-xs gap-1 border ${pixelated ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'}`}>
                                     <Grid3X3 size={13} /> Pixel Grid: {pixelated ? 'ON' : 'OFF'}
                                 </button>
 
@@ -520,7 +520,7 @@ const ImageTest = () => {
                                         </div>
                                         <ul tabIndex={0} className="dropdown-content menu p-1 shadow-lg bg-slate-950 border border-slate-800 rounded-box w-24 z-30 text-xs">
                                             {[0.5, 1, 1.5, 2, 3, 4, 6].map(lvl => (
-                                                <li key={lvl}><a onClick={() => setZoom(lvl)} className={zoom === lvl ? 'text-indigo-400 font-bold' : ''}>{lvl * 100}%</a></li>
+                                                <li key={lvl}><a onClick={() => setZoom(lvl)} className={zoom === lvl ? 'text-blue-400 font-bold' : ''}>{lvl * 100}%</a></li>
                                             ))}
                                         </ul>
                                     </div>
@@ -564,7 +564,7 @@ const ImageTest = () => {
                                         </span>
                                     </div>
                                     <div className="absolute top-4 right-4 z-20 pointer-events-none">
-                                        <span className="badge badge-sm bg-indigo-600/90 text-white border-none shadow-lg px-2.5 py-1 text-[11px] font-bold">
+                                        <span className="badge badge-sm bg-blue-600/90 text-white border-none shadow-lg px-2.5 py-1 text-[11px] font-bold">
                                             COMPRESSED ({formatBytes(compressedData.size)})
                                         </span>
                                     </div>
@@ -626,7 +626,7 @@ const ImageTest = () => {
                                         className="relative w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing p-4"
                                     >
                                         <div className="absolute top-3 left-3 z-10 pointer-events-none">
-                                            <span className="badge badge-sm bg-indigo-600/90 text-white border-none text-[11px] font-bold">
+                                            <span className="badge badge-sm bg-blue-600/90 text-white border-none text-[11px] font-bold">
                                                 Compressed • {formatBytes(compressedData.size)} • {compressedData.width}×{compressedData.height}
                                             </span>
                                         </div>

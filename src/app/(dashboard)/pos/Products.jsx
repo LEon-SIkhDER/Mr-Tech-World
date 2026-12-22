@@ -161,7 +161,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                                         {totalStock > 0 ? `${totalStock} In Stock` : "Out Of Stock"}
                                     </h6>
                                 </div>
-                                <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-indigo-600 text-slate-500 group-hover:text-white flex items-center justify-center transition-colors">
+                                <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-blue-600 text-slate-500 group-hover:text-white flex items-center justify-center transition-colors">
                                     {isVariable ? <Layers size={13} /> : <Plus size={14} />}
                                 </div>
                             </div>
@@ -219,7 +219,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                                         }}
                                         className={`p-3 rounded-xl border flex items-center justify-between transition-all select-none ${
                                             vStock > 0
-                                                ? 'border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 cursor-pointer active:scale-[0.99]'
+                                                ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 cursor-pointer active:scale-[0.99]'
                                                 : 'border-slate-100 bg-slate-50/60 opacity-60 cursor-not-allowed'
                                         }`}
                                     >
@@ -253,7 +253,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                                             {/* <button
                                                 type="button"
                                                 disabled={vStock <= 0}
-                                                className="btn btn-xs h-7 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg border-none font-semibold disabled:opacity-40"
+                                                className="btn btn-xs h-7 px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg border-none font-semibold disabled:opacity-40"
                                             >
                                                 <Plus size={13} />
                                             </button> */}
