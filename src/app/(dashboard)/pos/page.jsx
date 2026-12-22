@@ -1,17 +1,20 @@
 'use client'
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { ArrowRight, BangladeshiTaka, Barcode, Check, ChevronLeft, ChevronRight, Layers, Minus, Package, PauseCircle, Phone, Plus, Scan, Search, ShoppingCart, Trash, User, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Products from './Products';
+import HeldOrdersModal from './HeldOrdersModal';
 import toast from 'react-hot-toast';
 import Image from 'next/image';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
 
 const limit = 12
+const HELD_ORDERS_STORAGE_KEY = 'pos_held_orders';
 
 const Pos = () => {
+    const queryClient = useQueryClient();
     const { data: categoriesName, refetch } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
@@ -69,6 +72,29 @@ const Pos = () => {
     // * cart related code ===================================================
     const [cart, setCart] = useState([])
     console.log(cart);
+
+    // * Held orders state (persisted in localStorage)
+    const [heldOrders, setHeldOrders] = useState([]);
+    const [isHeldOrdersOpen, setIsHeldOrdersOpen] = useState(false);
+    const [resumingOrderId, setResumingOrderId] = useState(null);
+    const [resumeErrorState, setResumeErrorState] = useState(null);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            try {
+                const saved = localStorage.getItem(HELD_ORDERS_STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        setHeldOrders(parsed);
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to load held orders from localStorage:", error);
+            }
+        }, 0);
+        return () => clearTimeout(timer);
+    }, []);
 
     // * IMEI Modal states & auto-focus
     const [imeiModalItem, setImeiModalItem] = useState(null);
@@ -413,6 +439,240 @@ const Pos = () => {
         return tendered - totalPayable;
     }, [paidAmount, totalPayable]);
 
+    // * Hold Current Order (saves all right-section data to state & localStorage)
+    const handleHoldOrder = () => {
+        if (!cart || cart.length === 0) return;
+
+        const heldOrder = {
+            id: `HOLD-${Date.now()}`,
+            heldAt: new Date().toISOString(),
+            customerName: customerName.trim() || 'Walk-In Customer',
+            customerPhone: customerPhone.trim() || '',
+            priceType,
+            cart,
+            totalCartItems,
+            subtotal,
+            discountType,
+            discountValue: Number(discountValue) || 0,
+            discountAmount,
+            deliveryFee: Number(deliveryFee) || 0,
+            totalPayable,
+            paymentMethod,
+            paidAmount
+        };
+
+        const updatedHeldOrders = [heldOrder, ...heldOrders];
+        try {
+            localStorage.setItem(HELD_ORDERS_STORAGE_KEY, JSON.stringify(updatedHeldOrders));
+        } catch (error) {
+            console.error("Failed to save held order to localStorage:", error);
+            toast.error("Failed to save held order to local storage");
+            return;
+        }
+        setHeldOrders(updatedHeldOrders);
+
+        // Clear right POS section for the next customer
+        setCart([]);
+        setImeiModalItem(null);
+        setPaidAmount('');
+        setDiscountType('flat');
+        setDiscountValue(0);
+        setDeliveryFee(0);
+        setCustomerName("Walk-In Customer");
+        setCustomerPhone("");
+        setPriceType("mrp");
+        setPaymentMethod('Cash');
+
+        toast.success("Order placed on hold");
+    };
+
+    // * Remove a single held order from state & localStorage
+    const handleRemoveHeldOrder = (orderId) => {
+        const updatedHeldOrders = heldOrders.filter((order) => order.id !== orderId);
+        try {
+            localStorage.setItem(HELD_ORDERS_STORAGE_KEY, JSON.stringify(updatedHeldOrders));
+        } catch (error) {
+            console.error("Failed to remove held order from localStorage:", error);
+            toast.error("Failed to update local storage");
+            return;
+        }
+        setHeldOrders(updatedHeldOrders);
+        if (resumeErrorState?.orderId === orderId) {
+            setResumeErrorState(null);
+        }
+        toast.success("Held order removed");
+    };
+
+    // * Resume a held order back into the current sale (strict live-stock validation)
+    const handleResumeHeldOrder = async (order) => {
+        if (!order || resumingOrderId) return;
+
+        if (cart.length > 0) {
+            toast.error("Please hold or clear the current sale before resuming another order");
+            return;
+        }
+
+        const items = Array.isArray(order.cart) ? order.cart : [];
+        const productIds = [...new Set(items.map((it) => it.productId).filter(Boolean))];
+
+        setResumingOrderId(order.id);
+        setResumeErrorState(null);
+
+        try {
+            const results = await Promise.allSettled(
+                productIds.map((pid) => axios.get(`http://localhost:5000/product/${pid}`))
+            );
+
+            const liveProductMap = new Map();
+            let networkFailure = false;
+
+            results.forEach((res, idx) => {
+                const pid = productIds[idx];
+                if (res.status === 'fulfilled' && res.value?.data) {
+                    liveProductMap.set(pid, res.value.data);
+                } else if (res.status === 'rejected' && res.reason?.response?.status !== 404) {
+                    networkFailure = true;
+                }
+            });
+
+            if (networkFailure) {
+                setResumeErrorState({
+                    orderId: order.id,
+                    messages: ["Unable to verify live stock from server. Please check connection and try again."]
+                });
+                toast.error("Failed to verify live stock");
+                return;
+            }
+
+            const errors = [];
+            const refreshedCart = [];
+
+            for (const item of items) {
+                const label = item.variantTitle ? `${item.name} (${item.variantTitle})` : (item.name || "Product");
+                const liveProduct = liveProductMap.get(item.productId);
+
+                if (!liveProduct) {
+                    errors.push(`"${label}" is no longer available`);
+                    continue;
+                }
+
+                const variants = Array.isArray(liveProduct.variants) ? liveProduct.variants : [];
+                let matchedVariant = null;
+
+                if (item.variantId) {
+                    matchedVariant = variants.find(
+                        (v) => v.variantId && String(v.variantId) === String(item.variantId)
+                    );
+                }
+                if (!matchedVariant && item.barcode) {
+                    matchedVariant = variants.find((v) => v.barcode && v.barcode === item.barcode);
+                }
+                if (!matchedVariant && item.variantTitle) {
+                    matchedVariant = variants.find(
+                        (v) => v.title && v.title.toLowerCase() === item.variantTitle.toLowerCase()
+                    );
+                }
+                if (!matchedVariant && variants.length === 1 && !item.variantId) {
+                    matchedVariant = variants[0];
+                }
+
+                let liveStock = 0;
+                if (matchedVariant) {
+                    liveStock = Number(matchedVariant.quantity) || 0;
+                } else if (variants.length === 0) {
+                    liveStock = Number(liveProduct.totalStock ?? liveProduct.quantity) || 0;
+                } else {
+                    errors.push(`"${label}" variant is no longer available`);
+                    continue;
+                }
+
+                const neededQty = Number(item.quantity) || 1;
+                if (liveStock <= 0) {
+                    errors.push(`"${label}" is out of stock`);
+                } else if (neededQty > liveStock) {
+                    errors.push(`"${label}": only ${liveStock} in stock (held order needs ${neededQty})`);
+                }
+
+                const isImeiTracked = Boolean(item.hasImei || liveProduct.hasImei);
+                let liveImeis = [];
+                if (isImeiTracked) {
+                    if (Array.isArray(matchedVariant?.imeis)) {
+                        liveImeis = matchedVariant.imeis;
+                    } else if (Array.isArray(liveProduct.allImeis)) {
+                        const targetTitle = (matchedVariant?.title || item.variantTitle || '').toLowerCase();
+                        const targetBarcode = matchedVariant?.barcode || item.barcode || '';
+                        liveImeis = liveProduct.allImeis.filter((im) => {
+                            if (variants.length <= 1 && !targetTitle && !targetBarcode) return true;
+                            const matchTitle = targetTitle && im.variantTitle?.toLowerCase() === targetTitle;
+                            const matchBarcode = targetBarcode && im.variantBarcode === targetBarcode;
+                            return matchTitle || matchBarcode;
+                        });
+                    } else if (Array.isArray(liveProduct.imeis)) {
+                        liveImeis = liveProduct.imeis;
+                    }
+
+                    const validImeiKeys = new Set();
+                    liveImeis.forEach((im) => {
+                        const k1 = getImeiKey(im);
+                        if (k1) validImeiKeys.add(k1);
+                        if (typeof im === 'object' && im?.imei2) {
+                            validImeiKeys.add(String(im.imei2).trim().toLowerCase());
+                        }
+                    });
+
+                    const selectedImeis = Array.isArray(item.selectedImeis) ? item.selectedImeis : [];
+                    selectedImeis.forEach((sel) => {
+                        const selKey = getImeiKey(sel);
+                        if (selKey && !validImeiKeys.has(selKey)) {
+                            errors.push(`"${label}": assigned IMEI ${getImeiDisplayText(sel)} is no longer in stock`);
+                        }
+                    });
+                }
+
+                refreshedCart.push({
+                    ...item,
+                    maxStock: liveStock,
+                    availableImeis: isImeiTracked ? liveImeis : (item.availableImeis || [])
+                });
+            }
+
+            if (errors.length > 0) {
+                setResumeErrorState({ orderId: order.id, messages: errors });
+                toast.error(
+                    errors.length === 1
+                        ? errors[0]
+                        : `Cannot resume order: ${errors.length} stock issue(s) found`
+                );
+                return;
+            }
+
+            const updatedHeldOrders = heldOrders.filter((item) => item.id !== order.id);
+            try {
+                localStorage.setItem(HELD_ORDERS_STORAGE_KEY, JSON.stringify(updatedHeldOrders));
+            } catch (error) {
+                console.error("Failed to update held orders in localStorage:", error);
+                toast.error("Failed to update local storage");
+                return;
+            }
+
+            setHeldOrders(updatedHeldOrders);
+            setCart(refreshedCart);
+            setCustomerName(order.customerName || 'Walk-In Customer');
+            setCustomerPhone(order.customerPhone || '');
+            setPriceType(order.priceType || 'mrp');
+            setDiscountType(order.discountType || 'flat');
+            setDiscountValue(Number(order.discountValue) || 0);
+            setDeliveryFee(Number(order.deliveryFee) || 0);
+            setPaymentMethod(order.paymentMethod || 'Cash');
+            setPaidAmount(order.paidAmount ?? '');
+            setIsHeldOrdersOpen(false);
+            setResumeErrorState(null);
+            toast.success("Held order resumed");
+        } finally {
+            setResumingOrderId(null);
+        }
+    };
+
     // * Complete Sale Handler (Pre-sale validation & data assembly)
     const handleCompleteSale = async () => {
         if (!cart || cart.length === 0) {
@@ -499,6 +759,7 @@ const Pos = () => {
         try {
             const { data } = await axios.post("http://localhost:5000/sale", saleData);
             toast.success(`Sale completed! Invoice: ${data.invoiceNo || ''}`, { id: toastId });
+            queryClient.invalidateQueries({ queryKey: ["products-for-pos"] });
             // Reset POS for next customer
             setCart([]);
             setPaidAmount('');
@@ -543,9 +804,15 @@ const Pos = () => {
                         </div>
 
                         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                            <button type="button" className="btn btn-sm h-10 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-medium gap-1.5">
+                            <button type="button" onClick={() => setIsHeldOrdersOpen(true)} className="btn btn-sm h-10 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-medium gap-1.5 cursor-pointer">
                                 <PauseCircle size={16} className="text-amber-600" />
                                 <span>Held Orders</span>
+                                {
+                                    heldOrders.length !== 0 &&
+                                    <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">
+                                        {heldOrders.length}
+                                    </span>
+                                }
                             </button>
                         </div>
                     </div>
@@ -662,6 +929,7 @@ const Pos = () => {
                                 {cart.length > 0 && (
                                     <button
                                         type="button"
+                                        onClick={handleHoldOrder}
                                         title="Hold current sale"
                                         className="btn btn-xs h-7 px-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg font-semibold gap-1 cursor-pointer"
                                     >
@@ -1081,6 +1349,18 @@ const Pos = () => {
                     </form>
                 </dialog>
             )}
+            <HeldOrdersModal
+                isOpen={isHeldOrdersOpen}
+                onClose={() => {
+                    setIsHeldOrdersOpen(false);
+                    setResumeErrorState(null);
+                }}
+                heldOrders={heldOrders}
+                onRemove={handleRemoveHeldOrder}
+                onResume={handleResumeHeldOrder}
+                resumingOrderId={resumingOrderId}
+                resumeError={resumeErrorState}
+            />
         </div>
     );
 };
