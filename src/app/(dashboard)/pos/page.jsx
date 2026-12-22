@@ -1,6 +1,6 @@
 'use client'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowRight, BangladeshiTaka, Barcode, Check, ChevronLeft, ChevronRight, Layers, Minus, Package, PauseCircle, Phone, Plus, Scan, Search, ShoppingCart, Trash, User, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ const Pos = () => {
     const { data: categoriesName, refetch } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
-            const { data: result } = await axios.get("http://localhost:5000/categories/names");
+            const { data: result } = await axiosInstance.get("/categories/names");
             return result;
         }
     });
@@ -45,7 +45,7 @@ const Pos = () => {
     const { data: productsData } = useQuery({
         queryKey: ["products-for-pos", search, selectedCategory, currentPage],
         queryFn: async () => {
-            const { data: result } = await axios.get(`http://localhost:5000/products/pos?search=${search}&category=${selectedCategory}&limit=${limit}&skip=${skip}`);
+            const { data: result } = await axiosInstance.get(`/products/pos?search=${search}&category=${selectedCategory}&limit=${limit}&skip=${skip}`);
             return result
         }
     })
@@ -119,7 +119,7 @@ const Pos = () => {
 
         if (key === "Enter") {
             try {
-                const { data } = await axios.get(`http://localhost:5000/product/scan/barcode/${value}?priceType=${priceType}`)
+                const { data } = await axiosInstance.get(`/product/scan/barcode/${value}?priceType=${priceType}`)
                 if (!data || !data.itemKey) {
                     throw new Error("Product not found")
                 }
@@ -520,7 +520,7 @@ const Pos = () => {
 
         try {
             const results = await Promise.allSettled(
-                productIds.map((pid) => axios.get(`http://localhost:5000/product/${pid}`))
+                productIds.map((pid) => axiosInstance.get(`/product/${pid}`))
             );
 
             const liveProductMap = new Map();
@@ -757,7 +757,7 @@ const Pos = () => {
         const toastId = toast.loading("Processing sale and updating inventory...");
         setIsSubmitting(true);
         try {
-            const { data } = await axios.post("http://localhost:5000/sale", saleData);
+            const { data } = await axiosInstance.post("/sale", saleData);
             toast.success(`Sale completed! Invoice: ${data.invoiceNo || ''}`, { id: toastId });
             queryClient.invalidateQueries({ queryKey: ["products-for-pos"] });
             // Reset POS for next customer

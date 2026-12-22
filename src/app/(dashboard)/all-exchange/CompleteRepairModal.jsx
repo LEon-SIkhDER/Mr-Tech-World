@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import { X, Wrench, CheckCircle2, AlertTriangle } from "lucide-react";
 
@@ -46,7 +46,7 @@ const CompleteRepairModal = ({ exchange, isOpen, onClose, onCompleted }) => {
         const toastId = toast.loading("Activating device for resale...");
         setSubmitting(true);
         try {
-            const { data } = await axios.patch(`http://localhost:5000/exchanges/${exchange._id}`, {
+            const { data } = await axiosInstance.patch(`/exchanges/${exchange._id}`, {
                 repairCost: numericRepairCost,
                 targetResalePrice: numericResale,
                 hasDeviceIssues,

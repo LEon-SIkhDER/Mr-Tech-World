@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, RotateCcw, Save, Scan, Search, ShieldAlert, Trash2, X } from "lucide-react";
 import AddSupplier from "@/app/(dashboard)/supplier/AddSupplier";
@@ -284,7 +284,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
     const { data: productsName = [] } = useQuery({
         queryKey: ["productsName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/products-name-id");
+            const { data } = await axiosInstance.get("/products-name-id");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -292,7 +292,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
     const { data: suppliersName = [], refetch: refetchSuppliers } = useQuery({
         queryKey: ["suppliersName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/suppliers/names");
+            const { data } = await axiosInstance.get("/suppliers/names");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -346,7 +346,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
 
         setLoadingVariants(true);
         try {
-            const { data } = await axios.get(`http://localhost:5000/product/variants/${prod._id}`);
+            const { data } = await axiosInstance.get(`/product/variants/${prod._id}`);
             const attrs = Array.isArray(data?.variantAttributes) ? data.variantAttributes : [];
             const isSimple =
                 data?.productType === "simple" ||
@@ -395,7 +395,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
         }
         setLoadingVariants(true);
         try {
-            const { data } = await axios.get(`http://localhost:5000/product/variants/${selectedProduct._id}`);
+            const { data } = await axiosInstance.get(`/product/variants/${selectedProduct._id}`);
             const attrs = Array.isArray(data?.variantAttributes) ? data.variantAttributes : variantAttributes;
             const isSimple =
                 data?.productType === "simple" ||
@@ -819,7 +819,7 @@ const EditPurchaseForm = ({ initialPurchase }) => {
         const toastId = toast.loading("Saving full purchase changes...");
         setSubmitting(true);
         try {
-            const { data } = await axios.patch(`http://localhost:5000/purchases/${initialPurchase._id}`, payload);
+            const { data } = await axiosInstance.patch(`/purchases/${initialPurchase._id}`, payload);
             if (!data?.success) {
                 throw new Error(data?.message || "Failed to update purchase");
             }

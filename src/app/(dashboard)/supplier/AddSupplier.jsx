@@ -1,5 +1,5 @@
 "use client"
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import React, { useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
@@ -27,7 +27,7 @@ const AddSupplier = ({ className, children, refetch, onSuccess }) => {
         const toastId = toast.loading("Adding supplier...");
         setSubmitting(true);
         try {
-            const { data: result } = await axios.post("http://localhost:5000/supplier", formData);
+            const { data: result } = await axiosInstance.post("/supplier", formData);
             if (!result.insertedId) {
                 throw new Error("Failed to add supplier");
             }

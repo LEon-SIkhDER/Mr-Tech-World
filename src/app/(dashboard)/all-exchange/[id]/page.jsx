@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
@@ -97,14 +97,14 @@ export default function ExchangeDetailsPage() {
         queryKey: ["exchange-details", id],
         queryFn: async () => {
             try {
-                const { data } = await axios.get(`http://localhost:5000/exchanges/${id}`);
+                const { data } = await axiosInstance.get(`/exchanges/${id}`);
                 return data;
             } catch (err) {
                 const status = err?.response?.status;
                 const msg = err?.response?.data?.message;
                 // Fallback if backend mounted getExchangeById at /exchange/:id instead of /exchanges/:id
                 if (status === 404 && msg !== "Exchange record not found") {
-                    const { data } = await axios.get(`http://localhost:5000/exchange/${id}`);
+                    const { data } = await axiosInstance.get(`/exchange/${id}`);
                     return data;
                 }
                 throw err;
@@ -159,7 +159,7 @@ export default function ExchangeDetailsPage() {
 
         const toastId = toast.loading("Deleting exchange record...");
         try {
-            await axios.delete(`http://localhost:5000/exchange/${exchange._id}`);
+            await axiosInstance.delete(`/exchange/${exchange._id}`);
             toast.success("Exchange record deleted successfully", { id: toastId });
             queryClient.invalidateQueries({ queryKey: ["exchanges-list"] });
             queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -323,7 +323,7 @@ export default function ExchangeDetailsPage() {
         if (!exchange?._id) return;
         const toastId = toast.loading("Activating device...");
         try {
-            const { data } = await axios.patch(`http://localhost:5000/exchanges/${exchange._id}`, {
+            const { data } = await axiosInstance.patch(`/exchanges/${exchange._id}`, {
                 deviceStatus: "active",
                 isPendingRepair: false
             });

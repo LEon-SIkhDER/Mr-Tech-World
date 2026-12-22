@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Trash, Power } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -53,7 +53,7 @@ const Products = () => {
     const { data: categories } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/categories/names");
+            const { data } = await axiosInstance.get("/categories/names");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -62,7 +62,7 @@ const Products = () => {
     const { data: suppliers } = useQuery({
         queryKey: ["suppliersName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/suppliers/names");
+            const { data } = await axiosInstance.get("/suppliers/names");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -87,7 +87,7 @@ const Products = () => {
             params.set("page", currentPage);
             params.set("limit", limit);
 
-            const { data } = await axios.get(`http://localhost:5000/products?${params.toString()}`);
+            const { data } = await axiosInstance.get(`/products?${params.toString()}`);
             return data;
         }
     });

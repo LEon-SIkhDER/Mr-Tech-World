@@ -2,7 +2,7 @@
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
 import ExchangeForm from "@/Components/Exchange/ExchangeForm";
 
@@ -14,13 +14,13 @@ export default function FullEditExchangePage() {
         queryKey: ["exchange-details", id],
         queryFn: async () => {
             try {
-                const { data } = await axios.get(`http://localhost:5000/exchanges/${id}`);
+                const { data } = await axiosInstance.get(`/exchanges/${id}`);
                 return data;
             } catch (err) {
                 const status = err?.response?.status;
                 const msg = err?.response?.data?.message;
                 if (status === 404 && msg !== "Exchange record not found") {
-                    const { data } = await axios.get(`http://localhost:5000/exchange/${id}`);
+                    const { data } = await axiosInstance.get(`/exchange/${id}`);
                     return data;
                 }
                 throw err;

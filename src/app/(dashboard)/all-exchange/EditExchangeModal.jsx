@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import { X, ArrowRightLeft, User, Smartphone, Wrench, DollarSign, SlidersHorizontal, Plus } from "lucide-react";
 
@@ -284,7 +284,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
         const toastId = toast.loading("Updating exchange record...");
         setSubmitting(true);
         try {
-            const { data } = await axios.patch(`http://localhost:5000/exchanges/${exchange._id}`, payload);
+            const { data } = await axiosInstance.patch(`/exchanges/${exchange._id}`, payload);
             if (data?.success === false) {
                 throw new Error(data?.message || "Failed to update exchange");
             }

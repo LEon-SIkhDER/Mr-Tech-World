@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import toast from 'react-hot-toast';
 import { X, Building2 } from 'lucide-react';
 
@@ -66,7 +66,7 @@ const EditSupplier = ({ supplier, isOpen, onClose, refetch }) => {
         const toastId = toast.loading("Updating supplier...");
         setSubmitting(true);
         try {
-            const { data: result } = await axios.put(`http://localhost:5000/supplier/${supplier._id}`, {
+            const { data: result } = await axiosInstance.put(`/supplier/${supplier._id}`, {
                 name: trimmedName,
                 phone: trimmedPhone,
                 contactPerson: (formData.contactPerson || "").trim(),

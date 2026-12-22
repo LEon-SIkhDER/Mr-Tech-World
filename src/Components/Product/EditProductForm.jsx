@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect, useContext } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import imageCompression from "browser-image-compression";
 import { ArrowLeft, Layers, Package, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, Star, UploadCloud, X } from "lucide-react";
@@ -143,7 +143,7 @@ const EditProductForm = ({ initialProduct }) => {
     const { data: categoriesName = [], refetch: refetchCategories } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/categories/names");
+            const { data } = await axiosInstance.get("/categories/names");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -492,7 +492,7 @@ const EditProductForm = ({ initialProduct }) => {
                 variants: variantsPayload
             };
 
-            const { data } = await axios.patch(`http://localhost:5000/products/${initialProduct._id}`, payload);
+            const { data } = await axiosInstance.patch(`/products/${initialProduct._id}`, payload);
             if (data?.success === false) {
                 throw new Error(data?.message || "Failed to update product");
             }

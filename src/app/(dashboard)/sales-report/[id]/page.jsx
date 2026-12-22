@@ -2,7 +2,7 @@
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -37,7 +37,7 @@ export default function SaleDetailsPage() {
     } = useQuery({
         queryKey: ["sale-details", id],
         queryFn: async () => {
-            const { data } = await axios.get(`http://localhost:5000/sales/${id}`);
+            const { data } = await axiosInstance.get(`/sales/${id}`);
             return data;
         },
         enabled: Boolean(id)

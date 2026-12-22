@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import toast from 'react-hot-toast';
 import { X, Layers } from 'lucide-react';
 
@@ -43,7 +43,7 @@ const EditCategory = ({ category, isOpen, onClose, refetch }) => {
         const toastId = toast.loading("Updating category...");
         setSubmitting(true);
         try {
-            const { data: result } = await axios.put(`http://localhost:5000/category/${category._id}`, {
+            const { data: result } = await axiosInstance.put(`/category/${category._id}`, {
                 name: trimmedName,
                 description: description.trim()
             });

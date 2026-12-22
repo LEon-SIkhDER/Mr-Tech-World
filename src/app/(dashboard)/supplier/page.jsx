@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
 import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
@@ -42,9 +42,9 @@ const Supplier = () => {
         queryKey: ['suppliers', debouncedSearch],
         queryFn: async () => {
             const url = debouncedSearch.trim()
-                ? `http://localhost:5000/suppliers?search=${encodeURIComponent(debouncedSearch.trim())}`
-                : 'http://localhost:5000/suppliers';
-            const { data } = await axios.get(url);
+                ? `/suppliers?search=${encodeURIComponent(debouncedSearch.trim())}`
+                : '/suppliers';
+            const { data } = await axiosInstance.get(url);
             return Array.isArray(data) ? data : [];
         },
     });
@@ -103,7 +103,7 @@ const Supplier = () => {
             if (result.isConfirmed) {
                 const toastId = toast.loading("Deleting supplier...");
                 try {
-                    const { data } = await axios.delete(`http://localhost:5000/supplier/${supplier._id}`);
+                    const { data } = await axiosInstance.delete(`/supplier/${supplier._id}`);
                     if (!data.acknowledged && !data.deletedCount) {
                         throw new Error("Failed to delete supplier");
                     }

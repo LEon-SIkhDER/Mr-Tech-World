@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -323,7 +323,7 @@ export default function AllExchangePage() {
     } = useQuery({
         queryKey: ["exchanges-list", queryParams],
         queryFn: async () => {
-            const { data } = await axios.get(`http://localhost:5000/exchanges?${queryParams}`);
+            const { data } = await axiosInstance.get(`/exchanges?${queryParams}`);
             return data;
         },
         placeholderData: keepPreviousData
@@ -423,7 +423,7 @@ export default function AllExchangePage() {
 
         const toastId = toast.loading("Deleting exchange record...");
         try {
-            await axios.delete(`http://localhost:5000/exchange/${ex._id}`);
+            await axiosInstance.delete(`/exchange/${ex._id}`);
             toast.success("Exchange record deleted successfully", { id: toastId });
             invalidateExchangeRelatedQueries();
             refetch();
@@ -473,7 +473,7 @@ export default function AllExchangePage() {
 
         const toastId = toast.loading("Updating device status...");
         try {
-            const { data } = await axios.patch(`http://localhost:5000/exchanges/${ex._id}`, {
+            const { data } = await axiosInstance.patch(`/exchanges/${ex._id}`, {
                 deviceStatus: targetStatus,
                 isPendingRepair: targetStatus === "pending_repair"
             });
@@ -1203,7 +1203,7 @@ export default function AllExchangePage() {
                                             <p className="text-xs text-slate-500 text-center">
                                                 {error?.response?.data?.message ||
                                                     error?.message ||
-                                                    "Could not connect to http://localhost:5000/exchanges."}
+                                                    `Could not connect to ${process.env.NEXT_PUBLIC_BASE_API || "the server"}/exchanges.`}
                                             </p>
                                             <button
                                                 type="button"

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
@@ -291,8 +291,8 @@ export default function SalesReportPage() {
             }
         ],
         queryFn: async () => {
-            const { data } = await axios.get(
-                `http://localhost:5000/sales/report?${queryParams}`
+            const { data } = await axiosInstance.get(
+                `/sales/report?${queryParams}`
             );
             return data;
         },

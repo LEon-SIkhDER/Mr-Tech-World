@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -53,7 +53,7 @@ const ToggleStatus = ({
         const toastId = toast.loading(`${targetStatus === "active" ? "Activating" : "Deactivating"} product...`);
 
         try {
-            const { data } = await axios.patch(`http://localhost:5000/product/${targetId}/status`, {
+            const { data } = await axiosInstance.patch(`/product/${targetId}/status`, {
                 status: targetStatus
             });
 

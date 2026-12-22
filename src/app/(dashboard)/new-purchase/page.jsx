@@ -1,6 +1,6 @@
 'use client'
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, Save, Scan, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -30,7 +30,7 @@ const NewPurchase = () => {
     const { data: productsName } = useQuery({
         queryKey: ["productsName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/products-name-id");
+            const { data } = await axiosInstance.get("/products-name-id");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -39,7 +39,7 @@ const NewPurchase = () => {
     const { data: suppliersName, refetch: refetchSuppliers } = useQuery({
         queryKey: ["suppliersName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/suppliers/names");
+            const { data } = await axiosInstance.get("/suppliers/names");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -153,7 +153,7 @@ const NewPurchase = () => {
 
         setLoadingVariants(true);
         try {
-            const { data } = await axios.get(`http://localhost:5000/product/variants/${prod._id}`);
+            const { data } = await axiosInstance.get(`/product/variants/${prod._id}`);
             const attrs = Array.isArray(data?.variantAttributes) ? data.variantAttributes : [];
             const isSimple = data?.productType === "simple" || (attrs.length === 0 && (!data?.variantTypes || data.variantTypes.length === 0));
             setIsSimpleProduct(isSimple);
@@ -551,7 +551,7 @@ const NewPurchase = () => {
         const toastId = toast.loading("Saving purchase record...");
         setSubmitting(true);
         try {
-            const { data: result } = await axios.post("http://localhost:5000/purchase", formData);
+            const { data: result } = await axiosInstance.post("/purchase", formData);
             if (!result.insertedId && !result.acknowledged) {
                 throw new Error("Failed to save purchase");
             }

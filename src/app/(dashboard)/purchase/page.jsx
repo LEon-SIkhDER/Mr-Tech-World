@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -143,7 +143,7 @@ export default function PurchasesPage() {
     const { data: suppliers = [] } = useQuery({
         queryKey: ["suppliers-names-list"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/suppliers/names");
+            const { data } = await axiosInstance.get("/suppliers/names");
             return Array.isArray(data) ? data : [];
         }
     });
@@ -193,7 +193,7 @@ export default function PurchasesPage() {
     } = useQuery({
         queryKey: ["purchases-report", queryParams],
         queryFn: async () => {
-            const { data } = await axios.get(`http://localhost:5000/purchases?${queryParams}`);
+            const { data } = await axiosInstance.get(`/purchases?${queryParams}`);
             return data;
         },
         placeholderData: keepPreviousData
@@ -263,7 +263,7 @@ export default function PurchasesPage() {
 
         if (result.isConfirmed) {
             try {
-                await axios.delete(`http://localhost:5000/purchase/${p._id}`);
+                await axiosInstance.delete(`/purchase/${p._id}`);
                 toast.success("Purchase record deleted successfully");
                 refetch();
             } catch (err) {

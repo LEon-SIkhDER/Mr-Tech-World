@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import { X, FileText, DollarSign, Truck, SlidersHorizontal } from "lucide-react";
 
@@ -154,7 +154,7 @@ const EditPurchaseModal = ({ purchase, isOpen, onClose, onUpdated }) => {
         const toastId = toast.loading("Updating purchase record...");
         setSubmitting(true);
         try {
-            const { data } = await axios.patch(`http://localhost:5000/purchases/${purchase._id}`, payload);
+            const { data } = await axiosInstance.patch(`/purchases/${purchase._id}`, payload);
             if (data?.success === false) {
                 throw new Error(data?.message || "Failed to update purchase");
             }

@@ -2,7 +2,7 @@
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, RotateCcw, ArrowRightLeft } from "lucide-react";
 import EditProductForm from "@/Components/Product/EditProductForm";
@@ -14,7 +14,7 @@ export default function FullEditProductPage() {
     const { data: product, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["product-details", id],
         queryFn: async () => {
-            const { data } = await axios.get(`http://localhost:5000/product/${id}`);
+            const { data } = await axiosInstance.get(`/product/${id}`);
             return data;
         },
         enabled: Boolean(id),

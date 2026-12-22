@@ -1,6 +1,6 @@
 'use client'
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, Layers, Package, Plus, Save, UploadCloud, X } from 'lucide-react';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
@@ -33,7 +33,7 @@ const AddProduct = () => {
     const { data: categoriesName, refetch } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
-            const { data: result } = await axios.get("http://localhost:5000/categories/names");
+            const { data: result } = await axiosInstance.get("/categories/names");
             return result;
         }
     });
@@ -314,7 +314,7 @@ const AddProduct = () => {
             toast.loading('Uploading Product', { id: "toastId" });
             formData.images = imageURLs;
             formData.status = "active"
-            const { data } = await axios.post("http://localhost:5000/product", formData);
+            const { data } = await axiosInstance.post("/product", formData);
             if (!data.insertedId) {
                 throw new Error("Failed to add product");
             }

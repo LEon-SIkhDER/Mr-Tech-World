@@ -3,7 +3,7 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
@@ -333,7 +333,7 @@ export default function PurchaseDetailsPage() {
     } = useQuery({
         queryKey: ["purchase-details", id],
         queryFn: async () => {
-            const { data } = await axios.get(`http://localhost:5000/purchases/${id}`);
+            const { data } = await axiosInstance.get(`/purchases/${id}`);
             return data;
         },
         enabled: Boolean(id),
@@ -385,7 +385,7 @@ export default function PurchaseDetailsPage() {
 
         try {
             setIsDeleting(true);
-            await axios.delete(`http://localhost:5000/purchase/${purchase._id}`);
+            await axiosInstance.delete(`/purchase/${purchase._id}`);
             toast.success("Purchase record deleted successfully");
             invalidatePurchaseQueries();
             router.push("/purchase");

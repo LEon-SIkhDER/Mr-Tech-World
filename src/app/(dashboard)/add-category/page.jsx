@@ -1,5 +1,5 @@
 'use client'
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, FolderPlus, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -57,7 +57,7 @@ const AddCategoryPage = () => {
                 description: description.trim()
             };
 
-            const { data: result } = await axios.post("http://localhost:5000/category", formData);
+            const { data: result } = await axiosInstance.post("/category", formData);
 
             if (!result.insertedId) {
                 throw new Error("Failed to save category");

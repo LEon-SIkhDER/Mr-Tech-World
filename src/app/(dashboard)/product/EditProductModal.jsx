@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import { X, Package, SlidersHorizontal } from "lucide-react";
 
@@ -28,7 +28,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
     const { data: categories = [] } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/categories/names");
+            const { data } = await axiosInstance.get("/categories/names");
             return Array.isArray(data) ? data : [];
         },
         enabled: Boolean(isOpen)
@@ -82,7 +82,7 @@ const EditProductModal = ({ product, isOpen, onClose, onUpdated }) => {
         const toastId = toast.loading("Updating product...");
         setSubmitting(true);
         try {
-            const { data } = await axios.patch(`http://localhost:5000/products/${product._id}`, payload);
+            const { data } = await axiosInstance.patch(`/products/${product._id}`, payload);
             if (data?.success === false) {
                 throw new Error(data?.message || "Failed to update product");
             }

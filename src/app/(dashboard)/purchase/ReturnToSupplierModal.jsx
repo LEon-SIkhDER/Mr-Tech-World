@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import {
@@ -127,7 +127,7 @@ export default function ReturnToSupplierModal({
     const { data: suppliers = [], isLoading: suppliersLoading } = useQuery({
         queryKey: ["suppliers-for-purchase-return"],
         queryFn: async () => {
-            const { data } = await axios.get("http://localhost:5000/suppliers");
+            const { data } = await axiosInstance.get("/suppliers");
             return Array.isArray(data) ? data : [];
         },
         enabled: isOpen,
@@ -154,8 +154,8 @@ export default function ReturnToSupplierModal({
             const params = {};
             if (selectedSupplierId) params.supplierId = selectedSupplierId;
             if (useFocusedPurchaseParam) params.purchaseId = initialPurchaseId;
-            const { data } = await axios.get(
-                "http://localhost:5000/purchases/returnable",
+            const { data } = await axiosInstance.get(
+                "/purchases/returnable",
                 { params }
             );
             return data;
@@ -597,8 +597,8 @@ export default function ReturnToSupplierModal({
 
         try {
             setSubmitting(true);
-            const { data } = await axios.post(
-                "http://localhost:5000/purchase-returns",
+            const { data } = await axiosInstance.post(
+                "/purchase-returns",
                 {
                     supplierId: effectiveSupplierId || undefined,
                     returnDate,

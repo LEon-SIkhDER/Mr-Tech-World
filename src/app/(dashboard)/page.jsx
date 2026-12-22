@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -60,7 +60,7 @@ export default function OverviewPage() {
             if (selectedDate) {
                 params.set("date", selectedDate);
             }
-            const { data } = await axios.get(`http://localhost:5000/overview?${params.toString()}`);
+            const { data } = await axiosInstance.get(`/overview?${params.toString()}`);
             return data;
         },
         placeholderData: keepPreviousData,

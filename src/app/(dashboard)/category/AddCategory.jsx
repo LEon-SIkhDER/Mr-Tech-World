@@ -1,6 +1,6 @@
 "use client"
 import DataContext from '@/Context/DataContext';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
@@ -32,7 +32,7 @@ const AddCategory = ({ className, children, refetch }) => {
         // Handle form submission logic here
         const toastId = toast.loading("Adding category...");
         try {
-            const { data: result } = await axios.post("http://localhost:5000/category", formData);
+            const { data: result } = await axiosInstance.post("/category", formData);
             console.log(result);
             if (!result.insertedId) {
                 throw new Error("Failed to add category");

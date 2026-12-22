@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCcw, Package, Hash, BatteryCharging, X, ImageIcon, ZoomIn, ZoomOut, Check, Camera, Plus, ExternalLink, Search, ShoppingBag, ArrowRightLeft, BangladeshiTaka, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import imageCompression from 'browser-image-compression';
@@ -501,7 +501,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         queryKey: ['categoriesName-v2'],
         queryFn: async () => {
             try {
-                const { data } = await axios.get('http://localhost:5000/categories/names', { timeout: 1200 });
+                const { data } = await axiosInstance.get('/categories/names', { timeout: 1200 });
                 return Array.isArray(data) ? data : [];
             } catch {
                 return [];
@@ -550,8 +550,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         queryFn: async () => {
             const searchParam = encodeURIComponent(debouncedProductSearch.trim());
             const catParam = encodeURIComponent(selectedProductCategory.trim());
-            const { data } = await axios.get(
-                `http://localhost:5000/products/pos?search=${searchParam}&category=${catParam}&limit=12&skip=0`,
+            const { data } = await axiosInstance.get(
+                `/products/pos?search=${searchParam}&category=${catParam}&limit=12&skip=0`,
                 { timeout: 3000 }
             );
             return data;
@@ -1223,7 +1223,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
 
             if (isEditMode) {
                 toastId = toast.loading('Saving full exchange changes...');
-                const { data: res } = await axios.put(`http://localhost:5000/exchanges/${initialExchange._id}/full`, payload);
+                const { data: res } = await axiosInstance.put(`/exchanges/${initialExchange._id}/full`, payload);
                 if (!res?.success) {
                     throw new Error(res?.message || 'Failed to update exchange');
                 }
@@ -1240,7 +1240,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 router.push(`/all-exchange/${initialExchange._id}`);
             } else {
                 toastId = toast.loading('Processing device exchange...');
-                const { data: res } = await axios.post('http://localhost:5000/exchange', payload);
+                const { data: res } = await axiosInstance.post('/exchange', payload);
                 if (!res?.success) {
                     throw new Error(res?.message || 'Exchange Failed');
                 }

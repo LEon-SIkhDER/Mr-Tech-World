@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import Link from 'next/link';
 import Image from 'next/image';
 import toast from 'react-hot-toast';
@@ -32,7 +32,7 @@ const ProductDetails = () => {
     } = useQuery({
         queryKey: ["product-details", id],
         queryFn: async () => {
-            const { data } = await axios.get(`http://localhost:5000/product/${id}`);
+            const { data } = await axiosInstance.get(`/product/${id}`);
             return data;
         },
         enabled: Boolean(id)

@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -32,7 +32,7 @@ const DeleteProduct = ({ children, className, id, productName = "this product", 
 
         const toastId = toast.loading("Deleting product...");
         try {
-            const { data } = await axios.delete(`http://localhost:5000/product/${id}`);
+            const { data } = await axiosInstance.delete(`/product/${id}`);
             if (!data?.acknowledged && !data?.deletedCount) {
                 throw new Error("Failed to delete product");
             }

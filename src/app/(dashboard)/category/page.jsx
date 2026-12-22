@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
 import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
@@ -34,7 +34,7 @@ const Category = () => {
         queryKey: ['categories', debouncedSearch],
         queryFn: async () => {
             const param = debouncedSearch.trim() ? `?search=${encodeURIComponent(debouncedSearch.trim())}` : '';
-            const { data } = await axios.get(`http://localhost:5000/categories${param}`);
+            const { data } = await axiosInstance.get(`/categories${param}`);
             return Array.isArray(data) ? data : [];
         },
     });
@@ -88,7 +88,7 @@ const Category = () => {
             if (result.isConfirmed) {
                 const toastId = toast.loading("Deleting category...");
                 try {
-                    const { data } = await axios.delete(`http://localhost:5000/category/${category._id}`);
+                    const { data } = await axiosInstance.delete(`/category/${category._id}`);
                     if (!data.acknowledged && !data.deletedCount) {
                         throw new Error("Failed to delete category");
                     }

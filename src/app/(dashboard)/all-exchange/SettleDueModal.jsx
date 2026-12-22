@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import axios from "axios";
+import axiosInstance from "@/app/lib/axiosInstance";
 import toast from "react-hot-toast";
 import { X, DollarSign, CheckCircle2, ArrowRightLeft } from "lucide-react";
 
@@ -73,7 +73,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
         const toastId = toast.loading("Recording due settlement...");
         setSubmitting(true);
         try {
-            const { data } = await axios.patch(`http://localhost:5000/exchanges/${exchange._id}`, {
+            const { data } = await axiosInstance.patch(`/exchanges/${exchange._id}`, {
                 settleDueAmount: numericAmount,
                 settlePaymentMethod: paymentMethod
             });
