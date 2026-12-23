@@ -11,24 +11,30 @@ const SignIn = () => {
     const [loading, setLoading] = useState(false)
     const router = useRouter()
     const handleSingIn = async (e) => {
-        e.preventDefault()
-        setLoading(true)
-        const formData = Object.fromEntries(new FormData(e.target))
-        formData.rememberMe = formData.remember === "on"
-        delete formData.remember
-        const { data, error } = await authClient.signIn.email(formData);
-        if (data) {
-            await refetch()
-            router.push("/")
+        e.preventDefault();
+        setLoading(true);
+        try {
+            const formData = Object.fromEntries(new FormData(e.target));
+            formData.rememberMe = formData.remember === "on";
+            delete formData.remember;
 
-            // window.location.href = "/"
+            const { data, error } = await authClient.signIn.email(formData);
+            if (error) {
+                toast.error(error.message || error.statusText || "Something went wrong");
+                return;
+            }
+            if (data) {
+                await refetch();
+                router.push("/");
+            } else {
+                toast.error("Sign in failed. Please try again.");
+            }
+        } catch (err) {
+            toast.error(err?.message || "Network error. Please try again.");
+        } finally {
+            setLoading(false);
         }
-        if (error) {
-            toast.error(error.message || error.statusText || "Something went wrong")
-        }
-        console.log(data, error);
-        setLoading(false)
-    }
+    };
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="w-full max-w-md">
