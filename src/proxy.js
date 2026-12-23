@@ -10,14 +10,20 @@ export function proxy(request) {
     const isAuthRoute = AUTH_ROUTES.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
     );
+    const isExpiredRedirect = request.nextUrl.searchParams.get("expired") === "1";
 
-    // 1. Logged out -> redirect any protected route to /sign-in
     if (!sessionCookie && !isAuthRoute) {
         return NextResponse.redirect(new URL("/sign-in", request.url));
     }
 
-    // 2. Already logged in -> redirect away from /sign-in or /signUp to dashboard
-    if (sessionCookie && isAuthRoute) {
+    if (isAuthRoute && isExpiredRedirect && sessionCookie) {
+        const response = NextResponse.next();
+        response.cookies.delete("better-auth.session_token");
+        response.cookies.delete("__Secure-better-auth.session_token");
+        return response;
+    }
+
+    if (sessionCookie && isAuthRoute && !isExpiredRedirect) {
         return NextResponse.redirect(new URL("/", request.url));
     }
 

@@ -74,7 +74,8 @@ const DashboardLayout = ({ children }) => {
     }, [dropdown]);
 
     const router = useRouter();
-    const { data: user, isPending } = useSession();
+    const { data: user, isPending, error, refetch } = useSession();
+    const hasRedirectedRef = useRef(false);
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const pathname = usePathname();
@@ -100,11 +101,46 @@ const DashboardLayout = ({ children }) => {
         });
     }, [pathname]);
 
-    // useEffect(() => {
-    //     if (!isPending && !user) {
-    //         return router.push('/sign-in');
-    //     }
-    // }, [user, isPending, router]);
+    useEffect(() => {
+        if (!isPending && !user && !error && !hasRedirectedRef.current) {
+            hasRedirectedRef.current = true;
+            authClient
+                .signOut()
+                .catch(() => {})
+                .finally(() => {
+                    router.replace('/sign-in?expired=1');
+                });
+        }
+    }, [user, isPending, error, router]);
+
+    if (!isPending && !user && error) {
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="max-w-sm w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-4 shadow-sm">
+                    <h2 className="text-lg font-bold text-slate-900">Session Check Failed</h2>
+                    <p className="text-xs text-slate-500">
+                        {error?.message || "Unable to verify your session. Please retry or sign in again."}
+                    </p>
+                    <div className="flex items-center justify-center gap-2.5 pt-1">
+                        <button
+                            type="button"
+                            onClick={() => refetch?.()}
+                            className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-xl cursor-pointer"
+                        >
+                            Retry
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.replace('/sign-in?expired=1')}
+                            className="btn btn-sm bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl cursor-pointer"
+                        >
+                            Go to Sign In
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (isPending || !user) {
         return <Authenticating></Authenticating>;

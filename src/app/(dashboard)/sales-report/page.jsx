@@ -3,6 +3,7 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
+import ActionDropdown from "@/Components/ActionDropdown";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 
@@ -25,7 +26,8 @@ const PAYMENT_METHODS = [
     { value: "bKash", label: "bKash" },
     { value: "Nagad", label: "Nagad" },
     { value: "Rocket", label: "Rocket" },
-    { value: "Bank Transfer", label: "Bank Transfer" }
+    { value: "Bank Transfer", label: "Bank Transfer" },
+    { value: "Exchange", label: "Exchange" }
 ];
 
 const PAYMENT_STATUSES = [
@@ -1028,12 +1030,22 @@ export default function SalesReportPage() {
                                                 )}
                                             </td>
 
-                                            {/* Actions -> Link to Details Page */}
-                                            <td className="text-center">
-                                                <Link href={`/sales-report/${sale._id}`} className="btn btn-xs bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border-blue-200 hover:border-blue-600 font-semibold gap-1 transition-all inline-flex items-center shadow-2xs" title="View complete sale and invoice details">
-                                                    <Eye size={13} />
-                                                    <span>Details</span>
-                                                </Link>
+                                            {/* Actions -> Dropdown Menu */}
+                                            <td
+                                                className="text-center"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <ActionDropdown>
+                                                    <li>
+                                                        <Link
+                                                            href={`/sales-report/${sale._id}`}
+                                                            className="flex items-center gap-2 text-slate-700 hover:text-blue-600 font-medium"
+                                                        >
+                                                            <Eye size={14} />
+                                                            <span>View Details</span>
+                                                        </Link>
+                                                    </li>
+                                                </ActionDropdown>
                                             </td>
                                         </tr>
                                     );

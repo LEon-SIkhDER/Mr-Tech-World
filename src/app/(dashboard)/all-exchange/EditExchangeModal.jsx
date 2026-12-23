@@ -394,7 +394,7 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                     <div className="space-y-3 pt-3 border-t border-slate-100">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                             <Smartphone size={14} className="text-blue-600" />
-                            <span>Inbound Trade-In Device</span>
+                            <span>Inbound Exchange Device</span>
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="sm:col-span-2">
@@ -616,14 +616,14 @@ const EditExchangeModal = ({ exchange, isOpen, onClose, onUpdated }) => {
                             <span>
                                 <span className="text-slate-500">Total Investment: </span>
                                 <span className="font-mono font-bold text-slate-900">
-                                    ৳{((Number(exchange.tradeInValue) || 0) + (Number(formData.repairCost) || 0)).toLocaleString()}
+                                    ৳{((Number(exchange.exchangeValue) || 0) + (Number(formData.repairCost) || 0)).toLocaleString()}
                                 </span>
                             </span>
                             <span>
                                 <span className="text-slate-500">Expected Profit: </span>
                                 {Number(formData.targetResalePrice) > 0 ? (
                                     (() => {
-                                        const inv = (Number(exchange.tradeInValue) || 0) + (Number(formData.repairCost) || 0);
+                                        const inv = (Number(exchange.exchangeValue) || 0) + (Number(formData.repairCost) || 0);
                                         const prof = (Number(formData.targetResalePrice) || 0) - inv;
                                         return (
                                             <span className={`font-mono font-bold ${prof >= 0 ? "text-emerald-600" : "text-rose-600"}`}>

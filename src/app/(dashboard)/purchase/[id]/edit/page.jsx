@@ -69,7 +69,7 @@ export default function FullEditPurchasePage() {
                 </div>
                 <h2 className="text-xl font-bold text-slate-800">This Record Is an Exchange</h2>
                 <p className="text-sm text-slate-500">
-                    Trade-in exchange records must be edited in the Exchange editor so linked sales and inventory stay in sync.
+                    Exchange records must be edited in the Exchange editor so linked sales and inventory stay in sync.
                 </p>
                 <div className="flex justify-center gap-3 pt-2">
                     <Link href="/purchase" className="btn btn-sm btn-outline gap-2 rounded-xl">

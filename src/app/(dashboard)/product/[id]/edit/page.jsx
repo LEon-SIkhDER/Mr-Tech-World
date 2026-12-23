@@ -67,9 +67,9 @@ export default function FullEditProductPage() {
                 <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
                     <ArrowRightLeft size={30} />
                 </div>
-                <h2 className="text-xl font-bold text-slate-800">This Is a Trade-In Exchange Device</h2>
+                <h2 className="text-xl font-bold text-slate-800">This Is an Exchange Device</h2>
                 <p className="text-sm text-slate-500">
-                    Exchange trade-in devices must be edited in the Exchange editor so linked trade-in &amp; sale records stay in sync.
+                    Exchange devices must be edited in the Exchange editor so linked exchange &amp; sale records stay in sync.
                 </p>
                 <div className="flex justify-center gap-3 pt-2">
                     <Link href="/product" className="btn btn-sm btn-outline gap-2 rounded-xl">

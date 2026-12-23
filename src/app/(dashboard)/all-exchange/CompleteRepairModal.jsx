@@ -27,10 +27,10 @@ const CompleteRepairModal = ({ exchange, isOpen, onClose, onCompleted }) => {
 
     if (!isOpen || !exchange) return null;
 
-    const tradeInValue = Number(exchange.tradeInValue) || 0;
+    const exchangeValue = Number(exchange.exchangeValue) || 0;
     const numericRepairCost = Math.max(0, Number(repairCost) || 0);
     const numericResale = Math.max(0, Number(targetResalePrice) || 0);
-    const totalInvestment = tradeInValue + numericRepairCost;
+    const totalInvestment = exchangeValue + numericRepairCost;
     const expectedProfit = numericResale > 0 ? numericResale - totalInvestment : 0;
     const isSellingAtLoss = numericResale > 0 && numericResale < totalInvestment;
 
@@ -104,9 +104,9 @@ const CompleteRepairModal = ({ exchange, isOpen, onClose, onCompleted }) => {
                     {/* Cost Summary Bar */}
                     <div className="grid grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
                         <div>
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Trade-In Cost</span>
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Exchange Cost</span>
                             <span className="font-mono font-bold text-slate-900 text-sm">
-                                ৳{tradeInValue.toLocaleString()}
+                                ৳{exchangeValue.toLocaleString()}
                             </span>
                         </div>
                         <div>

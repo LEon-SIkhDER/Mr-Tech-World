@@ -76,7 +76,7 @@ const PAYMENT_METHODS = [
     { value: "Card", label: "Card" },
     { value: "Bank Transfer", label: "Bank Transfer" },
     { value: "Others", label: "Others" },
-    { value: "Trade-In Credit", label: "Trade-In Credit" }
+    { value: "Exchange", label: "Exchange" }
 ];
 
 const PHYSICAL_GRADES = [
@@ -99,8 +99,8 @@ const DEVICE_STATUSES = [
 const SORT_OPTIONS = [
     { value: "createdAt-desc", label: "Date: Newest First" },
     { value: "createdAt-asc", label: "Date: Oldest First" },
-    { value: "tradeInValue-desc", label: "Trade-In Value: High to Low" },
-    { value: "tradeInValue-asc", label: "Trade-In Value: Low to High" },
+    { value: "exchangeValue-desc", label: "Exchange Value: High to Low" },
+    { value: "exchangeValue-asc", label: "Exchange Value: Low to High" },
     { value: "totalInvestment-desc", label: "Investment: High to Low" },
     { value: "storeFinalPrice-desc", label: "Store Price: High to Low" },
     { value: "totalDue-desc", label: "Due Amount: High to Low" },
@@ -332,7 +332,7 @@ export default function AllExchangePage() {
     const exchanges = exchangesData?.exchanges || [];
     const filteredStats = exchangesData?.filteredStats || {
         totalExchanges: 0,
-        totalTradeInValue: 0,
+        totalExchangeValue: 0,
         totalStoreDeviceValue: 0,
         totalRepairCost: 0,
         totalInvestment: 0,
@@ -343,7 +343,7 @@ export default function AllExchangePage() {
         totalCustomerDue: 0,
         totalShopDue: 0,
         totalDue: 0,
-        avgTradeInValue: 0,
+        avgExchangeValue: 0,
         pendingRepairCount: 0,
         activeStockCount: 0,
         resoldCount: 0,
@@ -518,7 +518,7 @@ export default function AllExchangePage() {
                         <span>Exchange &amp; Buyback Records</span>
                     </h1>
                     <p className="text-sm text-slate-500 mt-1">
-                        Track customer device trade-ins, 1:1 swaps, cash settlements, repair queue, and resale stock.
+                        Track customer device exchanges, 1:1 swaps, cash settlements, repair queue, and resale stock.
                     </p>
                 </div>
 
@@ -603,11 +603,11 @@ export default function AllExchangePage() {
                         </div>
                     </div>
 
-                    {/* 2. Trade-In Valuation */}
+                    {/* 2. Exchange Valuation */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                Trade-In Value
+                                Exchange Value
                             </span>
                             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                                 <Smartphone size={16} />
@@ -615,10 +615,10 @@ export default function AllExchangePage() {
                         </div>
                         <div className="mt-2">
                             <h3 className="text-xl font-extrabold text-slate-900">
-                                {formatCurrency(filteredStats.totalTradeInValue)}
+                                {formatCurrency(filteredStats.totalExchangeValue)}
                             </h3>
                             <p className="text-[11px] text-slate-400 mt-0.5">
-                                Avg: {formatCurrency(filteredStats.avgTradeInValue)}
+                                Avg: {formatCurrency(filteredStats.avgExchangeValue)}
                             </p>
                         </div>
                     </div>
@@ -992,7 +992,7 @@ export default function AllExchangePage() {
                             />
                         </div>
 
-                        {/* Min Trade-In Amount */}
+                        {/* Min Exchange Amount */}
                         <div>
                             <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                                 Min Valuation (৳)
@@ -1010,7 +1010,7 @@ export default function AllExchangePage() {
                             />
                         </div>
 
-                        {/* Max Trade-In Amount */}
+                        {/* Max Exchange Amount */}
                         <div>
                             <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                                 Max Valuation (৳)
@@ -1170,7 +1170,7 @@ export default function AllExchangePage() {
                                 <th className="py-3.5 pl-6">Exchange #</th>
                                 <th>Type</th>
                                 <th>Customer</th>
-                                <th>Trade-In Device</th>
+                                <th>Exchange Device</th>
                                 <th>Store Device</th>
                                 <th className="text-right">Financials</th>
                                 <th className="text-center">Status</th>
@@ -1296,7 +1296,7 @@ export default function AllExchangePage() {
                                                     {ex.optionType || "Exchange"}
                                                 </span>
                                                 <div className="text-[10px] text-slate-400 mt-1 font-medium">
-                                                    {ex.cashPaymentMethod || ex.paymentMethod || "Trade-In Credit"}
+                                                    {ex.cashPaymentMethod || ex.paymentMethod || "Exchange"}
                                                 </div>
                                             </td>
 
@@ -1316,7 +1316,7 @@ export default function AllExchangePage() {
                                                 )}
                                             </td>
 
-                                            {/* 4. Trade-In Device (Inbound) */}
+                                            {/* 4. Exchange Device (Inbound) */}
                                             <td className="min-w-[220px]">
                                                 <div className="flex items-center gap-2.5">
                                                     {ex.productThumbnail ? (
@@ -1406,7 +1406,7 @@ export default function AllExchangePage() {
                                             {/* 6. Financials */}
                                             <td className="text-right whitespace-nowrap">
                                                 <div className="text-xs font-bold text-slate-900">
-                                                    In: {formatCurrency(ex.tradeInValue)}
+                                                    In: {formatCurrency(ex.exchangeValue)}
                                                 </div>
                                                 {ex.optionId === 2 && (
                                                     <div className="text-[11px] font-semibold text-emerald-600">

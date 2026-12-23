@@ -429,9 +429,33 @@ export default function PurchaseDetailsPage() {
             const orderedQty = Number(v.quantity) || 0;
             const returnedQty = Number(v.returnedQuantity) || 0;
             const unitCost = Number(v.purchasePrice) || 0;
-            const unitSellPrice = Number(v.mrp) || Number(v.retailPrice) || 0;
+            const rawRetailPrice = Number(v.retailPrice) || 0;
+            const rawMrp = Number(v.mrp) || 0;
+            const explicitPriceType =
+                v.priceType || purchase.exchangeDetails?.resalePriceType || "";
+
+            let retailPrice = rawRetailPrice;
+            let mrp = rawMrp;
+            if (isExchange) {
+                if (explicitPriceType === "retailPrice") {
+                    retailPrice = rawRetailPrice || rawMrp;
+                    mrp = 0;
+                } else if (
+                    explicitPriceType === "mrp" ||
+                    !(rawRetailPrice > 0 && rawMrp > 0 && rawRetailPrice !== rawMrp)
+                ) {
+                    mrp = rawMrp || rawRetailPrice;
+                    retailPrice = 0;
+                }
+            }
+
+            const unitSellPrice = mrp || retailPrice || 0;
             const lineSubtotal = roundMoney(orderedQty * unitCost);
             const lineResaleValue = roundMoney(orderedQty * unitSellPrice);
+            const retailProfit =
+                retailPrice > 0 ? roundMoney(retailPrice - unitCost) : 0;
+            const mrpProfit =
+                mrp > 0 ? roundMoney(mrp - unitCost) : 0;
             const unitProfit =
                 unitSellPrice > 0 ? roundMoney(unitSellPrice - unitCost) : 0;
 
@@ -511,6 +535,10 @@ export default function PurchaseDetailsPage() {
                 orderedQty,
                 returnedQty,
                 unitCost,
+                retailPrice,
+                mrp,
+                retailProfit,
+                mrpProfit,
                 unitSellPrice,
                 lineSubtotal,
                 lineResaleValue,
@@ -904,7 +932,7 @@ export default function PurchaseDetailsPage() {
                                 Exchange {purchase.exchangeNo || analytics.exchangeSlug}
                             </strong>
                             . Edits and deletions are managed through the Exchange module to keep
-                            trade-in ledgers and inventory synced.
+                            exchange ledgers and inventory synced.
                         </span>
                     </div>
                 </div>
@@ -989,7 +1017,7 @@ export default function PurchaseDetailsPage() {
                                 ) : (
                                     <Truck size={12} aria-hidden="true" />
                                 )}
-                                {analytics.isExchange ? "Exchange Trade-In" : "Wholesale Purchase"}
+                                {analytics.isExchange ? "Device Exchange" : "Wholesale Purchase"}
                             </span>
 
                             <span
@@ -1217,7 +1245,9 @@ export default function PurchaseDetailsPage() {
                             </span>
                         ) : (
                             <span className="text-slate-500 font-sans">
-                                Retail / MRP not specified
+                                {analytics.isExchange
+                                    ? "MRP not specified"
+                                    : "Retail / MRP not specified"}
                             </span>
                         )}
                     </p>
@@ -1362,7 +1392,7 @@ export default function PurchaseDetailsPage() {
                                 className="text-blue-600"
                             />
                             {analytics.supplier.type === "customer"
-                                ? "Trade-In Customer"
+                                ? "Exchange Customer"
                                 : "Supplier / Vendor"}
                         </h2>
                         <span
@@ -1549,7 +1579,10 @@ export default function PurchaseDetailsPage() {
                                     Unit Cost
                                 </th>
                                 <th className="py-3 px-4 font-semibold text-right">
-                                    Retail / MRP
+                                    Retail Price
+                                </th>
+                                <th className="py-3 px-4 font-semibold text-right">
+                                    MRP
                                 </th>
                                 <th className="py-3 px-4 font-semibold">
                                     Qty &amp; Live Status
@@ -1563,7 +1596,7 @@ export default function PurchaseDetailsPage() {
                             {filteredVariants.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={7}
+                                        colSpan={8}
                                         className="py-8 text-center text-slate-500"
                                     >
                                         No variants match your filter.
@@ -1664,20 +1697,41 @@ export default function PurchaseDetailsPage() {
                                             {formatCurrency(v.unitCost)}
                                         </td>
                                         <td className="py-3.5 px-4 text-right align-top">
-                                            {v.unitSellPrice > 0 ? (
+                                            {v.retailPrice > 0 ? (
                                                 <div className="font-mono tabular-nums space-y-0.5">
                                                     <div className="font-semibold text-slate-900">
-                                                        {formatCurrency(v.unitSellPrice)}
+                                                        {formatCurrency(v.retailPrice)}
                                                     </div>
                                                     <div
                                                         className={`text-[11px] font-medium ${
-                                                            v.unitProfit >= 0
+                                                            v.retailProfit >= 0
                                                                 ? "text-emerald-700"
                                                                 : "text-rose-600"
                                                         }`}
                                                     >
-                                                        {v.unitProfit >= 0 ? "+" : ""}
-                                                        {formatCurrency(v.unitProfit)} / pc
+                                                        {v.retailProfit >= 0 ? "+" : ""}
+                                                        {formatCurrency(v.retailProfit)} / pc
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <span className="text-slate-400">—</span>
+                                            )}
+                                        </td>
+                                        <td className="py-3.5 px-4 text-right align-top">
+                                            {v.mrp > 0 ? (
+                                                <div className="font-mono tabular-nums space-y-0.5">
+                                                    <div className="font-semibold text-slate-900">
+                                                        {formatCurrency(v.mrp)}
+                                                    </div>
+                                                    <div
+                                                        className={`text-[11px] font-medium ${
+                                                            v.mrpProfit >= 0
+                                                                ? "text-emerald-700"
+                                                                : "text-rose-600"
+                                                        }`}
+                                                    >
+                                                        {v.mrpProfit >= 0 ? "+" : ""}
+                                                        {formatCurrency(v.mrpProfit)} / pc
                                                     </div>
                                                 </div>
                                             ) : (
@@ -1718,7 +1772,7 @@ export default function PurchaseDetailsPage() {
                         </tbody>
                         <tfoot>
                             <tr className="bg-slate-50 border-t border-slate-200 font-semibold text-slate-900">
-                                <td colSpan={5} className="py-3 px-4 text-right text-xs">
+                                <td colSpan={6} className="py-3 px-4 text-right text-xs">
                                     Total ({analytics.totalVariants}{" "}
                                     {analytics.totalVariants === 1 ? "Variant" : "Variants"})
                                 </td>

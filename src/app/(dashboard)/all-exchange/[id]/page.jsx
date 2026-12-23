@@ -216,9 +216,9 @@ export default function ExchangeDetailsPage() {
     const shopDue = Math.max(0, Number(exchange.shopDue) || 0);
     const isSettled = exchange.isSettled ?? totalDue <= 0;
 
-    const tradeInValue = Number(exchange.tradeInValue) || 0;
+    const exchangeValue = Number(exchange.exchangeValue) || 0;
     const repairCost = Number(exchange.repairCost) || 0;
-    const totalInvestment = Number(exchange.totalInvestment) || tradeInValue + repairCost;
+    const totalInvestment = Number(exchange.totalInvestment) || exchangeValue + repairCost;
     const targetResalePrice = Number(exchange.targetResalePrice) || 0;
     const hasResalePrice = targetResalePrice > 0 && exchange.isResalePriceSet !== false;
     const expectedProfit = hasResalePrice ? targetResalePrice - totalInvestment : 0;
@@ -297,16 +297,16 @@ export default function ExchangeDetailsPage() {
         exchange.optionId === 2
             ? "Store Device Payable"
             : exchange.optionId === 3 || exchange.optionId === 4
-                ? "Trade-In Payable"
+                ? "Exchange Payable"
                 : "Exchange Value";
     const initialPaidLabel =
         exchange.optionId === 4
             ? "Initial Payout"
             : exchange.optionId === 2
-                ? "Trade-In Credit & Initial Pay-In"
+                ? "Exchange Credit & Initial Pay-In"
                 : exchange.optionId === 3
-                    ? "Trade-In Credit & Initial Payout"
-                    : "Trade-In Credit";
+                    ? "Exchange Credit & Initial Payout"
+                    : "Exchange";
     const duePartyLabel =
         totalDue > 0
             ? customerDue > 0
@@ -435,10 +435,10 @@ export default function ExchangeDetailsPage() {
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                         <span className="text-xs font-medium text-slate-500 block">
-                            Trade-In Valuation
+                            Exchange Valuation
                         </span>
                         <span className="text-xl font-semibold font-mono tabular-nums text-slate-900 mt-1 block">
-                            {formatCurrency(tradeInValue)}
+                            {formatCurrency(exchangeValue)}
                         </span>
                         <span className="text-xs text-slate-500">Inbound device credit</span>
                     </div>
@@ -597,7 +597,7 @@ export default function ExchangeDetailsPage() {
                             <div className="flex items-center justify-between">
                                 <span className="text-slate-500">Payment Method</span>
                                 <span className="font-semibold text-slate-800">
-                                    {exchange.cashPaymentMethod || exchange.paymentMethod || "Trade-In Credit"}
+                                    {exchange.cashPaymentMethod || exchange.paymentMethod || "Exchange"}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between">
@@ -643,14 +643,14 @@ export default function ExchangeDetailsPage() {
                     </div>
                 </div>
 
-                {/* Devices Side-by-Side: Inbound Trade-In vs Outbound Store Device */}
+                {/* Devices Side-by-Side: Inbound Exchange vs Outbound Store Device */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {/* Inbound Trade-In Device */}
+                    {/* Inbound Exchange Device */}
                     <div className="rounded-xl border border-slate-200 p-5 space-y-4">
                         <div className="flex items-center justify-between">
                             <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
                                 <Smartphone size={14} className="text-teal-800" />
-                                <span>Inbound Trade-In Device (Customer → Shop)</span>
+                                <span>Inbound Exchange Device (Customer → Shop)</span>
                             </h2>
                             <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${getGradeBadgeClass(exchange.physicalGrade)}`}>
                                 {exchange.physicalGrade || "good"}
@@ -906,7 +906,7 @@ export default function ExchangeDetailsPage() {
                     <div className="rounded-xl border border-slate-200 p-5 space-y-4">
                         <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
                             <ImageIcon size={14} className="text-teal-800" />
-                            <span>Trade-In Device Photos ({photos.length})</span>
+                            <span>Exchange Device Photos ({photos.length})</span>
                         </h2>
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
                             {photos.map((photo, idx) => (

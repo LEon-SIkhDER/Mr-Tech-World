@@ -60,7 +60,7 @@ const COMMON_ISSUE_CHIPS = [
 ];
 
 const initialFormState = {
-    // 1. Customer Trade-In Device Info
+    // 1. Customer Exchange Device Info
     productName: '',
     brand: '',
     model: '',
@@ -86,7 +86,7 @@ const initialFormState = {
     },
 
     // 3. Valuation & Financial Inputs
-    tradeInValue: '',       // Customer Old Phone Valuation / Agreed Buying Price (৳)
+    exchangeValue: '',       // Customer Old Phone Valuation / Agreed Buying Price (৳)
     storeDiscount: '',      // Discount on Store Phone (৳ or %)
     discountType: 'flat',   // 'flat' (৳) or 'percent' (%)
     targetResalePrice: '',  // Expected shop resale price for used phone (৳)
@@ -214,11 +214,11 @@ const buildEditDefaults = (exchange) => {
     const purchaseSettledTotal = roundMoney(purchaseSettlements.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0));
 
     const initialCustomerPaid = salePayments
-        .filter((p) => !isSettlementTx(p) && p?.method !== 'Trade-In Credit')
+        .filter((p) => !isSettlementTx(p) && p?.method !== 'Exchange')
         .reduce((sum, p) => sum + (Number(p?.amount) || 0), 0);
 
     const initialShopPayout = purchasePayments
-        .filter((p) => !isSettlementTx(p) && p?.method !== 'Trade-In Credit')
+        .filter((p) => !isSettlementTx(p) && p?.method !== 'Exchange')
         .reduce((sum, p) => sum + (Number(p?.amount) || 0), 0);
 
     const targetProd = exchange.targetProduct || null;
@@ -266,7 +266,7 @@ const buildEditDefaults = (exchange) => {
             charger: Boolean(exchange.accessories?.charger),
             memo: Boolean(exchange.accessories?.memo)
         },
-        tradeInValue: exchange.tradeInValue !== undefined && exchange.tradeInValue !== null ? String(exchange.tradeInValue) : '',
+        exchangeValue: exchange.exchangeValue !== undefined && exchange.exchangeValue !== null ? String(exchange.exchangeValue) : '',
         storeDiscount: resolvedStoreDiscount,
         discountType: resolvedDiscountType,
         targetResalePrice: exchange.targetResalePrice ? String(exchange.targetResalePrice) : '',
@@ -744,7 +744,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
     // Purely defined automatically according to form inputs!
     // ========================================================
     const settlement = (() => {
-        const tradeInVal = roundMoney(Math.max(0, Number(formData.tradeInValue) || 0));
+        const exchangeVal = roundMoney(Math.max(0, Number(formData.exchangeValue) || 0));
 
         // Store device official MRP derived directly from selected target product & variant
         const storeBasePrice = selectedTargetProduct
@@ -768,9 +768,9 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
         // ----------------------------------------------------
         if (!hasStoreDevice) {
             const rawPayout = Math.max(0, Number(formData.shopPayoutAmount) || 0);
-            const maxInitialPayout = roundMoney(Math.max(0, tradeInVal - purchaseSettledTotal));
+            const maxInitialPayout = roundMoney(Math.max(0, exchangeVal - purchaseSettledTotal));
             const actualPayout = roundMoney(Math.min(maxInitialPayout, rawPayout));
-            const remainingPayout = roundMoney(Math.max(0, tradeInVal - actualPayout - purchaseSettledTotal));
+            const remainingPayout = roundMoney(Math.max(0, exchangeVal - actualPayout - purchaseSettledTotal));
 
             return {
                 optionId: 4,
@@ -782,19 +782,19 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
                 bannerBorder: 'border-amber-400 bg-amber-50/70',
                 iconColor: 'text-amber-600',
-                headline: tradeInVal > 0
-                    ? `Shop Purchases Phone: Pays ৳${tradeInVal.toLocaleString()}`
+                headline: exchangeVal > 0
+                    ? `Shop Purchases Phone: Pays ৳${exchangeVal.toLocaleString()}`
                     : 'Purchase Phone for Cash',
                 desc: 'No store device is selected. The shop purchases the phone directly from the customer for full cash payout.',
-                tradeInVal,
+                exchangeVal,
                 storeBasePrice: 0,
                 rawDiscount: 0,
                 discountAmount: 0,
                 targetPrice: 0,
                 hasStoreDevice: false,
-                netDifference: -tradeInVal,
+                netDifference: -exchangeVal,
                 customerDue: 0,
-                shopRefund: tradeInVal,
+                shopRefund: exchangeVal,
                 actualTransferred: actualPayout,
                 existingSettled: purchaseSettledTotal,
                 remainingBalance: remainingPayout,
@@ -802,7 +802,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             };
         }
 
-        const difference = roundMoney(targetPrice - tradeInVal);
+        const difference = roundMoney(targetPrice - exchangeVal);
 
         // ----------------------------------------------------
         // OPTION 1: EXCHANGE (Even value exchange / 1:1 Swap)
@@ -820,8 +820,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 bannerBorder: 'border-emerald-400 bg-emerald-50/70',
                 iconColor: 'text-emerald-600',
                 headline: 'Exchange (৳0 Net Balance)',
-                desc: 'Customer phone trade-in valuation exactly matches the store device price. Direct 1:1 swap with zero additional cash needed.',
-                tradeInVal,
+                desc: 'Customer phone exchange valuation exactly matches the store device price. Direct 1:1 swap with zero additional cash needed.',
+                exchangeVal,
                 storeBasePrice,
                 rawDiscount,
                 discountAmount,
@@ -860,7 +860,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 iconColor: 'text-emerald-600',
                 headline: `Pay-In: Customer Pays +৳${difference.toLocaleString()}`,
                 desc: 'Store phone costs more than old phone credit. Customer provides their old phone plus extra money (Pay-In) to complete the deal.',
-                tradeInVal,
+                exchangeVal,
                 storeBasePrice,
                 rawDiscount,
                 discountAmount,
@@ -897,8 +897,8 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             bannerBorder: 'border-emerald-400 bg-emerald-50/70',
             iconColor: 'text-emerald-600',
             headline: `Pay-Out: Shop Pays Customer ৳${refundAmount.toLocaleString()}`,
-            desc: 'Old phone trade-in is worth more than the store device. Customer receives the new phone PLUS extra money (Pay-Out) from the shop.',
-            tradeInVal,
+            desc: 'Old phone exchange is worth more than the store device. Customer receives the new phone PLUS extra money (Pay-Out) from the shop.',
+            exchangeVal,
             storeBasePrice,
             rawDiscount,
             discountAmount,
@@ -915,7 +915,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
     })();
 
     // Total Investment (Valuation + Repair Cost)
-    const totalInvestment = (Number(formData.tradeInValue) || 0) + (Number(formData.repairCost) || 0);
+    const totalInvestment = (Number(formData.exchangeValue) || 0) + (Number(formData.repairCost) || 0);
 
     // Device Condition Photos
     const handlePhoneFileChange = (e) => {
@@ -1025,7 +1025,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             }
         }
 
-        if (formData.tradeInValue === '' || Number(formData.tradeInValue) < 0) {
+        if (formData.exchangeValue === '' || Number(formData.exchangeValue) < 0) {
             toast.error('Please enter agreed old phone valuation (৳)');
             return;
         }
@@ -1175,7 +1175,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 })),
                 category: formData.category || defaultSmartphoneCategoryId,
                 batteryHealth: formData.batteryHealth ? Number(formData.batteryHealth) : null,
-                tradeInValue: Number(formData.tradeInValue) || 0,
+                exchangeValue: Number(formData.exchangeValue) || 0,
                 storeDiscount: Number(formData.storeDiscount) || 0,
                 targetResalePrice: Number(formData.targetResalePrice) || 0,
                 repairCost: Number(formData.repairCost) || 0,
@@ -1326,7 +1326,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                         <p className="font-bold">Protected Downstream Records</p>
                         <ul className="list-disc list-inside space-y-0.5 text-amber-800">
                             {isInboundSold && (
-                                <li>Inbound trade-in device is already resold/removed — inbound IMEIs and Pending Repair status are locked.</li>
+                                <li>Inbound exchange device is already resold/removed — inbound IMEIs and Pending Repair status are locked.</li>
                             )}
                             {hasOutboundReturn && (
                                 <li>Linked outbound sale already has a return — store device, pricing, valuation, and settlement payments are locked.</li>
@@ -2368,9 +2368,9 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                         type="number"
                                         min="0"
                                         step="any"
-                                        name="tradeInValue"
+                                        name="exchangeValue"
                                         disabled={hasOutboundReturn}
-                                        value={formData.tradeInValue}
+                                        value={formData.exchangeValue}
                                         onChange={handleChange}
                                         placeholder="e.g. 50000"
                                         className="input w-full pl-8 bg-white border-slate-300 focus:border-blue-500 text-slate-900 text-base rounded-xl h-11 font-bold disabled:bg-slate-100 disabled:cursor-not-allowed"
@@ -2560,7 +2560,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                 <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-slate-100">
                                     <span>Customer Phone Valuation:</span>
                                     <span className="font-mono font-bold text-rose-600 inline-flex items-center">
-                                        -<BangladeshiTaka size={12} className="shrink-0" />{settlement.tradeInVal.toLocaleString()}
+                                        -<BangladeshiTaka size={12} className="shrink-0" />{settlement.exchangeVal.toLocaleString()}
                                     </span>
                                 </div>
 

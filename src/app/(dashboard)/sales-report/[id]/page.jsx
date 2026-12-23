@@ -1,47 +1,149 @@
 "use client";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
-import Image from "next/image";
+import toast from "react-hot-toast";
+import { addMonths, format } from "date-fns";
 import {
-    ArrowLeft,
-    Printer,
-    FileText,
-    Calendar,
-    User,
-    Phone,
-    CreditCard,
-    DollarSign,
-    CheckCircle2,
     AlertCircle,
-    ShieldCheck,
+    ArrowLeft,
+    ArrowRightLeft,
     Barcode,
-    Tag,
+    Boxes,
+    Calendar,
+    Check,
+    CheckCircle2,
     Clock,
+    Copy,
+    CreditCard,
+    ExternalLink,
+    FileText,
+    MapPin,
     Package,
-    RotateCcw
+    Phone,
+    Printer,
+    RefreshCw,
+    RotateCcw,
+    Search,
+    ShieldCheck,
+    ShoppingBag,
+    Smartphone,
+    Tag,
+    TrendingUp,
+    User,
+    Wallet,
+    X,
 } from "lucide-react";
-import { format } from "date-fns";
+import axiosInstance from "@/app/lib/axiosInstance";
+import customizeImageWidth from "@/app/lib/customizeImageWidth";
+
+const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
+
+const fmt = (num) => {
+    const val = Number(num) || 0;
+    const formatted = Math.abs(val).toLocaleString("en-BD", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    });
+    return val < 0 ? `-৳${formatted}` : `৳${formatted}`;
+};
+
+const formatDate = (dateVal, pattern = "dd MMM yyyy") => {
+    if (!dateVal) return "—";
+    try {
+        const dt = new Date(dateVal);
+        if (Number.isNaN(dt.getTime())) return String(dateVal);
+        return format(dt, pattern);
+    } catch {
+        return String(dateVal);
+    }
+};
+
+const getPaymentStatusMeta = (status, dueAmount) => {
+    const normalized = String(status || "").toLowerCase();
+    if (normalized === "paid" || (Number(dueAmount) || 0) <= 0) {
+        return {
+            label: "Paid in Full",
+            cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+            Icon: CheckCircle2,
+        };
+    }
+    if (normalized === "partial") {
+        return {
+            label: "Partial Payment",
+            cls: "bg-amber-50 text-amber-800 border-amber-200",
+            Icon: Clock,
+        };
+    }
+    return {
+        label: "Payment Due",
+        cls: "bg-rose-50 text-rose-700 border-rose-200",
+        Icon: AlertCircle,
+    };
+};
+
+const getReturnStatusMeta = (status) => {
+    const normalized = String(status || "none").toLowerCase();
+    if (normalized === "fully_returned" || normalized === "full") {
+        return {
+            label: "Fully Returned",
+            cls: "bg-rose-50 text-rose-700 border-rose-200",
+        };
+    }
+    if (normalized === "partial") {
+        return {
+            label: "Partial Return",
+            cls: "bg-amber-50 text-amber-800 border-amber-200",
+        };
+    }
+    return null;
+};
+
+const resolveThumbUrl = (url) => {
+    if (!url || typeof url !== "string" || !url.trim()) return null;
+    if (url.includes("/image/upload/")) {
+        return customizeImageWidth(url, 96);
+    }
+    return url;
+};
 
 export default function SaleDetailsPage() {
     const { id } = useParams();
     const router = useRouter();
 
+    const [copiedKey, setCopiedKey] = useState(null);
+    const [itemSearch, setItemSearch] = useState("");
+    const [imeiSearch, setImeiSearch] = useState("");
+
     const {
         data: sale,
         isLoading,
+        isFetching,
         isError,
-        refetch
+        refetch,
     } = useQuery({
         queryKey: ["sale-details", id],
         queryFn: async () => {
             const { data } = await axiosInstance.get(`/sales/${id}`);
             return data;
         },
-        enabled: Boolean(id)
+        enabled: Boolean(id),
     });
+
+    const handleCopy = async (text, key, label = "Value") => {
+        if (!text) return;
+        try {
+            await navigator.clipboard.writeText(String(text));
+            setCopiedKey(key);
+            toast.success(`${label} copied`);
+            setTimeout(() => {
+                setCopiedKey((prev) => (prev === key ? null : prev));
+            }, 1800);
+        } catch {
+            toast.error("Failed to copy to clipboard");
+        }
+    };
 
     const handlePrint = () => {
         if (typeof window !== "undefined") {
@@ -49,372 +151,1519 @@ export default function SaleDetailsPage() {
         }
     };
 
-    const fmt = (num) => {
-        const val = Number(num) || 0;
-        if (val < 0) return `-৳${Math.abs(val).toLocaleString()}`;
-        return `৳${val.toLocaleString()}`;
-    };
+    const analytics = useMemo(() => {
+        if (!sale) return null;
 
-    const formatSaleDate = (dateVal) => {
-        if (!dateVal) return "—";
-        try {
-            return format(new Date(dateVal), "dd MMMM yyyy, hh:mm a");
-        } catch {
-            return String(dateVal);
-        }
-    };
+        const items = Array.isArray(sale.items) ? sale.items : [];
+        const saleDateObj = sale.createdAt || sale.saleDate ? new Date(sale.createdAt || sale.saleDate) : null;
+        const hasValidSaleDate = saleDateObj && !Number.isNaN(saleDateObj.getTime());
+        const now = new Date();
+
+        let totalUnits = 0;
+        let returnedUnits = 0;
+        const allImeiRows = [];
+        const warrantyItems = [];
+
+        items.forEach((item, idx) => {
+            const qty = Math.max(1, Number(item?.quantity) || 1);
+            const retQty = Math.max(0, Number(item?.returnedQuantity) || 0);
+            totalUnits += qty;
+            returnedUnits += retQty;
+
+            const warrantyMonths = Number(item?.warranty) || 0;
+            let warrantyExpiry = null;
+            let warrantyActive = false;
+            if (warrantyMonths > 0 && hasValidSaleDate) {
+                warrantyExpiry = addMonths(saleDateObj, warrantyMonths);
+                warrantyActive = warrantyExpiry >= now;
+            }
+
+            if (warrantyMonths > 0) {
+                warrantyItems.push({
+                    key: `${item?.productId || "item"}-${idx}`,
+                    name: item?.name || "Item",
+                    variantTitle: item?.variantTitle || "",
+                    warrantyMonths,
+                    warrantyExpiry,
+                    warrantyActive,
+                });
+            }
+
+            const returnedSet = new Set(
+                (Array.isArray(item?.returnedImeis) ? item.returnedImeis : [])
+                    .map((ri) =>
+                        typeof ri === "object" && ri !== null
+                            ? String(ri.imei1 || ri.imei || "").trim().toLowerCase()
+                            : String(ri || "").trim().toLowerCase()
+                    )
+                    .filter(Boolean)
+            );
+
+            const imeis = Array.isArray(item?.imeis) ? item.imeis : [];
+            imeis.forEach((im, imIdx) => {
+                const imei1 =
+                    typeof im === "object" && im !== null
+                        ? String(im.imei1 || im.imei || "").trim()
+                        : String(im || "").trim();
+                const imei2 =
+                    typeof im === "object" && im !== null ? String(im.imei2 || "").trim() : "";
+
+                if (!imei1 && !imei2) return;
+                const isReturned = imei1 ? returnedSet.has(imei1.toLowerCase()) : false;
+
+                allImeiRows.push({
+                    id: `${idx}-${imIdx}-${imei1 || imei2}`,
+                    productName: item?.name || "Item",
+                    variantTitle: item?.variantTitle || "Standard",
+                    imei1: imei1 || "—",
+                    imei2,
+                    warrantyMonths,
+                    warrantyExpiry,
+                    warrantyActive,
+                    isReturned,
+                });
+            });
+        });
+
+        const activeUnits = Math.max(0, totalUnits - returnedUnits);
+        const totalPayable = Number(sale.totalPayable) || 0;
+        const paidAmount = Number(sale.paidAmount) || 0;
+        const dueAmount = Math.max(0, Number(sale.dueAmount) || 0);
+        const refundAmount = Number(sale.refundAmount) || 0;
+        const deliveryFee = Number(sale.deliveryFee) || 0;
+        const discountAmount = Number(sale.discountAmount) || 0;
+        const subtotal = Number(sale.subtotal) || 0;
+        const totalCost = Number(sale.totalCost) || 0;
+        const grossProfit = Number(sale.grossProfit) || 0;
+        const netRevenue = Math.max(0, totalPayable - deliveryFee - refundAmount);
+        const profitMargin =
+            sale.profitMargin !== undefined && sale.profitMargin !== null
+                ? Number(sale.profitMargin)
+                : netRevenue > 0
+                  ? Math.round((grossProfit / netRevenue) * 1000) / 10
+                  : 0;
+
+        const paidPercent =
+            totalPayable > 0 ? Math.min(100, Math.round((paidAmount / totalPayable) * 100)) : 100;
+
+        const payments = Array.isArray(sale.payments) ? sale.payments : [];
+        const returns = Array.isArray(sale.returns) ? sale.returns : [];
+        const isExchange = Boolean(sale.isExchange || sale.saleType === "exchange");
+        const exchangeSlug = sale.linkedExchange?._id || sale.exchangeId || sale.exchangeNo || null;
+        const priceTier =
+            sale.priceType === "retailPrice" || items[0]?.priceType === "retailPrice"
+                ? "Retail"
+                : "MRP";
+
+        return {
+            items,
+            totalUnits,
+            returnedUnits,
+            activeUnits,
+            totalPayable,
+            paidAmount,
+            dueAmount,
+            refundAmount,
+            deliveryFee,
+            discountAmount,
+            subtotal,
+            totalCost,
+            grossProfit,
+            profitMargin,
+            paidPercent,
+            payments,
+            returns,
+            allImeiRows,
+            warrantyItems,
+            isExchange,
+            exchangeSlug,
+            priceTier,
+        };
+    }, [sale]);
+
+    const filteredItems = useMemo(() => {
+        if (!analytics) return [];
+        const q = itemSearch.trim().toLowerCase();
+        if (!q) return analytics.items;
+        return analytics.items.filter((it) => {
+            const haystack = [it?.name, it?.brand, it?.model, it?.variantTitle, it?.barcode, it?.category]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+            return haystack.includes(q);
+        });
+    }, [analytics, itemSearch]);
+
+    const filteredImeis = useMemo(() => {
+        if (!analytics) return [];
+        const q = imeiSearch.trim().toLowerCase();
+        if (!q) return analytics.allImeiRows;
+        return analytics.allImeiRows.filter(
+            (row) =>
+                row.imei1.toLowerCase().includes(q) ||
+                row.imei2.toLowerCase().includes(q) ||
+                row.productName.toLowerCase().includes(q) ||
+                row.variantTitle.toLowerCase().includes(q)
+        );
+    }, [analytics, imeiSearch]);
 
     if (isLoading) {
         return (
-            <div className="p-8 max-w-5xl mx-auto flex flex-col items-center justify-center min-h-[50vh] gap-3">
-                <span className="loading loading-spinner loading-lg text-blue-600" />
-                <p className="text-sm font-medium text-slate-500">Loading invoice details...</p>
+            <div
+                className="max-w-7xl mx-auto p-3 sm:p-6 space-y-5 animate-pulse"
+                aria-label="Loading sale details"
+            >
+                <div className="h-9 bg-slate-200/70 rounded-xl w-full max-w-md" />
+                <div className="h-32 bg-white border border-slate-200 rounded-2xl p-6" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {[0, 1, 2, 3].map((idx) => (
+                        <div key={idx} className="h-28 bg-white border border-slate-200 rounded-2xl" />
+                    ))}
+                </div>
+                <div className="h-64 bg-white border border-slate-200 rounded-2xl" />
             </div>
         );
     }
 
-    if (isError || !sale) {
+    if (isError || !sale || !analytics) {
         return (
             <div className="p-8 max-w-xl mx-auto text-center space-y-4">
                 <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-                    <AlertCircle size={32} />
+                    <AlertCircle size={32} aria-hidden="true" />
                 </div>
-                <h2 className="text-xl font-bold text-slate-800">Sale Not Found</h2>
+                <h1 className="text-xl font-bold text-slate-900">Sale Record Not Found</h1>
                 <p className="text-sm text-slate-500">
-                    We could not find the sale invoice with identifier: <span className="font-mono font-semibold">{id}</span>.
+                    We could not find a sale invoice matching{" "}
+                    <span className="font-mono font-semibold text-slate-700">{id}</span>.
                 </p>
                 <div className="flex justify-center gap-3 pt-2">
                     <button
                         type="button"
                         onClick={() => router.push("/sales-report")}
-                        className="btn btn-sm btn-outline gap-2"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer"
                     >
-                        <ArrowLeft size={16} /> Back to Sales Report
+                        <ArrowLeft size={15} aria-hidden="true" />
+                        Back to Sales Report
                     </button>
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        className="btn btn-sm bg-blue-600 text-white border-none gap-2"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
                     >
-                        <RotateCcw size={16} /> Retry
+                        <RotateCcw size={15} aria-hidden="true" />
+                        Retry
                     </button>
                 </div>
             </div>
         );
     }
 
-    const items = Array.isArray(sale.items) ? sale.items : [];
+    const paymentMeta = getPaymentStatusMeta(sale.paymentStatus, analytics.dueAmount);
+    const PaymentIcon = paymentMeta.Icon;
+    const returnMeta = getReturnStatusMeta(sale.returnStatus);
+    const hasReturns =
+        Boolean(returnMeta) || analytics.returns.length > 0 || analytics.refundAmount > 0;
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
-            {/* Top Navigation & Actions (Hidden when printing) */}
+        <div className="max-w-7xl mx-auto p-3 sm:p-6 space-y-5 print:p-0 print:max-w-none">
+            {/* Print-Only Store Header */}
+            <div className="hidden print:flex items-center justify-between pb-4 border-b border-slate-300">
+                <div>
+                    <h2 className="text-xl font-black text-slate-900">Mr. Tech World</h2>
+                    <p className="text-xs text-slate-600">Retail &amp; Wholesale Tech Gadgets • Sales Invoice</p>
+                </div>
+                <div className="text-right">
+                    <p className="font-mono font-bold text-base text-slate-900">{sale.invoiceNo}</p>
+                    <p className="text-xs text-slate-600">
+                        {formatDate(sale.createdAt || sale.saleDate, "dd MMM yyyy, hh:mm a")}
+                    </p>
+                </div>
+            </div>
+
+            {/* Top Breadcrumb & Action Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+                <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
                     <Link
                         href="/sales-report"
-                        className="hover:text-blue-600 font-semibold inline-flex items-center gap-1 transition-colors"
+                        className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-blue-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md px-1 py-0.5"
                     >
-                        <ArrowLeft size={14} /> Sales Report
+                        <ArrowLeft size={14} aria-hidden="true" />
+                        Sales Report
                     </Link>
-                    <span>/</span>
-                    <span className="font-mono text-slate-800 font-bold">{sale.invoiceNo}</span>
-                </div>
+                    <span aria-hidden="true">/</span>
+                    <span className="font-mono font-bold text-slate-800">
+                        {sale.invoiceNo || "Sale Details"}
+                    </span>
+                </nav>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         onClick={() => router.push("/sales-report")}
-                        className="btn btn-sm bg-base-100 border border-slate-300 hover:bg-slate-100 text-slate-700 gap-1.5"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                     >
-                        <ArrowLeft size={14} /> Back
+                        <ArrowLeft size={14} aria-hidden="true" />
+                        Back
                     </button>
+
+                    <button
+                        type="button"
+                        onClick={() => refetch()}
+                        disabled={isFetching}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                    >
+                        <RefreshCw
+                            size={14}
+                            aria-hidden="true"
+                            className={isFetching ? "animate-spin text-blue-600" : ""}
+                        />
+                        {isFetching ? "Refreshing..." : "Refresh"}
+                    </button>
+
+                    {analytics.isExchange && analytics.exchangeSlug && (
+                        <Link
+                            href={`/all-exchange/${analytics.exchangeSlug}`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                        >
+                            <ArrowRightLeft size={14} aria-hidden="true" />
+                            View Exchange
+                        </Link>
+                    )}
+
                     <button
                         type="button"
                         onClick={handlePrint}
-                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none gap-1.5 shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                     >
-                        <Printer size={15} /> Print Invoice
+                        <Printer size={14} aria-hidden="true" />
+                        Print Invoice
                     </button>
                 </div>
             </div>
 
-            {/* Printable Invoice Container */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 print:border-none print:shadow-none print:p-0">
-                {/* Invoice Header */}
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
-                    <div>
-                        <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">
-                                MT
+            {/* Exchange Origin Notice Banner */}
+            {analytics.isExchange && (
+                <div className="bg-teal-50 border border-teal-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:border-slate-300">
+                    <div className="flex items-start sm:items-center gap-2.5 text-xs text-teal-900">
+                        <ArrowRightLeft
+                            size={16}
+                            aria-hidden="true"
+                            className="text-teal-600 shrink-0 mt-0.5 sm:mt-0"
+                        />
+                        <span>
+                            This sale was generated from{" "}
+                            <strong className="font-semibold">
+                                Exchange {sale.exchangeNo || analytics.exchangeSlug}
+                            </strong>
+                            . Inbound device valuation and settlements are linked with the Exchange module.
+                        </span>
+                    </div>
+                    {analytics.exchangeSlug && (
+                        <Link
+                            href={`/all-exchange/${analytics.exchangeSlug}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 shrink-0 print:hidden"
+                        >
+                            Open Exchange
+                            <ExternalLink size={12} aria-hidden="true" />
+                        </Link>
+                    )}
+                </div>
+            )}
+
+            {/* Sale Identity Header Card */}
+            <section className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs print:shadow-none print:border-slate-300">
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0">
+                                <ShoppingBag size={20} aria-hidden="true" />
                             </div>
                             <div>
-                                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                                    Mr. Tech World
-                                </h1>
-                                <p className="text-xs text-slate-500">Retail & Wholesale Tech Gadgets</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-mono tabular-nums">
+                                        {sale.invoiceNo || "N/A"}
+                                    </h1>
+                                    {sale.invoiceNo && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleCopy(sale.invoiceNo, "invoice-no", "Invoice No")
+                                            }
+                                            aria-label="Copy invoice number"
+                                            title="Copy invoice number"
+                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-[11px] font-medium transition-colors cursor-pointer print:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                        >
+                                            {copiedKey === "invoice-no" ? (
+                                                <>
+                                                    <Check
+                                                        size={12}
+                                                        aria-hidden="true"
+                                                        className="text-emerald-600"
+                                                    />
+                                                    <span className="text-emerald-700">Copied</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Copy size={12} aria-hidden="true" />
+                                                    <span>Copy</span>
+                                                </>
+                                            )}
+                                        </button>
+                                    )}
+                                </div>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    {analytics.isExchange ? "Exchange Outbound Sale" : "Direct POS Sale"} •{" "}
+                                    <span className="font-medium text-slate-700">
+                                        {analytics.items.length}{" "}
+                                        {analytics.items.length === 1 ? "line item" : "line items"} (
+                                        {analytics.totalUnits}{" "}
+                                        {analytics.totalUnits === 1 ? "unit" : "units"})
+                                    </span>
+                                </p>
                             </div>
                         </div>
-                    </div>
 
-                    <div className="sm:text-right">
-                        <span className="text-xs uppercase font-extrabold tracking-widest text-blue-600 block mb-1">
-                            Sales Invoice
-                        </span>
-                        <div className="font-mono text-lg sm:text-xl font-bold text-slate-900">
-                            {sale.invoiceNo}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-1 flex items-center sm:justify-end gap-1.5">
-                            <Clock size={13} className="text-slate-400" />
-                            <span>{formatSaleDate(sale.createdAt || sale.saleDate)}</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Customer & Payment Meta Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                    <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                            Customer
-                        </span>
-                        <div className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                            <User size={14} className="text-slate-400 shrink-0" />
-                            <span>{sale.customer?.name || "Walk-In Customer"}</span>
-                        </div>
-                        <div className="text-slate-500 mt-0.5 flex items-center gap-1.5">
-                            <Phone size={13} className="text-slate-400 shrink-0" />
-                            <span>{sale.customer?.phone || "No phone provided"}</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                            Price Type
-                        </span>
-                        <div>
-                            <span className={`badge badge-sm font-bold uppercase ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-amber-100 text-amber-800 border-amber-300'}`}>
-                                {(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'Retail' : 'MRP'}
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${paymentMeta.cls}`}
+                            >
+                                <PaymentIcon size={13} aria-hidden="true" />
+                                {paymentMeta.label}
                             </span>
-                        </div>
-                        <span className="text-[11px] text-slate-500 mt-1 block">Invoice tier</span>
-                    </div>
 
-                    <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                            Payment Method
-                        </span>
-                        <div className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                            <CreditCard size={14} className="text-blue-500 shrink-0" />
-                            <span>{sale.paymentMethod || "Cash"}</span>
-                        </div>
-                        <span className="text-[11px] text-slate-500">Method applied at POS</span>
-                    </div>
+                            <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                                    analytics.isExchange
+                                        ? "bg-teal-50 text-teal-700 border-teal-200"
+                                        : "bg-blue-50 text-blue-700 border-blue-200"
+                                }`}
+                            >
+                                {analytics.isExchange ? (
+                                    <ArrowRightLeft size={12} aria-hidden="true" />
+                                ) : (
+                                    <ShoppingBag size={12} aria-hidden="true" />
+                                )}
+                                {analytics.isExchange ? "Device Exchange" : "Direct POS"}
+                            </span>
 
-                    <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                            Payment Status
-                        </span>
-                        <div>
-                            {sale.paymentStatus === "paid" ? (
-                                <span className="badge badge-sm badge-success font-bold text-white gap-1">
-                                    <CheckCircle2 size={12} /> Paid in Full
+                            <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                                    analytics.priceTier === "Retail"
+                                        ? "bg-sky-50 text-sky-700 border-sky-200"
+                                        : "bg-amber-50 text-amber-800 border-amber-200"
+                                }`}
+                            >
+                                <Tag size={12} aria-hidden="true" />
+                                {analytics.priceTier} Price
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border bg-slate-50 text-slate-700 border-slate-200 text-xs font-semibold capitalize">
+                                <CheckCircle2 size={12} aria-hidden="true" className="text-slate-500" />
+                                {sale.orderStatus || "completed"}
+                            </span>
+
+                            {analytics.allImeiRows.length > 0 && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border bg-slate-50 text-slate-700 border-slate-200 text-xs font-medium">
+                                    <Smartphone size={12} aria-hidden="true" className="text-slate-500" />
+                                    IMEI Tracked
                                 </span>
-                            ) : (
-                                <span className="badge badge-sm badge-error font-bold text-white gap-1">
-                                    <AlertCircle size={12} /> Payment Due
+                            )}
+
+                            {returnMeta && (
+                                <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${returnMeta.cls}`}
+                                >
+                                    <RotateCcw size={12} aria-hidden="true" />
+                                    {returnMeta.label}
                                 </span>
                             )}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-1">
-                            Due: <span className="font-bold text-rose-600">{fmt(sale.dueAmount)}</span>
-                        </div>
                     </div>
 
-                    <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                            Order Status
-                        </span>
-                        <div>
-                            <span className="badge badge-sm bg-slate-200 text-slate-800 font-bold capitalize">
-                                {sale.orderStatus || "Completed"}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-x-6 gap-y-2 text-xs text-slate-600 lg:text-right border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 shrink-0">
+                        <div className="flex lg:justify-end items-center gap-1.5">
+                            <Calendar size={13} aria-hidden="true" className="text-slate-400" />
+                            <span>Sale Date:</span>
+                            <strong className="font-semibold text-slate-900 font-mono tabular-nums">
+                                {formatDate(sale.saleDate || sale.createdAt)}
+                            </strong>
+                        </div>
+                        <div className="flex lg:justify-end items-center gap-1.5">
+                            <Clock size={13} aria-hidden="true" className="text-slate-400" />
+                            <span>Recorded:</span>
+                            <span className="font-mono tabular-nums text-slate-700">
+                                {formatDate(sale.createdAt || sale.saleDate, "dd MMM yyyy, hh:mm a")}
                             </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-1">
-                            Return: <span className="capitalize">{sale.returnStatus || "None"}</span>
+                        <div className="flex lg:justify-end items-center gap-1.5">
+                            <CreditCard size={13} aria-hidden="true" className="text-slate-400" />
+                            <span>Method:</span>
+                            <span className="font-semibold text-slate-800">
+                                {sale.paymentMethod || "Cash"}
+                            </span>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                {/* Items Purchased Table */}
+            {/* 4-Column Executive KPI Strip */}
+            <section
+                aria-label="Sale key metrics"
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+            >
+                {/* KPI 1: Net Sale Value */}
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs print:shadow-none print:border-slate-300">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Net Sale Value
+                        </p>
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <Wallet size={16} aria-hidden="true" />
+                        </div>
+                    </div>
+                    <p className="mt-2.5 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+                        {fmt(analytics.totalPayable)}
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-500 font-mono tabular-nums">
+                        Subtotal {fmt(analytics.subtotal)}
+                        {analytics.discountAmount > 0 ? ` • -${fmt(analytics.discountAmount)} disc` : ""}
+                        {analytics.deliveryFee > 0 ? ` • +${fmt(analytics.deliveryFee)} del` : ""}
+                    </p>
+                </div>
+
+                {/* KPI 2: Payment Settlement */}
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs print:shadow-none print:border-slate-300">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Payment Settlement
+                        </p>
+                        <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                                analytics.dueAmount > 0
+                                    ? "bg-amber-50 text-amber-700"
+                                    : "bg-emerald-50 text-emerald-600"
+                            }`}
+                        >
+                            <CreditCard size={16} aria-hidden="true" />
+                        </div>
+                    </div>
+                    <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                        <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
+                            {fmt(analytics.paidAmount)}
+                        </p>
+                        <span
+                            className={`text-xs font-semibold font-mono tabular-nums ${
+                                analytics.dueAmount > 0 ? "text-rose-600" : "text-emerald-600"
+                            }`}
+                        >
+                            {analytics.dueAmount > 0 ? `Due ${fmt(analytics.dueAmount)}` : "Settled"}
+                        </span>
+                    </div>
+                    <div className="mt-2.5 space-y-1">
+                        <div
+                            role="progressbar"
+                            aria-label="Payment collection progress"
+                            aria-valuenow={analytics.paidPercent}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"
+                        >
+                            <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                    analytics.dueAmount > 0 ? "bg-amber-500" : "bg-emerald-500"
+                                }`}
+                                style={{ width: `${analytics.paidPercent}%` }}
+                            />
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+                            {analytics.paidPercent}% collected • {analytics.payments.length}{" "}
+                            {analytics.payments.length === 1 ? "entry" : "entries"}
+                        </p>
+                    </div>
+                </div>
+
+                {/* KPI 3: Units & Fulfillment */}
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs print:shadow-none print:border-slate-300">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Units 
+                        </p>
+                        <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                            <Boxes size={16} aria-hidden="true" />
+                        </div>
+                    </div>
+                    <p className="mt-2.5 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+                        {analytics.totalUnits}{" "}
+                        <span className="text-sm font-semibold text-slate-500 font-sans">
+                            {analytics.totalUnits === 1 ? "Unit" : "Units"} across{" "}
+                            {analytics.items.length}{" "}
+                            {analytics.items.length === 1 ? "Item" : "Items"}
+                        </span>
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold font-mono tabular-nums">
+                            {analytics.activeUnits} Active
+                        </span>
+                        {analytics.returnedUnits > 0 && (
+                            <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-semibold font-mono tabular-nums">
+                                {analytics.returnedUnits} Returned
+                            </span>
+                        )}
+                        {analytics.allImeiRows.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-semibold font-mono tabular-nums">
+                                {analytics.allImeiRows.length} IMEIs
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                {/* KPI 4: Net Profit & Margin (Internal Only - Hidden on Print) */}
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs print:hidden">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Net Profit &amp; Margin
+                        </p>
+                        <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                                analytics.grossProfit < 0
+                                    ? "bg-rose-50 text-rose-600"
+                                    : "bg-teal-50 text-teal-700"
+                            }`}
+                        >
+                            <TrendingUp size={16} aria-hidden="true" />
+                        </div>
+                    </div>
+                    <p
+                        className={`mt-2.5 text-2xl font-bold font-mono tabular-nums ${
+                            analytics.grossProfit < 0 ? "text-rose-600" : "text-teal-700"
+                        }`}
+                    >
+                        {analytics.grossProfit > 0 ? "+" : ""}
+                        {fmt(analytics.grossProfit)}
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-500 font-mono tabular-nums">
+                        COGS {fmt(analytics.totalCost)} • Margin {analytics.profitMargin}%
+                    </p>
+                </div>
+            </section>
+
+            {/* 2-Column Customer & Deal Context Grid */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Customer Profile Card */}
+                <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs print:shadow-none print:border-slate-300 flex flex-col justify-between gap-4">
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <User size={16} aria-hidden="true" className="text-blue-600" />
+                                Customer Profile
+                            </h2>
+                            <span className="px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-700 border-slate-200 text-[11px] font-semibold">
+                                {sale.customer?.phone ? "Registered" : "Walk-In"}
+                            </span>
+                        </div>
+
+                        <div className="space-y-2.5 text-xs">
+                            <div className="text-base font-bold text-slate-900">
+                                {sale.customer?.name || "Walk-In Customer"}
+                            </div>
+
+                            <div className="flex items-center gap-2 text-slate-600">
+                                <Phone size={14} aria-hidden="true" className="text-slate-400 shrink-0" />
+                                {sale.customer?.phone ? (
+                                    <div className="inline-flex items-center gap-1.5 font-mono text-slate-800">
+                                        <span>{sale.customer.phone}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleCopy(sale.customer.phone, "cust-phone", "Phone")
+                                            }
+                                            aria-label="Copy customer phone"
+                                            className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
+                                        >
+                                            {copiedKey === "cust-phone" ? (
+                                                <Check
+                                                    size={12}
+                                                    aria-hidden="true"
+                                                    className="text-emerald-600"
+                                                />
+                                            ) : (
+                                                <Copy size={12} aria-hidden="true" />
+                                            )}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <span className="text-slate-400 italic">No phone provided</span>
+                                )}
+                            </div>
+
+                            {sale.customer?.address && (
+                                <div className="flex items-start gap-2 text-slate-600">
+                                    <MapPin
+                                        size={14}
+                                        aria-hidden="true"
+                                        className="text-slate-400 shrink-0 mt-0.5"
+                                    />
+                                    <span>{sale.customer.address}</span>
+                                </div>
+                            )}
+
+                            {sale.customer?.nid && (
+                                <div className="flex items-center gap-2 text-slate-600">
+                                    <FileText
+                                        size={14}
+                                        aria-hidden="true"
+                                        className="text-slate-400 shrink-0"
+                                    />
+                                    <span>NID:</span>
+                                    <span className="font-mono text-slate-800">{sale.customer.nid}</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {sale.customerSummary && (
+                        <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-xs print:hidden">
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                                <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                                    Orders
+                                </span>
+                                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                                    {sale.customerSummary.totalOrders}
+                                </span>
+                            </div>
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                                <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                                    Lifetime Spend
+                                </span>
+                                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                                    {fmt(sale.customerSummary.totalSpent)}
+                                </span>
+                            </div>
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                                <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                                    Total Due
+                                </span>
+                                <span
+                                    className={`font-mono font-bold tabular-nums ${
+                                        sale.customerSummary.totalDue > 0
+                                            ? "text-rose-600"
+                                            : "text-emerald-700"
+                                    }`}
+                                >
+                                    {fmt(sale.customerSummary.totalDue)}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Right Context Card: Inbound Exchange Device OR Warranty & Channel Overview */}
+                <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs print:shadow-none print:border-slate-300 flex flex-col justify-between gap-4">
+                    {analytics.isExchange && sale.exchangeDevice ? (
+                        <>
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                    <ArrowRightLeft
+                                        size={16}
+                                        aria-hidden="true"
+                                        className="text-teal-600"
+                                    />
+                                    Inbound Exchange Device (Customer → Shop)
+                                </h2>
+                                {analytics.exchangeSlug && (
+                                    <Link
+                                        href={`/all-exchange/${analytics.exchangeSlug}`}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 print:hidden"
+                                    >
+                                        View Record
+                                        <ExternalLink size={12} aria-hidden="true" />
+                                    </Link>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+                                    <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                                        Device &amp; Variant
+                                    </span>
+                                    <p className="font-bold text-slate-900 text-sm">
+                                        {sale.exchangeDevice.productName || "Exchange Device"}
+                                    </p>
+                                    <p className="text-slate-600">
+                                        {sale.exchangeDevice.variantTitle || "Standard"} •{" "}
+                                        <span className="capitalize">
+                                            {sale.exchangeDevice.condition || "used"}
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <div className="rounded-xl bg-teal-50/70 border border-teal-200/80 p-3 space-y-1">
+                                    <span className="text-[10px] font-semibold uppercase text-teal-700 block">
+                                        Exchange Credit Applied
+                                    </span>
+                                    <p className="font-mono font-bold text-teal-900 text-lg tabular-nums">
+                                        {fmt(sale.exchangeCredit || sale.exchangeDevice.exchangeValue)}
+                                    </p>
+                                    <p className="text-teal-700">
+                                        Ref:{" "}
+                                        <span className="font-mono font-semibold">
+                                            {sale.exchangeDevice.purchaseInvoiceNo ||
+                                                sale.exchangeNo ||
+                                                "—"}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            {(sale.exchangeDevice.imei1 || sale.exchangeDevice.imei2) && (
+                                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 text-xs">
+                                    <span className="text-slate-500 font-medium">Inbound IMEIs:</span>
+                                    {sale.exchangeDevice.imei1 && (
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800">
+                                            <span>IMEI 1: {sale.exchangeDevice.imei1}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleCopy(
+                                                        sale.exchangeDevice.imei1,
+                                                        "ex-im1",
+                                                        "Exchange IMEI 1"
+                                                    )
+                                                }
+                                                aria-label="Copy inbound IMEI 1"
+                                                className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
+                                            >
+                                                {copiedKey === "ex-im1" ? (
+                                                    <Check
+                                                        size={12}
+                                                        aria-hidden="true"
+                                                        className="text-emerald-600"
+                                                    />
+                                                ) : (
+                                                    <Copy size={12} aria-hidden="true" />
+                                                )}
+                                            </button>
+                                        </span>
+                                    )}
+                                    {sale.exchangeDevice.imei2 && (
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800">
+                                            <span>IMEI 2: {sale.exchangeDevice.imei2}</span>
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <>
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                    <ShieldCheck
+                                        size={16}
+                                        aria-hidden="true"
+                                        className="text-blue-600"
+                                    />
+                                    Order &amp; Warranty Coverage
+                                </h2>
+                                <span className="text-xs text-slate-500 font-medium">
+                                    {analytics.warrantyItems.length}{" "}
+                                    {analytics.warrantyItems.length === 1
+                                        ? "covered item"
+                                        : "covered items"}
+                                </span>
+                            </div>
+
+                            {analytics.warrantyItems.length === 0 ? (
+                                <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-500">
+                                    No manufacturer or shop warranty period is attached to the items in
+                                    this order.
+                                </div>
+                            ) : (
+                                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                                    {analytics.warrantyItems.map((wi) => (
+                                        <div
+                                            key={wi.key}
+                                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="font-semibold text-slate-900 truncate">
+                                                    {wi.name}
+                                                </p>
+                                                {wi.variantTitle && (
+                                                    <p className="text-[11px] text-slate-500 truncate">
+                                                        {wi.variantTitle}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono font-semibold text-slate-700">
+                                                    {wi.warrantyMonths} Mo
+                                                </span>
+                                                {wi.warrantyExpiry && (
+                                                    <span
+                                                        className={`px-2 py-0.5 rounded-md border font-medium ${
+                                                            wi.warrantyActive
+                                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                : "bg-slate-100 text-slate-500 border-slate-200"
+                                                        }`}
+                                                    >
+                                                        {wi.warrantyActive ? "Valid until " : "Expired "}
+                                                        {formatDate(wi.warrantyExpiry)}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                                <span>
+                                    Channel:{" "}
+                                    <strong className="text-slate-800">Direct POS Checkout</strong>
+                                </span>
+                                <span>
+                                    Pricing Tier:{" "}
+                                    <strong className="text-slate-800">{analytics.priceTier}</strong>
+                                </span>
+                            </div>
+                        </>
+                    )}
+                </div>
+            </section>
+
+            {/* Sold Items Breakdown Table */}
+            <section className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs print:shadow-none print:border-slate-300 overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <Package size={16} aria-hidden="true" className="text-blue-600" />
+                            Sold Items Breakdown
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono tabular-nums">
+                                {analytics.items.length}
+                            </span>
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Line-by-line sold products, pricing, warranty coverage, and internal margin.
+                        </p>
+                    </div>
+
+                    {analytics.items.length > 4 && (
+                        <div className="relative w-full sm:w-64 print:hidden">
+                            <Search
+                                size={14}
+                                aria-hidden="true"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                                type="text"
+                                value={itemSearch}
+                                onChange={(e) => setItemSearch(e.target.value)}
+                                placeholder="Filter items or barcode..."
+                                aria-label="Filter sold items or barcode"
+                                className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                            />
+                            {itemSearch && (
+                                <button
+                                    type="button"
+                                    onClick={() => setItemSearch("")}
+                                    aria-label="Clear item filter"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                >
+                                    <X size={13} aria-hidden="true" />
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+
                 <div className="overflow-x-auto">
-                    <table className="table table-sm w-full border border-slate-200 rounded-xl overflow-hidden">
+                    <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr className="bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
-                                <th className="text-center w-12">#</th>
-                                <th>Item Description</th>
-                                <th className="text-center">Serial / IMEI</th>
-                                <th className="text-center">Warranty</th>
-                                <th className="text-right">Unit Price</th>
-                                <th className="text-center">Qty</th>
-                                <th className="text-right">Line Total</th>
+                            <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                                <th className="py-3 px-4 font-semibold w-10">#</th>
+                                <th className="py-3 px-4 font-semibold">Product &amp; Variant</th>
+                                <th className="py-3 px-4 font-semibold">Barcode</th>
+                                <th className="py-3 px-4 font-semibold">Warranty</th>
+                                <th className="py-3 px-4 font-semibold text-right">Unit Price</th>
+                                <th className="py-3 px-4 font-semibold text-center">Qty</th>
+                                <th className="py-3 px-4 font-semibold text-right">Line Total</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {items.map((item, idx) => {
-                                const imeis = Array.isArray(item.imeis) ? item.imeis : [];
-                                const imeiStrings = imeis
-                                    .map((i) => {
-                                        if (typeof i === "object" && i !== null) {
-                                            return [i.imei1, i.imei2].filter(Boolean).join(" / ");
-                                        }
-                                        return String(i || "");
-                                    })
-                                    .filter(Boolean);
+                        <tbody className="divide-y divide-slate-100">
+                            {filteredItems.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="py-8 text-center text-slate-500">
+                                        No items match your filter.
+                                    </td>
+                                </tr>
+                            ) : (
+                                filteredItems.map((item, idx) => {
+                                    const thumbUrl = resolveThumbUrl(item.resolvedImage || item.image);
+                                    const qty = Math.max(1, Number(item.quantity) || 1);
+                                    const returnedQty = Math.max(0, Number(item.returnedQuantity) || 0);
+                                    const lineTotal =
+                                        Number(item.total ?? (Number(item.unitPrice) || 0) * qty) || 0;
+                                    const hasProfit =
+                                        item.lineProfit !== undefined && item.lineProfit !== null;
 
-                                return (
-                                    <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
-                                        <td className="text-center font-medium text-slate-400 text-xs">
-                                            {idx + 1}
-                                        </td>
-                                        <td>
-                                            <div className="font-bold text-slate-900 text-sm">
-                                                {item.name || "Item"}
-                                            </div>
-                                            <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-2">
-                                                {item.brand && <span>Brand: {item.brand}</span>}
-                                                {item.variantTitle && (
-                                                    <span className="badge badge-xs bg-slate-100 border-slate-200">
-                                                        {item.variantTitle}
-                                                    </span>
-                                                )}
-                                                {item.barcode && (
-                                                    <span className="font-mono text-[11px] text-slate-400">
-                                                        Barcode: {item.barcode}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </td>
-
-                                        <td className="text-center text-xs">
-                                            {imeiStrings.length > 0 ? (
-                                                <div className="flex flex-col gap-0.5">
-                                                    {imeiStrings.map((im, iIdx) => (
-                                                        <span
-                                                            key={iIdx}
-                                                            className="font-mono text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200"
-                                                        >
-                                                            {im}
-                                                        </span>
-                                                    ))}
+                                    return (
+                                        <tr
+                                            key={`${item.productId || "it"}-${item.variantId || idx}-${idx}`}
+                                            className="hover:bg-slate-50/70 transition-colors"
+                                        >
+                                            <td className="py-3.5 px-4 font-mono text-slate-400 tabular-nums align-top">
+                                                {idx + 1}
+                                            </td>
+                                            <td className="py-3.5 px-4 align-top">
+                                                <div className="flex items-start gap-3">
+                                                    <div className="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                                                        {thumbUrl ? (
+                                                            /* eslint-disable-next-line @next/next/no-img-element */
+                                                            <img
+                                                                src={thumbUrl}
+                                                                alt={item.name || "Product"}
+                                                                className="w-full h-full object-contain p-1"
+                                                            />
+                                                        ) : (
+                                                            <Package
+                                                                size={18}
+                                                                aria-hidden="true"
+                                                                className="text-slate-300"
+                                                            />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0 space-y-1">
+                                                        {item.productId ? (
+                                                            <Link
+                                                                href={`/product/${item.productId}`}
+                                                                className="font-semibold text-slate-900 hover:text-blue-600 text-sm transition-colors inline-flex items-center gap-1"
+                                                            >
+                                                                <span>{item.name || "Item"}</span>
+                                                                <ExternalLink
+                                                                    size={11}
+                                                                    aria-hidden="true"
+                                                                    className="text-slate-400 print:hidden"
+                                                                />
+                                                            </Link>
+                                                        ) : (
+                                                            <div className="font-semibold text-slate-900 text-sm">
+                                                                {item.name || "Item"}
+                                                            </div>
+                                                        )}
+                                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                                                            {item.brand && <span>{item.brand}</span>}
+                                                            {item.model && (
+                                                                <span>
+                                                                    {item.brand ? "• " : ""}
+                                                                    {item.model}
+                                                                </span>
+                                                            )}
+                                                            {item.variantTitle && (
+                                                                <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-medium">
+                                                                    {item.variantTitle}
+                                                                </span>
+                                                            )}
+                                                            {item.category && (
+                                                                <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100 text-blue-700">
+                                                                    {item.category}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            ) : (
-                                                <span className="text-slate-400 italic text-[11px]">—</span>
-                                            )}
-                                        </td>
-
-                                        <td className="text-center text-xs">
-                                            {item.warranty > 0 ? (
-                                                <span className="badge badge-xs bg-emerald-50 text-emerald-700 border-emerald-200 font-medium">
-                                                    {item.warranty} Months
-                                                </span>
-                                            ) : (
-                                                <span className="text-slate-400 text-[11px]">No warranty</span>
-                                            )}
-                                        </td>
-
-                                        <td className="text-right text-xs font-semibold text-slate-700">
-                                            {fmt(item.unitPrice)}
-                                        </td>
-
-                                        <td className="text-center text-xs font-bold text-slate-800">
-                                            {item.quantity || 1}
-                                        </td>
-
-                                        <td className="text-right text-sm font-extrabold text-slate-900">
-                                            {fmt(item.total || (item.unitPrice || 0) * (item.quantity || 1))}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
+                                            </td>
+                                            <td className="py-3.5 px-4 align-top">
+                                                {item.barcode ? (
+                                                    <div className="inline-flex items-center gap-1.5 font-mono text-slate-700 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg">
+                                                        <Barcode
+                                                            size={13}
+                                                            aria-hidden="true"
+                                                            className="text-slate-400"
+                                                        />
+                                                        <span>{item.barcode}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleCopy(
+                                                                    item.barcode,
+                                                                    `bar-${idx}`,
+                                                                    "Barcode"
+                                                                )
+                                                            }
+                                                            aria-label={`Copy barcode ${item.barcode}`}
+                                                            className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
+                                                        >
+                                                            {copiedKey === `bar-${idx}` ? (
+                                                                <Check
+                                                                    size={12}
+                                                                    aria-hidden="true"
+                                                                    className="text-emerald-600"
+                                                                />
+                                                            ) : (
+                                                                <Copy size={12} aria-hidden="true" />
+                                                            )}
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-slate-400">—</span>
+                                                )}
+                                            </td>
+                                            <td className="py-3.5 px-4 align-top">
+                                                {Number(item.warranty) > 0 ? (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+                                                        <ShieldCheck size={12} aria-hidden="true" />
+                                                        {item.warranty} Mo
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-400">None</span>
+                                                )}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
+                                                <div className="font-semibold text-slate-900">
+                                                    {fmt(item.unitPrice)}
+                                                </div>
+                                                {item.resolvedUnitCost !== undefined && (
+                                                    <div className="text-[11px] text-slate-400 mt-0.5 print:hidden">
+                                                        Cost: {fmt(item.resolvedUnitCost)}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-center align-top font-mono tabular-nums">
+                                                <div className="font-bold text-slate-900">{qty}</div>
+                                                {returnedQty > 0 && (
+                                                    <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">
+                                                        {returnedQty} Ret
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-right align-top font-mono tabular-nums">
+                                                <div className="font-bold text-slate-900">
+                                                    {fmt(lineTotal)}
+                                                </div>
+                                                {hasProfit && (
+                                                    <div
+                                                        className={`text-[11px] font-semibold mt-0.5 print:hidden ${
+                                                            Number(item.lineProfit) < 0
+                                                                ? "text-rose-600"
+                                                                : "text-teal-700"
+                                                        }`}
+                                                    >
+                                                        {Number(item.lineProfit) >= 0 ? "+" : ""}
+                                                        {fmt(item.lineProfit)} profit
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
                         </tbody>
+                        <tfoot>
+                            <tr className="bg-slate-50 border-t border-slate-200 font-semibold text-slate-900">
+                                <td colSpan={5} className="py-3 px-4 text-right text-xs">
+                                    Items Subtotal ({analytics.items.length}{" "}
+                                    {analytics.items.length === 1 ? "Line" : "Lines"})
+                                </td>
+                                <td className="py-3 px-4 text-center font-mono tabular-nums text-xs">
+                                    {analytics.totalUnits}
+                                </td>
+                                <td className="py-3 px-4 text-right font-mono tabular-nums text-sm">
+                                    {fmt(analytics.subtotal)}
+                                </td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
+            </section>
 
-                {/* Financial Summary Calculation Breakdown */}
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pt-4 border-t border-slate-200">
-                    <div className="space-y-2 text-xs text-slate-500 max-w-sm">
-                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                            <h4 className="font-bold text-slate-700 text-xs uppercase tracking-wider">
-                                Payment Note
-                            </h4>
-                            <p>
-                                Thank you for shopping with Mr. Tech World! Please preserve this invoice for
-                                product warranty claims and official returns.
+            {/* Hardware IMEI / Serial Registry */}
+            {analytics.allImeiRows.length > 0 && (
+                <section className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs print:shadow-none print:border-slate-300 overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <Smartphone size={16} aria-hidden="true" className="text-blue-600" />
+                                Hardware IMEI / Serial Registry
+                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono tabular-nums">
+                                    {analytics.allImeiRows.length}
+                                </span>
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Individual serialized units dispatched on this invoice.
                             </p>
                         </div>
+
+                        {analytics.allImeiRows.length > 5 && (
+                            <div className="relative w-full lg:w-64 print:hidden">
+                                <Search
+                                    size={14}
+                                    aria-hidden="true"
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                                />
+                                <input
+                                    type="text"
+                                    value={imeiSearch}
+                                    onChange={(e) => setImeiSearch(e.target.value)}
+                                    placeholder="Search IMEI or product..."
+                                    aria-label="Search IMEI or product"
+                                    className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                                />
+                                {imeiSearch && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setImeiSearch("")}
+                                        aria-label="Clear IMEI search"
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                    >
+                                        <X size={13} aria-hidden="true" />
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
 
-                    <div className="w-full sm:w-80 space-y-2 text-xs">
-                        <div className="flex justify-between text-slate-600">
-                            <span>Subtotal ({sale.totalCartItems || items.length} items):</span>
-                            <span className="font-semibold text-slate-800">{fmt(sale.subtotal)}</span>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                                    <th className="py-2.5 px-4 font-semibold w-10">#</th>
+                                    <th className="py-2.5 px-4 font-semibold">Product &amp; Variant</th>
+                                    <th className="py-2.5 px-4 font-semibold">IMEI 1</th>
+                                    <th className="py-2.5 px-4 font-semibold">IMEI 2</th>
+                                    <th className="py-2.5 px-4 font-semibold">Warranty Until</th>
+                                    <th className="py-2.5 px-4 font-semibold text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {filteredImeis.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-6 text-center text-slate-500">
+                                            No IMEIs match your search.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredImeis.map((row, idx) => (
+                                        <tr key={row.id} className="hover:bg-slate-50/70 transition-colors">
+                                            <td className="py-3 px-4 font-mono text-slate-400 tabular-nums">
+                                                {idx + 1}
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <div className="font-semibold text-slate-900">
+                                                    {row.productName}
+                                                </div>
+                                                <div className="text-[11px] text-slate-500">
+                                                    {row.variantTitle}
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-4 font-mono text-slate-900">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <span>{row.imei1}</span>
+                                                    {row.imei1 !== "—" && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleCopy(row.imei1, `im1-${row.id}`, "IMEI 1")
+                                                            }
+                                                            aria-label={`Copy IMEI ${row.imei1}`}
+                                                            className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
+                                                        >
+                                                            {copiedKey === `im1-${row.id}` ? (
+                                                                <Check
+                                                                    size={12}
+                                                                    aria-hidden="true"
+                                                                    className="text-emerald-600"
+                                                                />
+                                                            ) : (
+                                                                <Copy size={12} aria-hidden="true" />
+                                                            )}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-4 font-mono text-slate-700">
+                                                {row.imei2 ? (
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <span>{row.imei2}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleCopy(row.imei2, `im2-${row.id}`, "IMEI 2")
+                                                            }
+                                                            aria-label={`Copy IMEI 2 ${row.imei2}`}
+                                                            className="text-slate-400 hover:text-blue-600 cursor-pointer print:hidden"
+                                                        >
+                                                            {copiedKey === `im2-${row.id}` ? (
+                                                                <Check
+                                                                    size={12}
+                                                                    aria-hidden="true"
+                                                                    className="text-emerald-600"
+                                                                />
+                                                            ) : (
+                                                                <Copy size={12} aria-hidden="true" />
+                                                            )}
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-slate-400">—</span>
+                                                )}
+                                            </td>
+                                            <td className="py-3 px-4 text-slate-600 font-mono tabular-nums">
+                                                {row.warrantyExpiry
+                                                    ? formatDate(row.warrantyExpiry)
+                                                    : "No warranty"}
+                                            </td>
+                                            <td className="py-3 px-4 text-right">
+                                                <span
+                                                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-semibold ${
+                                                        row.isReturned
+                                                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                                                            : "bg-sky-50 text-sky-700 border-sky-200"
+                                                    }`}
+                                                >
+                                                    {row.isReturned ? "Returned" : "Sold"}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            )}
+
+            {/* 2-Column Payment Ledger & Financial Summary */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Payment Ledger */}
+                <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl shadow-2xs print:shadow-none print:border-slate-300 overflow-hidden flex flex-col">
+                    <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <CreditCard size={16} aria-hidden="true" className="text-blue-600" />
+                            Payment Ledger
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-mono tabular-nums">
+                                {analytics.payments.length}
+                            </span>
+                        </h2>
+                    </div>
+
+                    {analytics.payments.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-slate-500 flex-1 flex items-center justify-center">
+                            No payment entries recorded for this sale.
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto flex-1">
+                            <table className="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                                        <th className="py-2.5 px-4 font-semibold">Payment ID</th>
+                                        <th className="py-2.5 px-4 font-semibold">Date</th>
+                                        <th className="py-2.5 px-4 font-semibold">Method</th>
+                                        <th className="py-2.5 px-4 font-semibold">Note</th>
+                                        <th className="py-2.5 px-4 font-semibold text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {analytics.payments.map((pay, idx) => (
+                                        <tr
+                                            key={`${pay.paymentId || idx}-${idx}`}
+                                            className="hover:bg-slate-50/70 transition-colors"
+                                        >
+                                            <td className="py-3 px-4 font-mono font-semibold text-slate-700">
+                                                {pay.paymentId || `PAY-${idx + 1}`}
+                                            </td>
+                                            <td className="py-3 px-4 font-mono text-slate-600 tabular-nums whitespace-nowrap">
+                                                {formatDate(pay.date || sale.createdAt)}
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <span
+                                                    className={`px-2 py-0.5 rounded-md font-medium ${
+                                                        pay.method === "Exchange"
+                                                            ? "bg-teal-50 text-teal-700 border border-teal-200"
+                                                            : "bg-slate-100 text-slate-700"
+                                                    }`}
+                                                >
+                                                    {pay.method || "Cash"}
+                                                </span>
+                                            </td>
+                                            <td className="py-3 px-4 text-slate-600">
+                                                {pay.note || "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                                                {fmt(pay.amount)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+
+                {/* Financial & Settlement Summary */}
+                <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs print:shadow-none print:border-slate-300 space-y-4">
+                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <FileText size={16} aria-hidden="true" className="text-blue-600" />
+                        Financial &amp; Settlement Summary
+                    </h2>
+
+                    <dl className="space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between text-slate-600">
+                            <dt>
+                                Goods Subtotal ({analytics.totalUnits}{" "}
+                                {analytics.totalUnits === 1 ? "unit" : "units"})
+                            </dt>
+                            <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                                {fmt(analytics.subtotal)}
+                            </dd>
                         </div>
 
-                        {Number(sale.discountAmount) > 0 && (
-                            <div className="flex justify-between text-rose-600 font-medium">
-                                <span>
-                                    Discount ({sale.discountType === "percent" ? `${sale.discountValue}%` : "Flat"}):
-                                </span>
-                                <span>- {fmt(sale.discountAmount)}</span>
+                        {analytics.discountAmount > 0 && (
+                            <div className="flex items-center justify-between text-rose-600 font-medium">
+                                <dt>
+                                    Discount (
+                                    {sale.discountType === "percent"
+                                        ? `${sale.discountValue || 0}%`
+                                        : "Flat"}
+                                    )
+                                </dt>
+                                <dd className="font-mono tabular-nums">
+                                    - {fmt(analytics.discountAmount)}
+                                </dd>
                             </div>
                         )}
 
-                        {Number(sale.deliveryFee) > 0 && (
-                            <div className="flex justify-between text-slate-600">
-                                <span>Delivery Fee:</span>
-                                <span className="font-semibold text-slate-800">+{fmt(sale.deliveryFee)}</span>
+                        {analytics.deliveryFee > 0 && (
+                            <div className="flex items-center justify-between text-slate-600">
+                                <dt>Delivery Fee</dt>
+                                <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                                    + {fmt(analytics.deliveryFee)}
+                                </dd>
                             </div>
                         )}
 
-                        <div className="border-t border-slate-200 pt-2 flex justify-between text-sm sm:text-base font-extrabold text-slate-900">
-                            <span>Total Payable (Sold Amount):</span>
-                            <span className="text-blue-700">{fmt(sale.totalPayable)}</span>
+                        <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-sm font-bold text-slate-900">
+                            <dt>Total Payable</dt>
+                            <dd className="font-mono tabular-nums text-blue-700">
+                                {fmt(analytics.totalPayable)}
+                            </dd>
                         </div>
 
-                        <div className="flex justify-between text-xs text-emerald-700 font-bold">
-                            <span>Paid / Collected Amount:</span>
-                            <span>{fmt(sale.paidAmount)}</span>
+                        <div className="flex items-center justify-between text-emerald-700 font-semibold">
+                            <dt>Total Paid / Collected</dt>
+                            <dd className="font-mono tabular-nums">{fmt(analytics.paidAmount)}</dd>
                         </div>
-
-                        {Number(sale.dueAmount) > 0 && (
-                            <div className="flex justify-between text-xs text-rose-600 font-bold">
-                                <span>Due Amount (বাকি):</span>
-                                <span>{fmt(sale.dueAmount)}</span>
-                            </div>
-                        )}
 
                         {Number(sale.changeDue) > 0 && (
-                            <div className="flex justify-between text-xs text-blue-600 font-semibold">
-                                <span>Change Returned (ফেরত):</span>
-                                <span>{fmt(sale.changeDue)}</span>
+                            <div className="flex items-center justify-between text-blue-600 font-medium">
+                                <dt>Change Returned</dt>
+                                <dd className="font-mono tabular-nums">{fmt(sale.changeDue)}</dd>
                             </div>
                         )}
 
-                        {sale.grossProfit !== undefined && sale.grossProfit !== null && (
-                            <div className="border-t border-dashed border-slate-200 pt-2 mt-2 flex justify-between text-xs font-bold print:hidden">
-                                <span className="text-slate-600">Net Profit (Internal):</span>
-                                <span className={Number(sale.grossProfit) < 0 ? "text-rose-600" : "text-teal-700"}>
-                                    {fmt(sale.grossProfit)}
-                                </span>
+                        {analytics.refundAmount > 0 && (
+                            <div className="flex items-center justify-between text-rose-600 font-semibold">
+                                <dt>Refunded Amount</dt>
+                                <dd className="font-mono tabular-nums">
+                                    - {fmt(analytics.refundAmount)}
+                                </dd>
                             </div>
                         )}
+
+                        <div className="pt-2.5 border-t border-dashed border-slate-200 space-y-1.5 print:hidden">
+                            <div className="flex items-center justify-between text-slate-500">
+                                <dt>Total Cost (COGS)</dt>
+                                <dd className="font-mono font-semibold text-slate-700 tabular-nums">
+                                    {fmt(roundMoney(analytics.totalCost))}
+                                </dd>
+                            </div>
+                            <div className="flex items-center justify-between font-bold">
+                                <dt className="text-slate-700">Net Profit ({analytics.profitMargin}%)</dt>
+                                <dd
+                                    className={`font-mono tabular-nums ${
+                                        analytics.grossProfit < 0 ? "text-rose-600" : "text-teal-700"
+                                    }`}
+                                >
+                                    {analytics.grossProfit > 0 ? "+" : ""}
+                                    {fmt(analytics.grossProfit)}
+                                </dd>
+                            </div>
+                        </div>
+                    </dl>
+
+                    <div
+                        className={`rounded-xl border px-4 py-3 flex items-center justify-between ${
+                            analytics.dueAmount > 0
+                                ? "bg-rose-50 border-rose-200 text-rose-800"
+                                : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        }`}
+                    >
+                        <span className="text-xs font-semibold">
+                            {analytics.dueAmount > 0 ? "Outstanding Customer Due" : "Settled in Full"}
+                        </span>
+                        <span className="text-base font-bold font-mono tabular-nums">
+                            {fmt(analytics.dueAmount)}
+                        </span>
                     </div>
                 </div>
+            </section>
 
-                {/* Print Invoice Footer */}
-                <div className="hidden print:block pt-12 text-center text-xs text-slate-400 border-t border-slate-200 mt-8">
-                    <p>Computer Generated Sales Invoice — Mr. Tech World</p>
-                    <p className="mt-1">Generated on {format(new Date(), "dd MMM yyyy, hh:mm a")}</p>
-                </div>
+            {/* Conditional Customer Return History */}
+            {hasReturns && (
+                <section className="bg-white border border-rose-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs print:shadow-none space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <RotateCcw size={16} aria-hidden="true" className="text-rose-600" />
+                            Customer Return History
+                        </h2>
+                        <div className="flex items-center gap-2 text-xs font-semibold">
+                            {returnMeta && (
+                                <span
+                                    className={`px-2.5 py-0.5 rounded-full border ${returnMeta.cls}`}
+                                >
+                                    {returnMeta.label}
+                                </span>
+                            )}
+                            <span className="font-mono text-rose-700 tabular-nums">
+                                Refunded: {fmt(analytics.refundAmount)}
+                            </span>
+                        </div>
+                    </div>
+
+                    {analytics.returns.length > 0 ? (
+                        <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+                            {analytics.returns.map((ret, rIdx) => (
+                                <div
+                                    key={`${ret.returnId || "ret"}-${rIdx}`}
+                                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/40"
+                                >
+                                    <div className="space-y-0.5">
+                                        <p className="font-semibold text-slate-900">
+                                            {ret.returnNo || ret.returnId || `Return #${rIdx + 1}`}
+                                        </p>
+                                        <p className="text-slate-500">
+                                            {formatDate(ret.returnDate || ret.date)} •{" "}
+                                            {ret.reason || "Customer return"}
+                                        </p>
+                                    </div>
+                                    <span className="font-mono font-bold text-rose-600 tabular-nums">
+                                        {fmt(ret.refundAmount)}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-xs text-slate-500">
+                            Return status is marked as{" "}
+                            <span className="font-semibold capitalize">{sale.returnStatus}</span>.
+                        </p>
+                    )}
+                </section>
+            )}
+
+            {/* Print-Only Footer */}
+            <div className="hidden print:block pt-10 text-center text-xs text-slate-400 border-t border-slate-200 mt-8">
+                <p>Computer Generated Sales Invoice — Mr. Tech World</p>
+                <p className="mt-1">Generated on {format(new Date(), "dd MMM yyyy, hh:mm a")}</p>
             </div>
         </div>
     );

@@ -142,7 +142,7 @@ const SettleDueModal = ({ exchange, isOpen, onClose, onSettled }) => {
                             <span className="text-slate-500">Device / Deal</span>
                             <span className="font-semibold text-slate-800 flex items-center gap-1 truncate">
                                 <ArrowRightLeft size={12} className="text-blue-500 shrink-0" />
-                                <span className="truncate">{exchange.productName || "Trade-In Device"}</span>
+                                <span className="truncate">{exchange.productName || "Exchange Device"}</span>
                             </span>
                         </div>
                         <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between">
