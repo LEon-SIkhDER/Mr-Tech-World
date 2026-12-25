@@ -1225,6 +1225,11 @@ export default function SaleDetailsPage() {
                                                 {item.resolvedUnitCost !== undefined && (
                                                     <div className="text-[11px] text-slate-400 mt-0.5 print:hidden">
                                                         Cost: {fmt(item.resolvedUnitCost)}
+                                                        {Number(item.resolvedExtraUnitCost) > 0 && Number(item.resolvedBaseUnitCost) > 0 && (
+                                                            <span className="block text-[10px] text-slate-400">
+                                                                ({fmt(item.resolvedBaseUnitCost)} + {fmt(item.resolvedExtraUnitCost)} extra)
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 )}
                                             </td>

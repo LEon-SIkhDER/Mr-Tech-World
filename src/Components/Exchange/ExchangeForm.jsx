@@ -2150,7 +2150,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                                                 const matched = selectedVariant.imeis.find((im) => getImeiValue(im) === val) || null;
                                                 setSelectedTargetImei(matched);
                                             }}
-                                            className="w-full px-3 py-2 text-xs font-mono bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-800 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                            className="w-full select px-3 py-2 text-xs font-mono bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-800 disabled:bg-slate-100 disabled:cursor-not-allowed"
                                         >
                                             <option value="">-- Choose IMEI handed to customer --</option>
                                             {selectedVariant.imeis.map((im, idx) => {

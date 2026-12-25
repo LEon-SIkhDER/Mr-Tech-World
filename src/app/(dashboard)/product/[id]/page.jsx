@@ -708,6 +708,11 @@ const ProductDetails = () => {
                                             <div>
                                                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Purchase Unit Cost</span>
                                                 <span className="text-sm font-extrabold text-slate-900">{fmt(batch.purchasePrice)}</span>
+                                                {Number(batch.extraUnitCost) > 0 && (
+                                                    <span className="text-[11px] font-semibold text-amber-700 block">
+                                                        +{fmt(batch.extraUnitCost)} extra/pc
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="pl-4 border-l border-slate-200">
                                                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Remaining Valuation</span>

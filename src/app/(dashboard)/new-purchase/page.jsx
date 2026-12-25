@@ -88,6 +88,14 @@ const NewPurchaseContent = () => {
     const effectiveShippingInTotal = includeShippingInTotal ? (Number(shippingCost) || 0) : 0;
     const effectiveExtraInTotal = includeExtraInTotal ? (Number(extraCost) || 0) : 0;
     const grandTotal = subtotal + effectiveShippingInTotal + effectiveExtraInTotal;
+    const totalEnteredUnits = combinations.reduce((sum, combo) => {
+        const key = combo.join(",");
+        const qty = hasIMEI
+            ? (IMEIs.find(obj => obj[key])?.[key]?.length || 0)
+            : (Number(rowQuantities[key]) || 0);
+        return sum + qty;
+    }, 0);
+    const totalExtraFeesForProfit = Math.round(Math.max(0, (Number(shippingCost) || 0) + (Number(extraCost) || 0)));
 
     // Live Paid & Due Calculation
     const currentPaid = paidAmount === "" ? 0 : (Number(paidAmount) || 0);
@@ -1107,6 +1115,14 @@ const NewPurchaseContent = () => {
                                     ৳{(effectiveShippingInTotal + effectiveExtraInTotal).toLocaleString()}
                                 </span>
                             </div>
+
+                            {totalExtraFeesForProfit > 0 && (
+                                <div className="text-[11px] text-teal-700 bg-teal-50/70 border border-teal-200/70 rounded-lg px-2.5 py-1.5">
+                                    {totalEnteredUnits > 0
+                                        ? `Profit calculation includes +৳${Math.round(totalExtraFeesForProfit / totalEnteredUnits).toLocaleString()}/unit extra cost (৳${totalExtraFeesForProfit.toLocaleString()} total across ${totalEnteredUnits} pcs).`
+                                        : `Profit calculation will include ৳${totalExtraFeesForProfit.toLocaleString()} shipping & extra cost across purchased units.`}
+                                </div>
+                            )}
 
                             <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
                                 <div>

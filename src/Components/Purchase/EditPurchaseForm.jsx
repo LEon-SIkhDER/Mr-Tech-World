@@ -325,6 +325,11 @@ const EditPurchaseForm = ({ initialPurchase }) => {
     const effectiveShippingInTotal = includeShippingInTotal ? roundMoney(Math.max(0, Number(shippingCost) || 0)) : 0;
     const effectiveExtraInTotal = includeExtraInTotal ? roundMoney(Math.max(0, Number(extraCost) || 0)) : 0;
     const grandTotal = roundMoney(subtotal + effectiveShippingInTotal + effectiveExtraInTotal);
+    const totalEnteredUnits = variantRows.reduce((sum, row) => {
+        const qty = hasIMEI ? row.imeis.length : (Number(row.quantity) || 0);
+        return sum + qty;
+    }, 0);
+    const totalExtraFeesForProfit = Math.round(Math.max(0, (Number(shippingCost) || 0) + (Number(extraCost) || 0)));
 
     const currentPaid = isMultiPaymentMode
         ? roundMoney(paymentsList.reduce((sum, p) => sum + Math.max(0, Number(p.amount) || 0), 0))
@@ -1552,6 +1557,14 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                     ৳{(effectiveShippingInTotal + effectiveExtraInTotal).toLocaleString()}
                                 </span>
                             </div>
+
+                            {totalExtraFeesForProfit > 0 && (
+                                <div className="text-[11px] text-teal-700 bg-teal-50/70 border border-teal-200/70 rounded-lg px-2.5 py-1.5">
+                                    {totalEnteredUnits > 0
+                                        ? `Profit calculation includes +৳${Math.round(totalExtraFeesForProfit / totalEnteredUnits).toLocaleString()}/unit extra cost (৳${totalExtraFeesForProfit.toLocaleString()} total across ${totalEnteredUnits} pcs).`
+                                        : `Profit calculation will include ৳${totalExtraFeesForProfit.toLocaleString()} shipping & extra cost across purchased units.`}
+                                </div>
+                            )}
 
                             <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
                                 <div>

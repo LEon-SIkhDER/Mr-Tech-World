@@ -417,6 +417,30 @@ export default function PurchaseDetailsPage() {
             ? purchase.variants
             : [];
 
+        const shippingCost = roundMoney(Number(purchase.shippingCost) || 0);
+        const extraCost = roundMoney(Number(purchase.extraCost) || 0);
+        const totalExtraPool = isExchange
+            ? 0
+            : Math.round(Math.max(0, shippingCost + extraCost));
+
+        // Equal per-unit integer allocation across variants (exact total, zero decimals)
+        let remExtraPool = totalExtraPool;
+        let remUnitsForExtra = rawVariants.reduce(
+            (sum, rv) => sum + Math.max(0, Number(rv.quantity) || 0),
+            0
+        );
+        const computedVariantExtraShares = rawVariants.map((rv) => {
+            const q = Math.max(0, Number(rv.quantity) || 0);
+            if (q <= 0 || remUnitsForExtra <= 0 || remExtraPool <= 0) return 0;
+            const share =
+                q >= remUnitsForExtra
+                    ? remExtraPool
+                    : Math.round((remExtraPool * q) / remUnitsForExtra);
+            remExtraPool = Math.max(0, remExtraPool - share);
+            remUnitsForExtra = Math.max(0, remUnitsForExtra - q);
+            return share;
+        });
+
         let totalLiveRemaining = 0;
         let totalLiveSold = 0;
         let totalReturned = 0;
@@ -429,6 +453,14 @@ export default function PurchaseDetailsPage() {
             const orderedQty = Number(v.quantity) || 0;
             const returnedQty = Number(v.returnedQuantity) || 0;
             const unitCost = Number(v.purchasePrice) || 0;
+            const allocatedExtraCost =
+                !isExchange && v.allocatedExtraCost !== undefined && v.allocatedExtraCost !== null
+                    ? Math.round(Math.max(0, Number(v.allocatedExtraCost) || 0))
+                    : (computedVariantExtraShares[idx] || 0);
+            const unitExtraCost = isExchange
+                ? (orderedQty > 0 ? Math.round(extraCost / orderedQty) : 0)
+                : (orderedQty > 0 ? Math.round(allocatedExtraCost / orderedQty) : 0);
+            const effectiveUnitCost = Math.round(unitCost + unitExtraCost);
             const rawRetailPrice = Number(v.retailPrice) || 0;
             const rawMrp = Number(v.mrp) || 0;
             const explicitPriceType =
@@ -453,11 +485,11 @@ export default function PurchaseDetailsPage() {
             const lineSubtotal = roundMoney(orderedQty * unitCost);
             const lineResaleValue = roundMoney(orderedQty * unitSellPrice);
             const retailProfit =
-                retailPrice > 0 ? roundMoney(retailPrice - unitCost) : 0;
+                retailPrice > 0 ? Math.round(retailPrice - effectiveUnitCost) : 0;
             const mrpProfit =
-                mrp > 0 ? roundMoney(mrp - unitCost) : 0;
+                mrp > 0 ? Math.round(mrp - effectiveUnitCost) : 0;
             const unitProfit =
-                unitSellPrice > 0 ? roundMoney(unitSellPrice - unitCost) : 0;
+                unitSellPrice > 0 ? Math.round(unitSellPrice - effectiveUnitCost) : 0;
 
             computedSubtotal += lineSubtotal;
             if (unitSellPrice > 0) {
@@ -535,6 +567,9 @@ export default function PurchaseDetailsPage() {
                 orderedQty,
                 returnedQty,
                 unitCost,
+                allocatedExtraCost,
+                unitExtraCost,
+                effectiveUnitCost,
                 retailPrice,
                 mrp,
                 retailProfit,
@@ -555,8 +590,6 @@ export default function PurchaseDetailsPage() {
                 ? Number(purchase.subtotal)
                 : computedSubtotal
         );
-        const shippingCost = roundMoney(Number(purchase.shippingCost) || 0);
-        const extraCost = roundMoney(Number(purchase.extraCost) || 0);
         const totalCost = roundMoney(
             purchase.totalCost !== undefined && purchase.totalCost !== null
                 ? Number(purchase.totalCost)
@@ -596,6 +629,7 @@ export default function PurchaseDetailsPage() {
                 variantId: v.variantId || "",
                 barcode: v.barcode || "",
                 unitCost: v.unitCost,
+                unitExtraCost: v.unitExtraCost,
                 imei1: im.imei1,
                 imei2: im.imei2,
                 status: im.status,
@@ -606,12 +640,15 @@ export default function PurchaseDetailsPage() {
             Number(purchase.totalImeis) || allImeiRows.length;
 
         const hasProjectedResale = variantsWithResale > 0;
+        const totalProfitCostBasis = Math.round(
+            subtotal + (isExchange ? extraCost : totalExtraPool)
+        );
         const projectedProfit = hasProjectedResale
-            ? roundMoney(projectedResaleTotal - subtotal)
+            ? Math.round(projectedResaleTotal - totalProfitCostBasis)
             : 0;
         const projectedMarginPct =
-            hasProjectedResale && subtotal > 0
-                ? roundMoney((projectedProfit / subtotal) * 100)
+            hasProjectedResale && totalProfitCostBasis > 0
+                ? roundMoney((projectedProfit / totalProfitCostBasis) * 100)
                 : 0;
 
         const supplier = getSafeSupplier(purchase);
@@ -1694,7 +1731,12 @@ export default function PurchaseDetailsPage() {
                                             )}
                                         </td>
                                         <td className="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums align-top">
-                                            {formatCurrency(v.unitCost)}
+                                            <div>{formatCurrency(v.unitCost)}</div>
+                                            {v.unitExtraCost > 0 && (
+                                                <div className="text-[11px] font-normal text-slate-500 mt-0.5">
+                                                    +{formatCurrency(v.unitExtraCost)} extra/pc
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="py-3.5 px-4 text-right align-top">
                                             {v.retailPrice > 0 ? (
@@ -1994,7 +2036,12 @@ export default function PurchaseDetailsPage() {
                                                     {row.barcode || "—"}
                                                 </td>
                                                 <td className="py-3 px-4 text-right font-mono text-slate-800 tabular-nums">
-                                                    {formatCurrency(row.unitCost)}
+                                                    <div>{formatCurrency(row.unitCost)}</div>
+                                                    {row.unitExtraCost > 0 && (
+                                                        <div className="text-[10px] text-slate-500">
+                                                            +{formatCurrency(row.unitExtraCost)} extra
+                                                        </div>
+                                                    )}
                                                 </td>
                                                 <td className="py-3 px-4 text-right">
                                                     <span
