@@ -341,7 +341,7 @@ const NewPurchase = () => {
             heightAuto: false,
         }).then((result) => {
             if (result.isConfirmed) {
-                router.push("/product");
+                router.push("/purchase");
             }
         });
     };

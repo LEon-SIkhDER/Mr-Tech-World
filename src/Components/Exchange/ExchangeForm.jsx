@@ -6,6 +6,7 @@ import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-quer
 import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCcw, Package, Hash, BatteryCharging, X, ImageIcon, ZoomIn, ZoomOut, Check, Camera, Plus, ExternalLink, Search, ShoppingBag, ArrowRightLeft, BangladeshiTaka, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Swal from 'sweetalert2';
 import imageCompression from 'browser-image-compression';
 import upLoadImagesToCloudinary from '@/app/lib/upLoadImagesToCloudinary';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
@@ -1244,16 +1245,32 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 if (!res?.success) {
                     throw new Error(res?.message || 'Exchange Failed');
                 }
-                toast.success(
-                    res.exchangeNo ? `${res.message || 'Exchange completed'} (${res.exchangeNo})` : (res.message || 'Exchange completed successfully'),
-                    { id: toastId }
-                );
+                toast.dismiss(toastId);
                 queryClient.invalidateQueries({ queryKey: ['products-for-exchange-target'] });
                 queryClient.invalidateQueries({ queryKey: ['exchanges-list'] });
                 queryClient.invalidateQueries({ queryKey: ['products'] });
                 queryClient.invalidateQueries({ queryKey: ['overview-dashboard'] });
                 queryClient.invalidateQueries({ queryKey: ['sales-report'] });
                 resetFormState();
+                Swal.fire({
+                    title: 'Exchange Completed Successfully!',
+                    text: res.exchangeNo
+                        ? `Exchange ${res.exchangeNo} has been recorded and inventory updated.`
+                        : (res.message || 'Inventory and exchange records have been updated.'),
+                    icon: 'success',
+                    showCancelButton: true,
+                    confirmButtonText: 'View All Exchanges',
+                    cancelButtonText: 'New Exchange',
+                    confirmButtonColor: '#2563eb',
+                    cancelButtonColor: '#64748b',
+                    reverseButtons: true,
+                    scrollbarPadding: false,
+                    heightAuto: false,
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        router.push('/all-exchange');
+                    }
+                });
             }
         } catch (err) {
             if (toastId) {
