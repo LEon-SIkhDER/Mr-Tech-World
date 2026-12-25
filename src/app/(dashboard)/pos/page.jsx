@@ -10,7 +10,8 @@ import toast from 'react-hot-toast';
 import Image from 'next/image';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
 
-const limit = 12
+const PAGE_LIMIT_OPTIONS = [10, 15, 20, 30, 50];
+const DEFAULT_PAGE_LIMIT = 15;
 const HELD_ORDERS_STORAGE_KEY = 'pos_held_orders';
 
 const Pos = () => {
@@ -37,13 +38,14 @@ const Pos = () => {
     }
     // * pagination
     const [currentPage, setCurrentPage] = useState(1)
+    const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT)
     const skip = (currentPage * limit) - limit
 
 
     // * product related code
 
     const { data: productsData } = useQuery({
-        queryKey: ["products-for-pos", search, selectedCategory, currentPage],
+        queryKey: ["products-for-pos", search, selectedCategory, currentPage, limit],
         queryFn: async () => {
             const { data: result } = await axiosInstance.get(`/products/pos?search=${search}&category=${selectedCategory}&limit=${limit}&skip=${skip}`);
             return result
@@ -798,6 +800,23 @@ const Pos = () => {
                                 {categoriesName?.map(category => (
                                     <option key={category._id} value={category._id}>
                                         {category.name}
+                                    </option>
+                                ))}
+                            </select>
+
+                            {/* Page Limit Select */}
+                            <select
+                                aria-label="Products per page"
+                                value={limit}
+                                onChange={(e) => {
+                                    setLimit(Number(e.target.value));
+                                    setCurrentPage(1);
+                                }}
+                                className="select select-sm h-10 w-full sm:w-28 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 font-medium focus:bg-white focus:border-blue-500 focus:outline-none"
+                            >
+                                {PAGE_LIMIT_OPTIONS.map((size) => (
+                                    <option key={size} value={size}>
+                                        {size} / page
                                     </option>
                                 ))}
                             </select>

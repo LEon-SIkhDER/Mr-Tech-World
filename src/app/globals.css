@@ -34,12 +34,6 @@ html {
     color-scheme: dark;
   }
 
-  [data-theme="dark"] select option,
-  [data-theme="dark"] select optgroup {
-    background-color: #0f172a;
-    color: #f1f5f9;
-  }
-
   [data-theme="dark"] .swal2-popup {
     background-color: #0f172a !important;
     color: #f1f5f9 !important;
