@@ -192,7 +192,6 @@ const NewPurchaseContent = () => {
         const matched = productsName.find((p) => String(p._id) === String(urlProductId));
         if (!matched) return;
 
-        appliedUrlProductIdRef.current = urlProductId;
         const timer = setTimeout(() => {
             appliedUrlProductIdRef.current = urlProductId;
             handleSelectProductRef.current?.(matched);
@@ -350,13 +349,13 @@ const NewPurchaseContent = () => {
 
     const IMEIsToMap = IMEIs.find(obj => obj[activeComboModal])?.[activeComboModal] || [];
 
-    const successSwal = () => {
+    const successSwal = (purchaseId) => {
         showSwal({
             title: "Purchase Recorded Successfully!",
             text: "Stock and variant inventory have been updated.",
             icon: "success",
             showCancelButton: true,
-            confirmButtonText: "View Products",
+            confirmButtonText: "View Purchase",
             cancelButtonText: "Add Another Purchase",
             confirmButtonColor: "#2563eb",
             cancelButtonColor: "#64748b",
@@ -365,7 +364,7 @@ const NewPurchaseContent = () => {
             heightAuto: false,
         }).then((result) => {
             if (result.isConfirmed) {
-                router.push("/purchase");
+                router.push(purchaseId ? `/purchase/${purchaseId}` : "/purchase");
             }
         });
     };
@@ -581,7 +580,7 @@ const NewPurchaseContent = () => {
             }
             toast.dismiss(toastId);
             resetFormPage(form);
-            successSwal();
+            successSwal(result?.insertedId || result?._id);
         } catch (error) {
             toast.error(error.message || "Something went wrong", { id: toastId });
         } finally {
