@@ -59,7 +59,7 @@ const ActionDropdown = ({ children }) => {
 
     return (
         <div className="relative inline-block text-left">
-            <button ref={buttonRef} type="button" onClick={toggleDropdown} aria-haspopup="true" aria-expanded={isOpen} className="cursor-pointer p-1.5 rounded-full hover:bg-slate-200/60 text-slate-600 transition-colors">
+            <button ref={buttonRef} type="button" onClick={toggleDropdown} aria-haspopup="true" aria-expanded={isOpen} className="cursor-pointer p-1.5 rounded-full hover:bg-slate-200/60 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
                 <EllipsisVertical size={18} />
             </button>
 
@@ -73,7 +73,7 @@ const ActionDropdown = ({ children }) => {
                         right: `${position.right}px`,
                         zIndex: 9999,
                     }}
-                    className="w-44 bg-base-100 rounded-box shadow-xl border border-slate-200 p-1.5 text-xs animate-in fade-in zoom-in-95 duration-100"
+                    className="w-44 bg-base-100 rounded-box shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 text-xs animate-in fade-in zoom-in-95 duration-100"
                 >
                     <ul onClick={() => setIsOpen(false)} className="menu menu-sm p-0 gap-0.5 w-full">
                         {children}

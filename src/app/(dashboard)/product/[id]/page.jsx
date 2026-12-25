@@ -257,7 +257,7 @@ const ProductDetails = () => {
 
                     <Link
                         href="/new-purchase"
-                        className="btn btn-sm bg-slate-900 hover:bg-slate-800 text-white border-none shadow-xs gap-1.5"
+                        className="btn btn-sm bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:ring-1 dark:ring-slate-700 text-white border-none shadow-xs gap-1.5"
                     >
                         <Plus size={15} /> New Purchase / Restock
                     </Link>

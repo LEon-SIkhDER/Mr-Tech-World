@@ -715,6 +715,7 @@ export default function OverviewPage() {
                                                 stroke="#f1f5f9"
                                                 strokeDasharray="4 4"
                                                 strokeWidth="1"
+                                                className="stroke-slate-100 dark:stroke-slate-800"
                                             />
                                             <text
                                                 x={paddingX - 6}
@@ -791,7 +792,7 @@ export default function OverviewPage() {
                                                 fill="#ffffff"
                                                 stroke="#2563eb"
                                                 strokeWidth={isHovered ? 3 : 2}
-                                                className="transition-all duration-150"
+                                                className="fill-white dark:fill-slate-900 transition-all duration-150"
                                             />
 
                                             {/* Collection Point Dot */}
@@ -802,7 +803,7 @@ export default function OverviewPage() {
                                                 fill="#ffffff"
                                                 stroke="#10b981"
                                                 strokeWidth="2"
-                                                className="transition-all duration-150"
+                                                className="fill-white dark:fill-slate-900 transition-all duration-150"
                                             />
 
                                             {/* Transparent hit area */}

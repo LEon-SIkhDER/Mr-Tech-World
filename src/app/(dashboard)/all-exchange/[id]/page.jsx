@@ -392,7 +392,7 @@ export default function ExchangeDetailsPage() {
                 {/* Document Header */}
                 <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center rounded-lg shrink-0">
+                        <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 dark:ring-1 dark:ring-slate-700 text-white flex items-center justify-center rounded-lg shrink-0">
                             <ArrowRightLeft size={22} />
                         </div>
                         <div>

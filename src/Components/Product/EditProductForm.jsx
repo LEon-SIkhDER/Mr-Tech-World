@@ -532,7 +532,7 @@ const EditProductForm = ({ initialProduct }) => {
                                 <span className="badge badge-sm font-mono bg-blue-50 text-blue-700 border-blue-200 font-bold">
                                     {String(initialProduct._id).slice(-6).toUpperCase()}
                                 </span>
-                                <span className="badge badge-sm bg-slate-900 text-white font-semibold">
+                                <span className="badge badge-sm bg-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 text-white font-semibold">
                                     Advanced Edit
                                 </span>
                             </div>
