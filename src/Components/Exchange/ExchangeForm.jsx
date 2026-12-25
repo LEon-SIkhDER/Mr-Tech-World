@@ -1252,6 +1252,12 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 queryClient.invalidateQueries({ queryKey: ['overview-dashboard'] });
                 queryClient.invalidateQueries({ queryKey: ['sales-report'] });
                 resetFormState();
+                const createdExchangeId =
+                    res?.exchangeId ||
+                    res?.insertedId ||
+                    res?._id ||
+                    res?.exchange?._id ||
+                    res?.exchangeNo;
                 showSwal({
                     title: 'Exchange Completed Successfully!',
                     text: res.exchangeNo
@@ -1259,7 +1265,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                         : (res.message || 'Inventory and exchange records have been updated.'),
                     icon: 'success',
                     showCancelButton: true,
-                    confirmButtonText: 'View All Exchanges',
+                    confirmButtonText: 'View Exchange',
                     cancelButtonText: 'New Exchange',
                     confirmButtonColor: '#2563eb',
                     cancelButtonColor: '#64748b',
@@ -1268,7 +1274,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                     heightAuto: false,
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        router.push('/all-exchange');
+                        router.push(createdExchangeId ? `/all-exchange/${createdExchangeId}` : '/all-exchange');
                     }
                 });
             }

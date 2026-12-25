@@ -38,13 +38,13 @@ const AddProduct = () => {
         }
     });
 
-    const successSwal = () => {
+    const successSwal = (productId) => {
         showSwal({
             title: "Product Saved Successfully!",
             text: "What would you like to do next?",
             icon: "success",
             showCancelButton: true,
-            confirmButtonText: "View All Products",
+            confirmButtonText: "View Product",
             cancelButtonText: "Add Another Product",
             confirmButtonColor: "#2563eb",
             cancelButtonColor: "#64748b",
@@ -53,7 +53,7 @@ const AddProduct = () => {
             heightAuto: false,
         }).then((result) => {
             if (result.isConfirmed) {
-                router.push("/product");
+                router.push(productId ? `/product/${productId}` : "/product");
             }
         });
     };
@@ -318,7 +318,7 @@ const AddProduct = () => {
             if (!data.insertedId) {
                 throw new Error("Failed to add product");
             }
-            successSwal();
+            successSwal(data.insertedId);
             toast.dismiss("toastId");
             resetFormPage(form);
             setSubmitting(false);
