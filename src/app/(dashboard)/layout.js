@@ -51,6 +51,7 @@ const NAV_LINKS = [
             { icon: Repeat, label: "New Exchange", to: "/new-exchange" }
         ]
     },
+    { icon: UserRound, label: "User", to: "/user" },
 
 ];
 
