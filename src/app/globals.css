@@ -28,16 +28,32 @@ html {
   scrollbar-gutter: stable;
 }
 
+:root,
+[data-theme="light"] {
+  --dialog-bg: #ffffff;
+  --dialog-text: #0f172a;
+  --dialog-border: #cbd5e1;
+  --dialog-confirm: #2563eb;
+  --dialog-confirm-text: #ffffff;
+  --dialog-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+}
+
 /* Native controls, SweetAlert2, and form chrome in dark mode (screen only) */
 @media not print {
   [data-theme="dark"] {
     color-scheme: dark;
+    --dialog-bg: #0f172a;
+    --dialog-text: #f1f5f9;
+    --dialog-border: #334155;
+    --dialog-confirm: #2563eb;
+    --dialog-confirm-text: #ffffff;
+    --dialog-shadow: 0 24px 64px rgba(2, 6, 23, 0.65);
   }
 
   [data-theme="dark"] .swal2-popup {
-    background-color: #0f172a !important;
-    color: #f1f5f9 !important;
-    border: 1px solid #334155 !important;
+    background-color: var(--dialog-bg) !important;
+    color: var(--dialog-text) !important;
+    border: 1px solid var(--dialog-border) !important;
   }
 
   [data-theme="dark"] .swal2-title {

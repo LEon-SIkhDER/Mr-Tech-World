@@ -3,7 +3,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import { Plus, Edit, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert } from 'lucide-react';
 import AddSupplier from './AddSupplier';
@@ -67,7 +67,7 @@ const Supplier = () => {
 
         // If products or purchases are linked to this supplier, block deletion
         if (linkedProducts > 0 || linkedPurchases > 0) {
-            Swal.fire({
+            showSwal({
                 title: "Cannot Delete Supplier",
                 html: `<div class="text-left text-sm space-y-2">
                     <p><strong>"${supplier.name}"</strong> cannot be deleted because products in your inventory were brought from this supplier:</p>
@@ -87,7 +87,7 @@ const Supplier = () => {
         }
 
         // Safe deletion flow for suppliers without linked products
-        Swal.fire({
+        showSwal({
             title: "Delete Supplier?",
             text: `Are you sure you want to remove "${supplier.name}"? This action cannot be undone.`,
             icon: "warning",

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 
 const AddCategoryPage = () => {
     const router = useRouter();
@@ -19,7 +19,7 @@ const AddCategoryPage = () => {
     };
 
     const handleSuccessSwal = () => {
-        Swal.fire({
+        showSwal({
             title: "Category Saved Successfully!",
             text: "What would you like to do next?",
             icon: "success",

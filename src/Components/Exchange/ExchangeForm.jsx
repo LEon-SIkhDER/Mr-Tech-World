@@ -6,7 +6,7 @@ import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-quer
 import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, Smartphone, Wrench, DollarSign, User, CheckCircle2, RotateCcw, Package, Hash, BatteryCharging, X, ImageIcon, ZoomIn, ZoomOut, Check, Camera, Plus, ExternalLink, Search, ShoppingBag, ArrowRightLeft, BangladeshiTaka, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import imageCompression from 'browser-image-compression';
 import upLoadImagesToCloudinary from '@/app/lib/upLoadImagesToCloudinary';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
@@ -1252,7 +1252,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
                 queryClient.invalidateQueries({ queryKey: ['overview-dashboard'] });
                 queryClient.invalidateQueries({ queryKey: ['sales-report'] });
                 resetFormState();
-                Swal.fire({
+                showSwal({
                     title: 'Exchange Completed Successfully!',
                     text: res.exchangeNo
                         ? `Exchange ${res.exchangeNo} has been recorded and inventory updated.`

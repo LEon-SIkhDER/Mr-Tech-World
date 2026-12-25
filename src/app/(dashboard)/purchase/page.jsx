@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet, TrendingUp, Boxes, Eye, Trash2, ShieldCheck, Smartphone, Barcode, ArrowUpDown, RefreshCw, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, AlertCircle, CheckCircle2, Edit } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import showSwal from "@/utils/showSwal";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import ActionDropdown from "@/Components/ActionDropdown";
 import EditPurchaseModal from "./EditPurchaseModal";
@@ -249,7 +249,7 @@ export default function PurchasesPage() {
 
     const handleDeletePurchase = async (p) => {
         const inv = p.invoiceNo ? `Invoice #${p.invoiceNo}` : p.productName || "this purchase";
-        const result = await Swal.fire({
+        const result = await showSwal({
             title: "Delete Purchase Record?",
             text: `Are you sure you want to delete ${inv}? This will remove the transaction record.`,
             icon: "warning",

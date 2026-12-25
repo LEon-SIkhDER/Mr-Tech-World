@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import showSwal from "@/utils/showSwal";
 import {
     AlertCircle,
     ArrowLeft,
@@ -369,7 +369,7 @@ export default function PurchaseDetailsPage() {
             ? `Invoice #${purchase.invoiceNo}`
             : purchase.productName || "this purchase";
 
-        const result = await Swal.fire({
+        const result = await showSwal({
             title: "Delete Purchase Record?",
             text: `Are you sure you want to delete ${label}? This will remove the purchase transaction record.`,
             icon: "warning",

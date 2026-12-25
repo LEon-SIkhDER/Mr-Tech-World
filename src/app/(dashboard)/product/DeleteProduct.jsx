@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import axiosInstance from '@/app/lib/axiosInstance';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -14,7 +14,7 @@ const DeleteProduct = ({ children, className, id, productName = "this product", 
             return;
         }
 
-        const confirmResult = await Swal.fire({
+        const confirmResult = await showSwal({
             title: "Delete Product?",
             text: `Are you sure you want to remove ${productName !== "this product" ? `"${productName}"` : "this product"}? This action cannot be undone.`,
             icon: "warning",
@@ -44,7 +44,7 @@ const DeleteProduct = ({ children, className, id, productName = "this product", 
             toast.dismiss(toastId);
             // 2. If it's our API validation error (e.g. product has purchases or sales):
             if (error?.response?.status === 400) {
-                Swal.fire({
+                showSwal({
                     title: "Cannot Delete Product",
                     html: `
                 <div class="text-left text-sm space-y-2">

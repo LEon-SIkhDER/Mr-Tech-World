@@ -9,7 +9,7 @@ import DataContext from '@/Context/DataContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import upLoadImagesToCloudinary from '@/app/lib/upLoadImagesToCloudinary';
 
 const AddProduct = () => {
@@ -39,7 +39,7 @@ const AddProduct = () => {
     });
 
     const successSwal = () => {
-        Swal.fire({
+        showSwal({
             title: "Product Saved Successfully!",
             text: "What would you like to do next?",
             icon: "success",

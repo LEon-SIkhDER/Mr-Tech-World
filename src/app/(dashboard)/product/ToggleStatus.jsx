@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import axiosInstance from '@/app/lib/axiosInstance';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -33,7 +33,7 @@ const ToggleStatus = ({
         const actionVerb = targetStatus === "active" ? "activate" : "deactivate";
 
         if (showConfirm) {
-            const confirmResult = await Swal.fire({
+            const confirmResult = await showSwal({
                 title: `${targetStatus === "active" ? "Activate" : "Deactivate"} Product?`,
                 text: `Are you sure you want to ${actionVerb} ${productName !== "this product" ? `"${productName}"` : "this product"}?`,
                 icon: targetStatus === "active" ? "question" : "warning",

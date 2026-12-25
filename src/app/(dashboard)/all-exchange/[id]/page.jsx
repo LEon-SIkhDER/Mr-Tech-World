@@ -6,7 +6,7 @@ import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import showSwal from "@/utils/showSwal";
 import { ArrowLeft, ArrowRightLeft, Printer, Edit, DollarSign, CheckCircle2, AlertCircle, Wrench, Trash2, User, Phone, MapPin, CreditCard, Smartphone, Package, FileText, BatteryCharging, ShieldAlert, Clock, Tag, Barcode, RotateCcw, Image as ImageIcon, ExternalLink, Check, X } from "lucide-react";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditExchangeModal from "../EditExchangeModal";
@@ -139,7 +139,7 @@ export default function ExchangeDetailsPage() {
     const handleDelete = async () => {
         if (!exchange) return;
         const label = exchange.exchangeNo || exchange.invoiceNo || exchange.productName || "this exchange";
-        const result = await Swal.fire({
+        const result = await showSwal({
             title: "Delete Exchange Record?",
             html: `<div class="text-sm text-slate-600 space-y-1.5">
                 <p>Are you sure you want to delete <strong class="font-mono text-slate-900">${label}</strong>?</p>

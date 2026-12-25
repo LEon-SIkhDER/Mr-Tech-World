@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 import toast from "react-hot-toast";
-import Swal from "sweetalert2";
+import showSwal from "@/utils/showSwal";
 import ActionDropdown from "@/Components/ActionDropdown";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditExchangeModal from "./EditExchangeModal";
@@ -403,7 +403,7 @@ export default function AllExchangePage() {
 
     const handleDeleteExchange = async (ex) => {
         const label = ex.exchangeNo || ex.invoiceNo || ex.productName || "this exchange";
-        const result = await Swal.fire({
+        const result = await showSwal({
             title: "Delete Exchange Record?",
             html: `<div class="text-sm text-slate-600 space-y-1.5">
                 <p>Are you sure you want to delete <strong class="font-mono text-slate-900">${label}</strong>?</p>
@@ -456,7 +456,7 @@ export default function AllExchangePage() {
                     ? "Mark Pending Repair"
                     : "Deactivate Device";
 
-        const confirmRes = await Swal.fire({
+        const confirmRes = await showSwal({
             title: `${actionLabel}?`,
             text: `Update inventory status for "${ex.productName || ex.exchangeNo}" to "${targetStatus.replace("_", " ")}"?`,
             icon: "question",

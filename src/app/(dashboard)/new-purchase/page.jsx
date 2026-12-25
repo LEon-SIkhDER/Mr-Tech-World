@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import AddSupplier from '../supplier/AddSupplier';
 
 const NewPurchase = () => {
@@ -327,7 +327,7 @@ const NewPurchase = () => {
     const IMEIsToMap = IMEIs.find(obj => obj[activeComboModal])?.[activeComboModal] || [];
 
     const successSwal = () => {
-        Swal.fire({
+        showSwal({
             title: "Purchase Recorded Successfully!",
             text: "Stock and variant inventory have been updated.",
             icon: "success",

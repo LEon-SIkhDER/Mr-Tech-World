@@ -3,7 +3,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import { Plus, Edit, Trash2, FolderTree, Search, Boxes, Layers, X, ShieldAlert } from 'lucide-react';
 import AddCategory from './AddCategory';
@@ -54,7 +54,7 @@ const Category = () => {
 
         // Prevent deletion if products in catalog belong to this category
         if (linkedProducts > 0) {
-            Swal.fire({
+            showSwal({
                 title: "Cannot Delete Category",
                 html: `<div class="text-left text-sm space-y-2">
                     <p><strong>"${category.name}"</strong> cannot be deleted because products in your catalog belong to this category:</p>
@@ -72,7 +72,7 @@ const Category = () => {
             return;
         }
 
-        Swal.fire({
+        showSwal({
             title: "Delete Category?",
             text: `Are you sure you want to remove "${category.name}"? This action cannot be undone.`,
             icon: "warning",

@@ -5,7 +5,7 @@ import { Boxes, ChevronDown, ChevronUp, LayoutDashboard, List, ListPlus, LogOut,
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useContext, useEffect, useState, useRef } from 'react';
-import Swal from 'sweetalert2';
+import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import { authClient, useSession } from '../lib/auth-client';
 import userImage from "../../../public/user.png";
@@ -150,7 +150,7 @@ const DashboardLayout = ({ children }) => {
     }
     // logout
     const logOut = async () => {
-        const result = await Swal.fire({
+        const result = await showSwal({
             title: "Log out?",
             text: "Are you sure you want to end your session?",
             icon: "warning",
