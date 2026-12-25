@@ -117,8 +117,8 @@ export default function OverviewPage() {
         const items = Array.isArray(raw.items)
             ? raw.items
             : Array.isArray(raw.products)
-            ? raw.products
-            : [];
+                ? raw.products
+                : [];
         return {
             items,
             summary: raw.summary || {
@@ -399,7 +399,7 @@ export default function OverviewPage() {
                             <div className="flex items-start justify-between">
                                 <div>
                                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
-                                        Gross Sales
+                                        Sales
                                     </span>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
@@ -435,9 +435,8 @@ export default function OverviewPage() {
                                         Net Profit
                                     </span>
                                     <h3
-                                        className={`text-2xl lg:text-3xl font-black mt-2 tracking-tight ${
-                                            (Number(todayStats.todayProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
-                                        }`}
+                                        className={`text-2xl lg:text-3xl font-black mt-2 tracking-tight ${(Number(todayStats.todayProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                            }`}
                                     >
                                         {isLoading ? (
                                             <span className="loading loading-spinner loading-sm text-teal-600" />
@@ -596,11 +595,10 @@ export default function OverviewPage() {
                                         key={tab.count}
                                         type="button"
                                         onClick={() => setSelectedDays(tab.count)}
-                                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                                            active
+                                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${active
                                                 ? "bg-white text-blue-600 shadow-xs border border-slate-200"
                                                 : "text-slate-600 hover:text-slate-900"
-                                        }`}
+                                            }`}
                                     >
                                         {tab.label}
                                     </button>
@@ -624,9 +622,8 @@ export default function OverviewPage() {
                                 {selectedDays}D Total Profit
                             </span>
                             <span
-                                className={`font-extrabold text-sm sm:text-base ${
-                                    (Number(salesTrend.summary?.totalProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
-                                }`}
+                                className={`font-extrabold text-sm sm:text-base ${(Number(salesTrend.summary?.totalProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                    }`}
                             >
                                 {fmt(salesTrend.summary?.totalProfit)}{" "}
                                 <span className="text-[10px] font-semibold text-slate-500">
@@ -673,9 +670,8 @@ export default function OverviewPage() {
                                         Sales: {fmt(activePoint.sales)}
                                     </span>
                                     <span
-                                        className={`font-bold ${
-                                            (Number(activePoint.profit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
-                                        }`}
+                                        className={`font-bold ${(Number(activePoint.profit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
+                                            }`}
                                     >
                                         Profit: {fmt(activePoint.profit)}
                                     </span>
@@ -1028,15 +1024,14 @@ export default function OverviewPage() {
                                                 <div className="flex items-center justify-between gap-3">
                                                     <div className="flex items-center gap-2.5 min-w-0">
                                                         <span
-                                                            className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
-                                                                rank === 1
+                                                            className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${rank === 1
                                                                     ? "bg-amber-400 text-amber-950 shadow-xs"
                                                                     : rank === 2
-                                                                    ? "bg-slate-300 text-slate-800"
-                                                                    : rank === 3
-                                                                    ? "bg-amber-700/20 text-amber-900"
-                                                                    : "bg-slate-100 text-slate-600"
-                                                            }`}
+                                                                        ? "bg-slate-300 text-slate-800"
+                                                                        : rank === 3
+                                                                            ? "bg-amber-700/20 text-amber-900"
+                                                                            : "bg-slate-100 text-slate-600"
+                                                                }`}
                                                         >
                                                             {rank}
                                                         </span>
@@ -1150,11 +1145,10 @@ export default function OverviewPage() {
                                                             #{inv.invoiceNo}
                                                         </Link>
                                                         <span
-                                                            className={`badge badge-xs font-semibold ${
-                                                                isPaid
+                                                            className={`badge badge-xs font-semibold ${isPaid
                                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                                                     : "bg-rose-50 text-rose-700 border-rose-200"
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {isPaid ? "Paid" : `Due: ${fmt(inv.dueAmount)}`}
                                                         </span>
@@ -1227,11 +1221,10 @@ export default function OverviewPage() {
                                         return (
                                             <div
                                                 key={item.productId || idx}
-                                                className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border transition-colors ${
-                                                    isOutOfStock
+                                                className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border transition-colors ${isOutOfStock
                                                         ? "bg-rose-50/40 border-rose-200 hover:bg-rose-50"
                                                         : "bg-amber-50/40 border-amber-200 hover:bg-amber-50"
-                                                }`}
+                                                    }`}
                                             >
                                                 <div className="flex items-center gap-2.5 min-w-0">
                                                     <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
@@ -1263,11 +1256,10 @@ export default function OverviewPage() {
 
                                                 <div className="text-right shrink-0">
                                                     <span
-                                                        className={`badge badge-sm font-bold ${
-                                                            isOutOfStock
+                                                        className={`badge badge-sm font-bold ${isOutOfStock
                                                                 ? "bg-rose-600 text-white border-rose-600"
                                                                 : "bg-amber-100 text-amber-800 border-amber-300"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {isOutOfStock ? "0 Units Left" : `${item.stock} Units Left`}
                                                     </span>

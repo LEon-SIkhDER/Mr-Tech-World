@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
-import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Trash, Power } from 'lucide-react';
+import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Trash, Power, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
@@ -468,6 +468,16 @@ const Products = () => {
                                                             <Eye size={15} /> View Details
                                                         </Link>
                                                     </li>
+                                                    {product.isExchange !== true && (
+                                                        <li>
+                                                            <Link
+                                                                href={`/new-purchase?productId=${product._id}`}
+                                                                className="flex items-center gap-2 py-2 text-blue-600 hover:bg-blue-50 rounded-lg"
+                                                            >
+                                                                <ShoppingCart size={15} /> Purchase Product
+                                                            </Link>
+                                                        </li>
+                                                    )}
                                                     <li>
                                                         {product.isExchange === true ? (
                                                             <Link

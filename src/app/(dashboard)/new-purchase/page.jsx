@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
 import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, Save, Scan, Search, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import React, { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import showSwal from '@/utils/showSwal';
 import AddSupplier from '../supplier/AddSupplier';
 
-const NewPurchase = () => {
+const NewPurchaseContent = () => {
     // -------------------------------------------------------------
     // Live Pricing, Costs & Payment State
     // -------------------------------------------------------------
@@ -24,6 +24,10 @@ const NewPurchase = () => {
     const [paymentNote, setPaymentNote] = useState("");
 
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const urlProductId = searchParams.get("productId");
+    const appliedUrlProductIdRef = useRef(null);
+    const handleSelectProductRef = useRef(null);
     const [submitting, setSubmitting] = useState(false);
 
     // Fetch existing catalog products so the user can select which product this purchase is for
@@ -175,6 +179,26 @@ const NewPurchase = () => {
             setLoadingVariants(false);
         }
     };
+
+    useEffect(() => {
+        handleSelectProductRef.current = handleSelectProduct;
+    });
+
+    // Pre-select target product when navigated with ?productId=...
+    useEffect(() => {
+        if (!urlProductId || appliedUrlProductIdRef.current === urlProductId) return;
+        if (!Array.isArray(productsName) || productsName.length === 0) return;
+
+        const matched = productsName.find((p) => String(p._id) === String(urlProductId));
+        if (!matched) return;
+
+        appliedUrlProductIdRef.current = urlProductId;
+        const timer = setTimeout(() => {
+            appliedUrlProductIdRef.current = urlProductId;
+            handleSelectProductRef.current?.(matched);
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [urlProductId, productsName]);
 
     const handleClearProduct = () => {
         setSelectedProduct(null);
@@ -1293,5 +1317,11 @@ const NewPurchase = () => {
         </div>
     );
 };
+
+const NewPurchase = () => (
+    <Suspense fallback={null}>
+        <NewPurchaseContent />
+    </Suspense>
+);
 
 export default NewPurchase;
