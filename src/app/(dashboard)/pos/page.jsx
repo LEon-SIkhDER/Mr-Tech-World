@@ -102,6 +102,7 @@ const Pos = () => {
     const [imeiModalItem, setImeiModalItem] = useState(null);
     const [modalImeiInput, setModalImeiInput] = useState('');
     const modalImeiInputRef = useRef(null);
+    const barcodeInputRef = useRef(null);
 
     useEffect(() => {
         if (imeiModalItem) {
@@ -486,6 +487,41 @@ const Pos = () => {
         setPaymentMethod('Cash');
 
         toast.success("Order placed on hold");
+    };
+
+    const hasCurrentSaleValues =
+        cart.length > 0 ||
+        customerName !== "Walk-In Customer" ||
+        customerPhone !== "" ||
+        priceType !== "mrp" ||
+        discountType !== "flat" ||
+        Number(discountValue) > 0 ||
+        Number(deliveryFee) > 0 ||
+        paymentMethod !== "Cash" ||
+        paidAmount !== "";
+
+    const resetCurrentSale = () => {
+        setCart([]);
+        setImeiModalItem(null);
+        setModalImeiInput('');
+        setPaidAmount('');
+        setDiscountType('flat');
+        setDiscountValue(0);
+        setDeliveryFee(0);
+        setCustomerName("Walk-In Customer");
+        setCustomerPhone("");
+        setPriceType("mrp");
+        setPaymentMethod('Cash');
+        if (barcodeInputRef.current) {
+            barcodeInputRef.current.value = '';
+        }
+    };
+
+    const handleClearCurrentSale = () => {
+        if (isSubmitting || !hasCurrentSaleValues) return;
+
+        resetCurrentSale();
+        toast.success("Current sale cleared");
     };
 
     // * Remove a single held order from state & localStorage
@@ -917,7 +953,7 @@ const Pos = () => {
                 </div>
                 {/* right section ==========================================================================================  */}
                 <div className='bg-white flex flex-col min-h-0  rounded-2xl border border-slate-200 shadow-xs w-full lg:w-105 xl:w-125'>
-                    <div className=' p-3.5 bg-slate-50/70 rounded-t-2xl border-b border-b-slate-200'>
+                    <div className=' p-3.5 bg-slate-50/70 rounded-t-2xl border-b border-slate-200'>
                         <div className='flex justify-between items-center'>
                             <div>
                                 <div className="flex items-center gap-1.5">
@@ -956,7 +992,16 @@ const Pos = () => {
                                         <span>Hold</span>
                                     </button>
                                 )}
-                                <Trash size={16} className='text-red-500 ' />
+                                <button
+                                    type="button"
+                                    onClick={handleClearCurrentSale}
+                                    disabled={isSubmitting || !hasCurrentSaleValues}
+                                    title="Clear current sale"
+                                    aria-label="Clear current sale"
+                                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                                >
+                                    <Trash size={16} />
+                                </button>
                             </div>
                         </div>
 
@@ -972,7 +1017,7 @@ const Pos = () => {
                             </div>
 
                             <div className="relative col-span-2">
-                                <input type="text" placeholder="Scan barcode or IMEI & press Enter to add..." onKeyDown={handleBarcode} className="input input-xs h-8 w-full pl-7 pr-7 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
+                                <input ref={barcodeInputRef} type="text" placeholder="Scan barcode or IMEI & press Enter to add..." onKeyDown={handleBarcode} className="input input-xs h-8 w-full pl-7 pr-7 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
                                 <Barcode size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             </div>
                         </div>
@@ -1094,7 +1139,7 @@ const Pos = () => {
 
                     </div>
 
-                    <div className=' p-3.5 bg-slate-50/70 rounded-b-2xl border-t border-t-slate-200 space-y-2'>
+                    <div className=' p-3.5 bg-slate-50/70 rounded-b-2xl border-t border-slate-200 space-y-2'>
                         {/* Breakdown */}
                         <div className="space-y-1 text-xs text-slate-600">
                             <div className="flex justify-between">

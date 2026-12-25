@@ -1,20 +1,34 @@
 import { betterAuth } from "better-auth";
+import { lastLoginMethod } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import dns from "node:dns";
+import { createAuthHooks } from "./authHelpers";
+
 if (!process.env.VERCEL) dns.setServers(["8.8.8.8", "8.8.4.4"]); // Fixes Windows / ISP MongoDB SRV DNS lookup
 
 const client = new MongoClient(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017");
 const db = client.db("Mr_Tech_World");
+const { claimInviteTokenAndAssignRole, syncMissingProfileFromGoogle } = createAuthHooks(db);
 
 export const auth = betterAuth({
-    emailAndPassword: { // [!code highlight]
-        enabled: true, // [!code highlight]
-    }, // [!code highlight]
+    emailAndPassword: {
+        enabled: true,
+    },
     socialProviders: {
         google: {
             clientId: process.env.GOOGLE_CLIENT_ID,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        },
+    },
+    user: {
+        additionalFields: {
+            role: {
+                type: "string",
+                required: false,
+                defaultValue: "staff",
+                input: false,
+            },
         },
     },
     account: {
@@ -24,7 +38,27 @@ export const auth = betterAuth({
             requireLocalEmailVerified: false,
         },
     },
+    databaseHooks: {
+        user: {
+            create: {
+                before: claimInviteTokenAndAssignRole,
+            },
+        },
+        account: {
+            create: {
+                after: syncMissingProfileFromGoogle,
+            },
+            update: {
+                after: syncMissingProfileFromGoogle,
+            },
+        },
+    },
     database: mongodbAdapter(db, {
         client,
     }),
+    plugins: [
+        lastLoginMethod({
+            storeInDatabase: true,
+        }),
+    ],
 });

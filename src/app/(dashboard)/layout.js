@@ -51,7 +51,7 @@ const NAV_LINKS = [
             { icon: Repeat, label: "New Exchange", to: "/new-exchange" }
         ]
     },
-    { icon: UserRound, label: "User", to: "/user" },
+    { icon: UserRound, label: "Users", to: "/users" },
 
 ];
 
@@ -394,6 +394,8 @@ const DashboardLayout = ({ children }) => {
                                     alt={user?.user?.name || "user"}
                                     width={38}
                                     height={38}
+                                    referrerPolicy="no-referrer"
+                                    unoptimized
                                     className="rounded-full object-cover ring-2 ring-base-300"
                                 />
                                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full ring-2 ring-base-100"></span>

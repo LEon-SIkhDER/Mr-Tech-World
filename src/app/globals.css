@@ -196,6 +196,14 @@ html {
       border-color: #475569;
     }
 
+    :where([data-theme="dark"]) .hover\:border-slate-300:where(:not([class*="dark:hover:border-"])):hover {
+      border-color: #334155;
+    }
+
+    :where([data-theme="dark"]) .hover\:border-slate-400:where(:not([class*="dark:hover:border-"])):hover {
+      border-color: #475569;
+    }
+
     :where([data-theme="dark"]) .divide-slate-100:where(:not([class*="dark:divide-"])) > :not(:last-child) {
       border-color: #1e293b;
     }

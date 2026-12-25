@@ -9,7 +9,7 @@ const SIDEBAR_SKELETON_ITEMS = [
     { width: 'w-16', active: false, hasChevron: true },   // Purchase
     { width: 'w-20', active: false, hasChevron: false },  // Sales Report
     { width: 'w-16', active: false, hasChevron: true },   // Exchange
-    { width: 'w-10', active: false, hasChevron: false },  // User
+    { width: 'w-11', active: false, hasChevron: false },  // Users
 ];
 
 const Authenticating = () => {
@@ -310,7 +310,7 @@ const Authenticating = () => {
                                             : 'bg-base-200/30'
                                     }`}
                                 >
-                                    <div className="skeleton w-[18px] h-[18px] rounded-md shrink-0"></div>
+                                    <div className="skeleton w-4.5 h-[18px] rounded-md shrink-0"></div>
                                     <div className={`skeleton h-3.5 ${item.width} rounded-md`}></div>
                                     {item.hasChevron && (
                                         <div className="skeleton w-4 h-4 rounded ml-auto shrink-0 opacity-50"></div>

@@ -133,7 +133,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                         >
                             <div className="relative bg-slate-50 border border-slate-100 rounded-xl overflow-hidden aspect-square flex justify-center items-center">
                                 {product.brand && (
-                                    <span className="absolute top-0 left-0 z-10 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase bg-slate-900/85 text-white rounded-tl-xl rounded-br-lg rounded-tr-none rounded-bl-none shadow-2xs">
+                                    <span className="absolute top-0 left-0 z-10 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase bg-slate-900/85 text-white  rounded-br-lg rounded-tr-none rounded-bl-none shadow-2xs">
                                         {product.brand}
                                     </span>
                                 )}
@@ -153,7 +153,7 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                             <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
                                 {product.model || <Minus size={18} />}
                             </p>
-                            <div className="border-t border-t-slate-200 my-2"></div>
+                            <div className="border-t border-slate-200 my-2"></div>
                             <div className="flex justify-between items-end">
                                 <div>
                                     <span className="text-xs font-extrabold text-slate-900 inline-flex items-center"><BangladeshiTaka size={13} className="shrink-0" />{Number(price || 0).toLocaleString()}</span>
