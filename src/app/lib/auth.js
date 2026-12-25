@@ -11,6 +11,19 @@ export const auth = betterAuth({
     emailAndPassword: { // [!code highlight]
         enabled: true, // [!code highlight]
     }, // [!code highlight]
+    socialProviders: {
+        google: {
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        },
+    },
+    account: {
+        accountLinking: {
+            enabled: true,
+            trustedProviders: ["google"],
+            requireLocalEmailVerified: false,
+        },
+    },
     database: mongodbAdapter(db, {
         client,
     }),
