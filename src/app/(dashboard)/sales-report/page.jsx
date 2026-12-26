@@ -1,9 +1,10 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import ActionDropdown from "@/Components/ActionDropdown";
+import CollectDueModal from "./CollectDueModal";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard, Pencil, Trash2 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 
@@ -67,6 +68,9 @@ const SORT_OPTIONS = [
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 export default function SalesReportPage() {
+    const queryClient = useQueryClient();
+    const [collectDueSale, setCollectDueSale] = useState(null);
+
     // -------------------------------------------------------------
     // Filter State
     // -------------------------------------------------------------
@@ -1072,15 +1076,18 @@ export default function SalesReportPage() {
                                                             <span>Download Invoice</span>
                                                         </button>
                                                     </li>
-                                                    <li>
-                                                        <button
-                                                            type="button"
-                                                            className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            <CreditCard size={14} aria-hidden="true" />
-                                                            <span>Collect Due</span>
-                                                        </button>
-                                                    </li>
+                                                    {Number(sale.dueAmount) > 0 && (
+                                                        <li>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setCollectDueSale(sale)}
+                                                                className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                            >
+                                                                <CreditCard size={14} aria-hidden="true" />
+                                                                <span>Collect Due</span>
+                                                            </button>
+                                                        </li>
+                                                    )}
                                                     <li>
                                                         <button
                                                             type="button"
@@ -1194,6 +1201,22 @@ export default function SalesReportPage() {
                     </div>
                 </div>
             </div>
+
+            <CollectDueModal
+                key={collectDueSale?._id || "closed"}
+                sale={collectDueSale}
+                isOpen={Boolean(collectDueSale)}
+                onClose={() => setCollectDueSale(null)}
+                onCollected={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["sale-details"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                        queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
+                        queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                    ]);
+                }}
+            />
         </div>
     );
 }
