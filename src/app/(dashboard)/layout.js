@@ -11,6 +11,8 @@ import { authClient, useSession } from '../lib/auth-client';
 import userImage from "../../../public/user.png";
 import Authenticating from '@/Components/Loading/Authenticating';
 import DataContext from '@/Context/DataContext';
+import ProfileModal from '@/Components/Modals/ProfileModal';
+import SettingsModal from '@/Components/Modals/SettingsModal';
 
 const NAV_LINKS = [
     { icon: LayoutDashboard, label: "Overview", to: "/" },
@@ -59,6 +61,8 @@ const DashboardLayout = ({ children }) => {
     const { theme, toggleTheme } = useContext(DataContext);
     // Dropdown state and ref
     const [dropdown, setDropdown] = useState(false);
+    const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+    const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
     const dropdownRef = useRef(null);
 
     // Close dropdown on click outside
@@ -330,6 +334,10 @@ const DashboardLayout = ({ children }) => {
                                         <li>
                                             <button
                                                 type="button"
+                                                onClick={() => {
+                                                    setDropdown(false);
+                                                    setIsProfileModalOpen(true);
+                                                }}
                                                 className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-950/40 rounded-xl transition-colors cursor-pointer text-left"
                                             >
                                                 <UserRound size={15} className="shrink-0 opacity-70" />
@@ -340,6 +348,10 @@ const DashboardLayout = ({ children }) => {
                                         <li>
                                             <button
                                                 type="button"
+                                                onClick={() => {
+                                                    setDropdown(false);
+                                                    setIsSettingsModalOpen(true);
+                                                }}
                                                 className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-medium text-base-content/70 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-950/40 rounded-xl transition-colors cursor-pointer text-left"
                                             >
                                                 <Settings size={15} className="shrink-0 opacity-70" />
@@ -414,6 +426,15 @@ const DashboardLayout = ({ children }) => {
 
                 </ul>
             </div>
+
+            <ProfileModal
+                isOpen={isProfileModalOpen}
+                onClose={() => setIsProfileModalOpen(false)}
+            />
+            <SettingsModal
+                isOpen={isSettingsModalOpen}
+                onClose={() => setIsSettingsModalOpen(false)}
+            />
         </div>
     );
 };
