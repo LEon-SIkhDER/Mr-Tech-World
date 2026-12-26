@@ -274,7 +274,6 @@ export default function SalesReportPage() {
     const {
         data: reportData,
         isLoading,
-        isFetching,
         refetch
     } = useQuery({
         queryKey: [
@@ -370,9 +369,9 @@ export default function SalesReportPage() {
                 </div>
 
                 <div className="flex items-center gap-2 self-start md:self-auto">
-                    <button type="button" onClick={() => refetch()} disabled={isFetching} className="btn btn-sm bg-white border border-slate-300 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 gap-2 cursor-pointer transition-colors shadow-2xs" title="Refresh data from server">
-                        <RotateCcw size={14} className={isFetching ? "animate-spin text-blue-600" : "text-slate-500"} />
-                        <span>{isFetching ? "Updating..." : "Refresh"}</span>
+                    <button type="button" onClick={() => refetch()} className="btn btn-sm bg-white border border-slate-300 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 gap-2 cursor-pointer transition-colors shadow-2xs" title="Refresh data from server">
+                        <RotateCcw size={14} className="text-slate-500" />
+                        <span>Refresh</span>
                     </button>
                 </div>
             </div>
@@ -852,12 +851,6 @@ export default function SalesReportPage() {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs">
-                        {isFetching && (
-                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-blue-600" />
-                                Synchronizing...
-                            </span>
-                        )}
                         <span className="badge badge-sm bg-white border-blue-200 text-blue-700 font-semibold shadow-2xs">
                             Page {pagination.currentPage} of {pagination.totalPages}
                         </span>
@@ -927,7 +920,7 @@ export default function SalesReportPage() {
                                         .join(", ");
 
                                     return (
-                                        <tr key={sale._id || index} className="hover:bg-blue-50/40 border-b border-slate-100 transition-colors">
+                                        <tr key={sale._id || index} className="hover:bg-blue-500/5 border-b border-slate-100 transition-colors">
                                             {/* S/N */}
                                             <td className="text-center font-medium text-slate-400 text-xs">
                                                 {serialNumber}
@@ -1158,7 +1151,7 @@ export default function SalesReportPage() {
 
                     <div className="flex items-center gap-1.5">
                         {/* Prev Page Button */}
-                        <button type="button" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={!pagination.hasPrevPage || isFetching} className="btn btn-xs bg-white border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-blue-600 shadow-2xs transition-all">
+                        <button type="button" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={!pagination.hasPrevPage} className="btn btn-xs bg-white border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-blue-600 shadow-2xs transition-all">
                             <ChevronLeft size={14} />
                             <span>Previous</span>
                         </button>
@@ -1194,7 +1187,7 @@ export default function SalesReportPage() {
                         </div>
 
                         {/* Next Page Button */}
-                        <button type="button" onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))} disabled={!pagination.hasNextPage || isFetching} className="btn btn-xs bg-white border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-blue-600 shadow-2xs transition-all">
+                        <button type="button" onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))} disabled={!pagination.hasNextPage} className="btn btn-xs bg-white border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 gap-1 font-semibold text-blue-600 shadow-2xs transition-all">
                             <span>Next</span>
                             <ChevronRight size={14} />
                         </button>

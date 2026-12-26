@@ -188,7 +188,6 @@ export default function PurchasesPage() {
     const {
         data: purchasesData,
         isLoading,
-        isFetching,
         refetch
     } = useQuery({
         queryKey: ["purchases-report", queryParams],
@@ -305,11 +304,10 @@ export default function PurchasesPage() {
                 <div className="flex items-center gap-2.5">
                     <button
                         onClick={() => refetch()}
-                        disabled={isFetching}
                         title="Refresh purchases"
                         className="btn btn-sm bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 gap-1.5 shadow-2xs"
                     >
-                        <RefreshCw size={14} className={isFetching ? "animate-spin text-blue-600" : ""} />
+                        <RefreshCw size={14} />
                         <span>Refresh</span>
                     </button>
                     <button

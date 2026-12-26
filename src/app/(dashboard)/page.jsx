@@ -48,7 +48,6 @@ export default function OverviewPage() {
     const {
         data: overviewData,
         isLoading,
-        isFetching,
         refetch,
         isError,
         error
@@ -337,12 +336,11 @@ export default function OverviewPage() {
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        disabled={isFetching}
                         className="btn btn-sm h-9 bg-white border border-slate-300 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 rounded-xl gap-1.5 cursor-pointer transition-colors shadow-2xs"
                         title="Refresh live data"
                     >
-                        <RotateCcw size={14} className={isFetching ? "animate-spin text-blue-600" : "text-slate-500"} />
-                        <span className="hidden sm:inline">{isFetching ? "Refreshing..." : "Refresh"}</span>
+                        <RotateCcw size={14} className="text-slate-500" />
+                        <span className="hidden sm:inline">Refresh</span>
                     </button>
 
                     {/* New POS Sale Action */}

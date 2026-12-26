@@ -74,7 +74,7 @@ const Products = () => {
     }, [sortOption]);
 
     // Fetch paginated, filtered, sorted products
-    const { data: productsData, isLoading, isFetching, refetch } = useQuery({
+    const { data: productsData, isLoading, refetch } = useQuery({
         queryKey: ["products", debouncedSearch, selectedCategory, selectedSupplier, selectedStockStatus, sortBy, sortOrder, currentPage],
         queryFn: async () => {
             const params = new URLSearchParams();
@@ -538,7 +538,7 @@ const Products = () => {
                         <div className="flex items-center gap-1.5">
                             <button
                                 type="button"
-                                disabled={currentPage <= 1 || isFetching}
+                                disabled={currentPage <= 1}
                                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                 className="btn btn-xs h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40 disabled:bg-slate-50 gap-1 font-medium cursor-pointer"
                             >
@@ -561,7 +561,6 @@ const Products = () => {
                                         <button
                                             key={pageNum}
                                             type="button"
-                                            disabled={isFetching}
                                             onClick={() => setCurrentPage(pageNum)}
                                             className={`btn btn-xs h-7 w-7 p-0 rounded-lg border font-bold text-xs cursor-pointer ${isActive
                                                     ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
@@ -576,7 +575,7 @@ const Products = () => {
 
                             <button
                                 type="button"
-                                disabled={currentPage >= totalPages || isFetching}
+                                disabled={currentPage >= totalPages}
                                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                                 className="btn btn-xs h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40 disabled:bg-slate-50 gap-1 font-medium cursor-pointer"
                             >

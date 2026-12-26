@@ -38,7 +38,7 @@ const Supplier = () => {
     }, []);
 
     // Fetch suppliers via API with live search support
-    const { data: suppliers, isLoading, isFetching, refetch } = useQuery({
+    const { data: suppliers, isLoading, refetch } = useQuery({
         queryKey: ['suppliers', debouncedSearch],
         queryFn: async () => {
             const url = debouncedSearch.trim()
@@ -194,12 +194,6 @@ const Supplier = () => {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                        {isFetching && (
-                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-blue-600" />
-                                Searching...
-                            </span>
-                        )}
                         <span>
                             Showing <span className="font-bold text-slate-800">{suppliers?.length || 0}</span> {debouncedSearch ? "matching suppliers" : "suppliers"}
                         </span>

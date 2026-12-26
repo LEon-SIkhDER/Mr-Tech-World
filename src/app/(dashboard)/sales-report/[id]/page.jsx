@@ -1,7 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { addMonths, format } from "date-fns";
@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/app/lib/axiosInstance";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
+import CollectDueModal from "../CollectDueModal";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
@@ -111,15 +112,16 @@ const resolveThumbUrl = (url) => {
 export default function SaleDetailsPage() {
     const { id } = useParams();
     const router = useRouter();
+    const queryClient = useQueryClient();
 
     const [copiedKey, setCopiedKey] = useState(null);
     const [itemSearch, setItemSearch] = useState("");
     const [imeiSearch, setImeiSearch] = useState("");
+    const [isCollectDueOpen, setIsCollectDueOpen] = useState(false);
 
     const {
         data: sale,
         isLoading,
-        isFetching,
         isError,
         refetch,
     } = useQuery({
@@ -409,15 +411,10 @@ export default function SaleDetailsPage() {
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        disabled={isFetching}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                     >
-                        <RefreshCw
-                            size={14}
-                            aria-hidden="true"
-                            className={isFetching ? "animate-spin text-blue-600" : ""}
-                        />
-                        {isFetching ? "Refreshing..." : "Refresh"}
+                        <RefreshCw size={14} aria-hidden="true" />
+                        Refresh
                     </button>
 
                     {analytics.isExchange && analytics.exchangeSlug && (
@@ -428,6 +425,17 @@ export default function SaleDetailsPage() {
                             <ArrowRightLeft size={14} aria-hidden="true" />
                             View Exchange
                         </Link>
+                    )}
+
+                    {analytics.dueAmount > 0 && String(sale.orderStatus || "").toLowerCase() !== "cancelled" && (
+                        <button
+                            type="button"
+                            onClick={() => setIsCollectDueOpen(true)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                        >
+                            <CreditCard size={14} aria-hidden="true" />
+                            Collect Due
+                        </button>
                     )}
 
                     <button
@@ -1670,6 +1678,22 @@ export default function SaleDetailsPage() {
                 <p>Computer Generated Sales Invoice — Mr. Tech World</p>
                 <p className="mt-1">Generated on {format(new Date(), "dd MMM yyyy, hh:mm a")}</p>
             </div>
+
+            <CollectDueModal
+                key={isCollectDueOpen ? sale._id : "closed"}
+                sale={sale}
+                isOpen={isCollectDueOpen}
+                onClose={() => setIsCollectDueOpen(false)}
+                onCollected={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["sale-details", id] }),
+                        queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                        queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
+                        queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                    ]);
+                }}
+            />
         </div>
     );
 }

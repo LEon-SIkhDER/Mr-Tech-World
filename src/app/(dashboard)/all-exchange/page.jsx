@@ -316,7 +316,6 @@ export default function AllExchangePage() {
     const {
         data: exchangesData,
         isLoading,
-        isFetching,
         isError,
         error,
         refetch
@@ -526,11 +525,10 @@ export default function AllExchangePage() {
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        disabled={isFetching}
                         title="Refresh exchanges"
                         className="btn btn-sm bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 gap-1.5 shadow-2xs rounded-xl cursor-pointer"
                     >
-                        <RefreshCw size={14} className={isFetching ? "animate-spin text-blue-600" : ""} />
+                        <RefreshCw size={14} />
                         <span>Refresh</span>
                     </button>
                     <Link
@@ -1614,7 +1612,7 @@ export default function AllExchangePage() {
                                 <button
                                     type="button"
                                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                    disabled={!pagination.hasPrevPage || isFetching}
+                                    disabled={!pagination.hasPrevPage}
                                     className="btn btn-xs bg-white border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg disabled:opacity-40 cursor-pointer"
                                 >
                                     <ChevronLeft size={14} />
@@ -1626,7 +1624,7 @@ export default function AllExchangePage() {
                                 <button
                                     type="button"
                                     onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
-                                    disabled={!pagination.hasNextPage || isFetching}
+                                    disabled={!pagination.hasNextPage}
                                     className="btn btn-xs bg-white border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg disabled:opacity-40 cursor-pointer"
                                 >
                                     <span>Next</span>
