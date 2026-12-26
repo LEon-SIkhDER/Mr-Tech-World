@@ -4,7 +4,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import ActionDropdown from "@/Components/ActionDropdown";
-import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard } from "lucide-react";
+import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard, Pencil, Trash2 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 
 const DATE_PRESETS = [
@@ -1039,11 +1039,65 @@ export default function SalesReportPage() {
                                                     <li>
                                                         <Link
                                                             href={`/sales-report/${sale._id}`}
-                                                            className="flex items-center gap-2 text-slate-700 hover:text-blue-600 font-medium"
+                                                            className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium whitespace-nowrap"
                                                         >
-                                                            <Eye size={14} />
+                                                            <Eye size={14} aria-hidden="true" />
                                                             <span>View Details</span>
                                                         </Link>
+                                                    </li>
+                                                    <li>
+                                                        <button
+                                                            type="button"
+                                                            className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <Pencil size={14} aria-hidden="true" />
+                                                            <span>Edit Sale</span>
+                                                        </button>
+                                                    </li>
+                                                    <li>
+                                                        <button
+                                                            type="button"
+                                                            className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <Printer size={14} aria-hidden="true" />
+                                                            <span>Print Invoice</span>
+                                                        </button>
+                                                    </li>
+                                                    <li>
+                                                        <button
+                                                            type="button"
+                                                            className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <Download size={14} aria-hidden="true" />
+                                                            <span>Download Invoice</span>
+                                                        </button>
+                                                    </li>
+                                                    <li>
+                                                        <button
+                                                            type="button"
+                                                            className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <CreditCard size={14} aria-hidden="true" />
+                                                            <span>Collect Due</span>
+                                                        </button>
+                                                    </li>
+                                                    <li>
+                                                        <button
+                                                            type="button"
+                                                            className="flex items-center gap-2 py-2 text-amber-700 hover:bg-amber-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <RotateCcw size={14} aria-hidden="true" />
+                                                            <span>Return Sale</span>
+                                                        </button>
+                                                    </li>
+                                                    <li className="mt-0.5 pt-0.5 border-t border-slate-200">
+                                                        <button
+                                                            type="button"
+                                                            className="flex items-center gap-2 py-2 text-rose-600 hover:bg-rose-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <Trash2 size={14} aria-hidden="true" />
+                                                            <span>Delete Sale</span>
+                                                        </button>
                                                     </li>
                                                 </ActionDropdown>
                                             </td>
