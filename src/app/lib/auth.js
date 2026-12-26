@@ -29,6 +29,12 @@ export const auth = betterAuth({
                 defaultValue: "staff",
                 input: false,
             },
+            isBlock: {
+                type: "boolean",
+                required: false,
+                defaultValue: false,
+                input: false,
+            },
         },
     },
     account: {

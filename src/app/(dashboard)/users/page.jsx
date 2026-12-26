@@ -2,8 +2,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
+import { useSession } from '@/app/lib/auth-client';
 import { format } from 'date-fns';
 import Image from 'next/image';
+import toast from 'react-hot-toast';
 import {
     AlertCircle,
     BadgeCheck,
@@ -63,11 +65,15 @@ const getInitials = (name, email) => {
 
 const UsersPage = () => {
     const queryClient = useQueryClient();
+    const { data: session } = useSession();
+    const currentUserId = String(session?.user?.id || '').trim();
+    const currentUserEmail = String(session?.user?.email || '').trim().toLowerCase();
     const [searchInput, setSearchInput] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState('all');
     const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
     const [isTokensModalOpen, setIsTokensModalOpen] = useState(false);
+    const [updatingUserId, setUpdatingUserId] = useState(null);
     const debounceTimer = useRef(null);
 
     const handleSearchChange = (e) => {
@@ -95,7 +101,6 @@ const UsersPage = () => {
     const {
         data: users = [],
         isLoading,
-        isFetching,
         isError,
         error,
         refetch,
@@ -125,6 +130,83 @@ const UsersPage = () => {
                 ? prev.filter((t) => (t._id || t.token) !== deletedKey)
                 : []
         );
+    };
+
+    const isCurrentUser = (targetUser) => {
+        if (!targetUser) return false;
+        const matchesId = Boolean(currentUserId) && String(targetUser._id || '') === currentUserId;
+        const matchesEmail = Boolean(currentUserEmail) && String(targetUser.email || '').trim().toLowerCase() === currentUserEmail;
+        return matchesId || matchesEmail;
+    };
+
+    const handleUpdateRole = async (targetUser, nextRole) => {
+        if (!targetUser?._id || updatingUserId) return;
+
+        if (isCurrentUser(targetUser)) {
+            toast.error("You cannot demote or change your own role");
+            return;
+        }
+
+        const label = nextRole === 'admin' ? 'Admin' : 'Staff';
+        const toastId = toast.loading(
+            nextRole === 'admin' ? 'Approving as Admin...' : 'Demoting to Staff...'
+        );
+        setUpdatingUserId(targetUser._id);
+
+        try {
+            await axiosInstance.patch(
+                `/users/${encodeURIComponent(targetUser._id)}/role`,
+                {
+                    role: nextRole,
+                    requesterEmail: session?.user?.email || '',
+                }
+            );
+            await queryClient.invalidateQueries({ queryKey: ['users'] });
+            toast.success(`${targetUser.name || targetUser.email} is now ${label}`, { id: toastId });
+        } catch (err) {
+            toast.error(
+                err?.response?.data?.message || err?.message || "Failed to update user role",
+                { id: toastId }
+            );
+        } finally {
+            setUpdatingUserId(null);
+        }
+    };
+
+    const handleToggleBlock = async (targetUser, nextBlock) => {
+        if (!targetUser?._id || updatingUserId) return;
+
+        if (isCurrentUser(targetUser)) {
+            toast.error("You cannot block your own account");
+            return;
+        }
+
+        const toastId = toast.loading(
+            nextBlock ? 'Blocking user...' : 'Unblocking user...'
+        );
+        setUpdatingUserId(targetUser._id);
+
+        try {
+            await axiosInstance.patch(
+                `/users/${encodeURIComponent(targetUser._id)}/block`,
+                {
+                    isBlock: nextBlock,
+                    requesterEmail: session?.user?.email || '',
+                }
+            );
+            await queryClient.invalidateQueries({ queryKey: ['users'] });
+            toast.success(
+                `${targetUser.name || targetUser.email} has been ${nextBlock ? 'blocked' : 'unblocked'}`,
+                { id: toastId }
+            );
+        } catch (err) {
+            toast.error(
+                err?.response?.data?.message || err?.message || "Failed to update block status",
+                { id: toastId }
+            );
+        } finally {
+            setUpdatingUserId(null);
+        }
     };
 
     const summary = useMemo(() => {
@@ -296,12 +378,6 @@ const UsersPage = () => {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                        {isFetching && !isLoading && (
-                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-blue-600" />
-                                Updating...
-                            </span>
-                        )}
                         <span>
                             Showing <span className="font-bold text-slate-800 tabular-nums">{users.length}</span>{' '}
                             {users.length === 1 ? 'user' : 'users'}
@@ -319,7 +395,7 @@ const UsersPage = () => {
                                 <th>Email &amp; Verification</th>
                                 <th>Role</th>
                                 <th>Method</th>
-                                <th>Last Active</th>
+                                <th>Last Login</th>
                                 <th>Joined</th>
                                 <th className="text-center w-20">Actions</th>
                             </tr>
@@ -424,11 +500,18 @@ const UsersPage = () => {
                                     const roleConfig = ROLE_STYLES[roleRaw] || ROLE_STYLES.staff;
                                     const RoleIcon = roleConfig.Icon;
                                     const lastSignInRaw = String(user.lastLoginMethod || user.providers?.[0] || '').trim().toLowerCase();
+                                    const isBlocked = Boolean(user.isBlock);
+                                    const isSelf = isCurrentUser(user);
+                                    const isUpdatingRow = updatingUserId === user._id;
 
                                     return (
                                         <tr
                                             key={user._id || user.email || index}
-                                            className="hover:bg-slate-50/70 border-b border-slate-200/80 transition-colors"
+                                            className={`border-b border-slate-200/80 transition-all ${
+                                                isUpdatingRow
+                                                    ? 'opacity-60 pointer-events-none'
+                                                    : 'hover:bg-slate-50/70'
+                                            }`}
                                         >
                                             <th className="w-12 text-center font-normal text-slate-500 tabular-nums">
                                                 {index + 1}
@@ -490,12 +573,20 @@ const UsersPage = () => {
 
                                             {/* Role */}
                                             <td>
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${roleConfig.badgeClass}`}
-                                                >
-                                                    <RoleIcon size={13} aria-hidden="true" />
-                                                    <span>{roleConfig.label}</span>
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <span
+                                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${roleConfig.badgeClass}`}
+                                                    >
+                                                        <RoleIcon size={13} aria-hidden="true" />
+                                                        <span>{roleConfig.label}</span>
+                                                    </span>
+                                                    {isBlocked && (
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200">
+                                                            <Ban size={11} aria-hidden="true" />
+                                                            <span>Blocked</span>
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
 
                                             {/* Last Sign-In Method */}
@@ -529,7 +620,7 @@ const UsersPage = () => {
                                                 )}
                                             </td>
 
-                                            {/* Last Active */}
+                                            {/* Last Login */}
                                             <td className="text-xs text-slate-500 font-medium whitespace-nowrap tabular-nums">
                                                 {formatDateSafe(user.lastActiveAt, 'dd MMM yyyy, hh:mm a')}
                                             </td>
@@ -539,37 +630,64 @@ const UsersPage = () => {
                                                 {formatDateSafe(user.createdAt)}
                                             </td>
 
-                                            {/* Actions (non-functional dropdown items) */}
+                                            {/* Actions */}
                                             <th className="text-center w-20">
-                                                <ActionDropdown>
-                                                    <li>
-                                                        <button
-                                                            type="button"
-                                                            className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            <ShieldCheck size={15} aria-hidden="true" />
-                                                            <span>Approve as Admin</span>
-                                                        </button>
-                                                    </li>
-                                                    <li>
-                                                        <button
-                                                            type="button"
-                                                            className="flex items-center gap-2 py-2 text-amber-700 hover:bg-amber-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            <UserCog size={15} aria-hidden="true" />
-                                                            <span>Demote as Staff</span>
-                                                        </button>
-                                                    </li>
-                                                    <li className="mt-0.5 pt-0.5 border-t border-slate-200">
-                                                        <button
-                                                            type="button"
-                                                            className="flex items-center gap-2 py-2 text-rose-600 hover:bg-rose-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            <Ban size={15} aria-hidden="true" />
-                                                            <span>Block</span>
-                                                        </button>
-                                                    </li>
-                                                </ActionDropdown>
+                                                {isSelf ? (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                                        You
+                                                    </span>
+                                                ) : (
+                                                    <ActionDropdown>
+                                                        {roleRaw === 'admin' ? (
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={Boolean(updatingUserId)}
+                                                                    onClick={() => handleUpdateRole(user, 'staff')}
+                                                                    className="flex items-center gap-2 py-2 text-amber-700 hover:bg-amber-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                >
+                                                                    <UserCog size={15} aria-hidden="true" />
+                                                                    <span>Demote as Staff</span>
+                                                                </button>
+                                                            </li>
+                                                        ) : (
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={Boolean(updatingUserId)}
+                                                                    onClick={() => handleUpdateRole(user, 'admin')}
+                                                                    className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                >
+                                                                    <ShieldCheck size={15} aria-hidden="true" />
+                                                                    <span>Approve as Admin</span>
+                                                                </button>
+                                                            </li>
+                                                        )}
+                                                        <li className="mt-0.5 pt-0.5 border-t border-slate-200">
+                                                            {isBlocked ? (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={Boolean(updatingUserId)}
+                                                                    onClick={() => handleToggleBlock(user, false)}
+                                                                    className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                >
+                                                                    <CheckCircle2 size={15} aria-hidden="true" />
+                                                                    <span>Unblock</span>
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={Boolean(updatingUserId)}
+                                                                    onClick={() => handleToggleBlock(user, true)}
+                                                                    className="flex items-center gap-2 py-2 text-rose-600 hover:bg-rose-50 rounded-lg w-full text-left cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                >
+                                                                    <Ban size={15} aria-hidden="true" />
+                                                                    <span>Block</span>
+                                                                </button>
+                                                            )}
+                                                        </li>
+                                                    </ActionDropdown>
+                                                )}
                                             </th>
                                         </tr>
                                     );

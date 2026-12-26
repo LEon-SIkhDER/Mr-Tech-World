@@ -87,6 +87,7 @@ export function createAuthHooks(db) {
             data: {
                 ...user,
                 role: assignedRole,
+                isBlock: false,
             },
         };
     };
