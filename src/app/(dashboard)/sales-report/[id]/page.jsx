@@ -38,6 +38,9 @@ import {
 import axiosInstance from "@/app/lib/axiosInstance";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import CollectDueModal from "../CollectDueModal";
+import ReturnSaleModal from "../ReturnSaleModal";
+import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
+import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
@@ -118,6 +121,8 @@ export default function SaleDetailsPage() {
     const [itemSearch, setItemSearch] = useState("");
     const [imeiSearch, setImeiSearch] = useState("");
     const [isCollectDueOpen, setIsCollectDueOpen] = useState(false);
+    const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+    const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
 
     const {
         data: sale,
@@ -249,7 +254,11 @@ export default function SaleDetailsPage() {
             totalPayable > 0 ? Math.min(100, Math.round((paidAmount / totalPayable) * 100)) : 100;
 
         const payments = Array.isArray(sale.payments) ? sale.payments : [];
-        const returns = Array.isArray(sale.returns) ? sale.returns : [];
+        const liveReturnRecords = Array.isArray(sale.returnRecords) ? sale.returnRecords : [];
+        const returns = liveReturnRecords.length > 0
+            ? liveReturnRecords
+            : (Array.isArray(sale.returns) ? sale.returns : []);
+        const cashRefunded = sale.cashRefunded !== undefined ? Number(sale.cashRefunded) || 0 : refundAmount;
         const isExchange = Boolean(sale.isExchange || sale.saleType === "exchange");
         const exchangeSlug = sale.linkedExchange?._id || sale.exchangeId || sale.exchangeNo || null;
         const priceTier =
@@ -266,6 +275,7 @@ export default function SaleDetailsPage() {
             paidAmount,
             dueAmount,
             refundAmount,
+            cashRefunded,
             deliveryFee,
             discountAmount,
             subtotal,
@@ -437,6 +447,20 @@ export default function SaleDetailsPage() {
                             Collect Due
                         </button>
                     )}
+
+                    {!analytics.isExchange &&
+                        String(sale.orderStatus || "").toLowerCase() !== "cancelled" &&
+                        String(sale.returnStatus || "none").toLowerCase() !== "fully_returned" &&
+                        analytics.activeUnits > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setIsReturnModalOpen(true)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+                            >
+                                <RotateCcw size={14} aria-hidden="true" />
+                                Return Sale
+                            </button>
+                        )}
 
                     <button
                         type="button"
@@ -1637,7 +1661,7 @@ export default function SaleDetailsPage() {
                                 </span>
                             )}
                             <span className="font-mono text-rose-700 tabular-nums">
-                                Refunded: {fmt(analytics.refundAmount)}
+                                Cash Refunded: {fmt(analytics.cashRefunded)}
                             </span>
                         </div>
                     </div>
@@ -1646,21 +1670,63 @@ export default function SaleDetailsPage() {
                         <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
                             {analytics.returns.map((ret, rIdx) => (
                                 <div
-                                    key={`${ret.returnId || "ret"}-${rIdx}`}
+                                    key={`${ret.returnNo || ret.returnId || "ret"}-${rIdx}`}
                                     className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/40"
                                 >
                                     <div className="space-y-0.5">
-                                        <p className="font-semibold text-slate-900">
-                                            {ret.returnNo || ret.returnId || `Return #${rIdx + 1}`}
-                                        </p>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <p className="font-semibold text-slate-900 font-mono">
+                                                {ret.returnNo || ret.returnId || `Return #${rIdx + 1}`}
+                                            </p>
+                                            {ret.productName && (
+                                                <span className="font-semibold text-slate-700">
+                                                    • {ret.productName} ({ret.variantTitle || "Standard"} × {ret.quantity || 1})
+                                                </span>
+                                            )}
+                                            {ret.status ? (
+                                                <ReturnStatusBadge
+                                                    status={ret.status}
+                                                    resolutionType={ret.supplierResolution?.resolutionType}
+                                                />
+                                            ) : (
+                                                ret.restock !== undefined && (
+                                                    <span
+                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                                            ret.restock
+                                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                : "bg-slate-100 text-slate-600 border-slate-200"
+                                                        }`}
+                                                    >
+                                                        {ret.restock ? "Restocked" : "Not Restocked"}
+                                                    </span>
+                                                )
+                                            )}
+                                        </div>
                                         <p className="text-slate-500">
                                             {formatDate(ret.returnDate || ret.date)} •{" "}
                                             {ret.reason || "Customer return"}
+                                            {ret.customerAction === "replace" ? " • Product Replaced" : ""}
+                                            {Number(ret.dueAdjusted) > 0 ? ` • Due offset: ${fmt(ret.dueAdjusted)}` : ""}
+                                            {Number(ret.cashRefunded) > 0 ? ` • Cash refund: ${fmt(ret.cashRefunded)}` : ""}
                                         </p>
                                     </div>
-                                    <span className="font-mono font-bold text-rose-600 tabular-nums">
-                                        {fmt(ret.refundAmount)}
-                                    </span>
+                                    <div className="flex items-center gap-2.5 self-end sm:self-center">
+                                        {ret.status === "pending_supplier_return" && ret._id && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSettleSupplierTarget(ret)}
+                                                className="btn btn-xs h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer print:hidden"
+                                            >
+                                                <RotateCcw size={11} />
+                                                Return to Supplier
+                                            </button>
+                                        )}
+                                        <span className="font-mono font-bold text-rose-600 tabular-nums">
+                                            {ret.customerAction === "replace"
+                                                ? "Replaced"
+                                                : fmt(ret.cashRefunded ?? ret.refundAmount)}
+                                        </span>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -1693,6 +1759,30 @@ export default function SaleDetailsPage() {
                         queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
                     ]);
                 }}
+            />
+
+            <ReturnSaleModal
+                key={isReturnModalOpen ? `ret-${sale._id}` : "ret-closed"}
+                sale={sale}
+                isOpen={isReturnModalOpen}
+                onClose={() => setIsReturnModalOpen(false)}
+                onReturned={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["sale-details", id] }),
+                        queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                        queryClient.invalidateQueries({ queryKey: ["products"] }),
+                        queryClient.invalidateQueries({ queryKey: ["products-for-pos"] }),
+                        queryClient.invalidateQueries({ queryKey: ["product-details"] }),
+                    ]);
+                }}
+            />
+            <SettleSupplierReturnModal
+                key={settleSupplierTarget ? `sale-det-${settleSupplierTarget._id}` : "sale-det-closed"}
+                isOpen={Boolean(settleSupplierTarget)}
+                onClose={() => setSettleSupplierTarget(null)}
+                returnRecord={settleSupplierTarget}
+                onSettled={() => refetch()}
             />
         </div>
     );

@@ -110,12 +110,20 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
             addItemToCart(product, singleVariant);
         }
     };
-    console.log(cart)
+    const visibleProducts = Array.isArray(products)
+        ? products.filter((p) => {
+              const totalStock =
+                  p.variants?.reduce((acc, current) => acc + (Number(current.quantity) || 0), 0) ||
+                  Number(p.quantity) ||
+                  0;
+              return totalStock > 0;
+          })
+        : [];
 
     return (
         <>
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 pb-4">
-                {products?.map((product) => {
+                {visibleProducts.map((product) => {
                     const validPrices = product.variants?.map(item => Number(item[priceType]) || 0).filter(Boolean) || [];
                     const price = validPrices.length > 0 ? Math.min(...validPrices) : 0;
                     const totalStock = product.variants?.reduce((acc, current) => acc + (Number(current.quantity) || 0), 0) || 0;
@@ -199,9 +207,11 @@ const Products = ({ products, priceType = 'mrp', cart = [], setCart }) => {
                             </button>
                         </div>
 
-                        {/* Variants List */}
+                        {/* Variants List (only healthy variants with stock > 0 are selectable/shown) */}
                         <div className="py-4 space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                            {selectedProductForModal.variants?.map((variant, index) => {
+                            {selectedProductForModal.variants
+                                ?.filter((variant) => (Number(variant?.quantity) || 0) > 0)
+                                .map((variant, index) => {
                                 const vStock = Number(variant?.quantity) || 0;
                                 const vRetail = Number(variant?.retailPrice) || 0;
                                 const vMrp = Number(variant?.mrp) || vRetail;

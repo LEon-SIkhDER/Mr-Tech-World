@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
@@ -41,6 +41,23 @@ export default function OverviewPage() {
     const [selectedDays, setSelectedDays] = useState(7);
     const [selectedDate, setSelectedDate] = useState("");
     const [hoveredPointIndex, setHoveredPointIndex] = useState(null);
+    const chartContainerRef = useRef(null);
+    const [chartWidth, setChartWidth] = useState(720);
+
+    useEffect(() => {
+        const el = chartContainerRef.current;
+        if (!el || typeof ResizeObserver === "undefined") return undefined;
+
+        const observer = new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (!entry) return;
+            const nextWidth = Math.max(320, Math.round(entry.contentRect.width));
+            setChartWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+        });
+
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
 
     // -------------------------------------------------------------
     // TanStack Query: Fetch Light-Speed Aggregated Overview Data
@@ -72,6 +89,8 @@ export default function OverviewPage() {
     // -------------------------------------------------------------
     const todayStats = overviewData?.todayStats || {
         todaySales: 0,
+        todayRefund: 0,
+        todayReturnedUnits: 0,
         todayProfit: 0,
         profitMargin: 0,
         todayCollection: 0,
@@ -79,6 +98,7 @@ export default function OverviewPage() {
         soldUnits: 0,
         uniqueProductsSold: 0,
         yesterdaySales: 0,
+        yesterdayRefund: 0,
         yesterdayProfit: 0,
         yesterdayCollection: 0,
         yesterdayDueCollection: 0,
@@ -86,6 +106,7 @@ export default function OverviewPage() {
         yesterdayUniqueProductsSold: 0,
         percentageChanges: {
             sales: { change: 0, direction: "flat", formatted: "0%" },
+            refund: { change: 0, direction: "flat", formatted: "0%" },
             profit: { change: 0, direction: "flat", formatted: "0%" },
             collection: { change: 0, direction: "flat", formatted: "0%" },
             dueCollection: { change: 0, direction: "flat", formatted: "0%" },
@@ -217,9 +238,9 @@ export default function OverviewPage() {
         return highest > 0 ? highest * 1.15 : 1000;
     }, [chartPoints]);
 
-    const chartWidth = 720;
-    const chartHeight = 220;
-    const paddingX = 40;
+    const chartHeight = 224;
+    const paddingLeft = 38;
+    const paddingRight = 18;
     const paddingY = 24;
 
     const coordinates = useMemo(() => {
@@ -228,7 +249,9 @@ export default function OverviewPage() {
             const x =
                 chartPoints.length === 1
                     ? chartWidth / 2
-                    : paddingX + (index / (chartPoints.length - 1)) * (chartWidth - paddingX * 2);
+                    : paddingLeft +
+                      (index / (chartPoints.length - 1)) *
+                          (chartWidth - paddingLeft - paddingRight);
             const salesVal = Number(pt.sales) || 0;
             const collectionVal = Number(pt.collection) || 0;
             const ySales = chartHeight - paddingY - (salesVal / maxSalesValue) * (chartHeight - paddingY * 2);
@@ -240,7 +263,7 @@ export default function OverviewPage() {
                 yCollection
             };
         });
-    }, [chartPoints, maxSalesValue]);
+    }, [chartPoints, maxSalesValue, chartWidth]);
 
     // Build SVG smooth path strings
     const { salesPathD, salesAreaD, collectionPathD } = useMemo(() => {
@@ -389,7 +412,7 @@ export default function OverviewPage() {
                     </h2>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
                     {/* Card 1: Today's Sales */}
                     <div className="bg-white rounded-2xl p-4 border border-blue-100 shadow-sm relative overflow-hidden transition-all hover:border-blue-300 hover:shadow-md hover:shadow-blue-50 group">
                         <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 to-transparent pointer-events-none" />
@@ -418,6 +441,41 @@ export default function OverviewPage() {
                                 {renderTrendBadge(todayStats.percentageChanges?.sales)}
                                 <span className="text-[11px] text-slate-400 font-medium">
                                     Yest: {fmt(todayStats.yesterdaySales)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 1B: Today's Refund Amount (Actual Cash Paid Out) */}
+                    <div className="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm relative overflow-hidden transition-all hover:border-rose-300 hover:shadow-md hover:shadow-rose-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-rose-50/60 to-transparent pointer-events-none" />
+                        <div className="relative flex flex-col justify-between h-full">
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200/60">
+                                        Refund Amount
+                                    </span>
+                                    <h3 className="text-2xl lg:text-3xl font-black text-rose-600 mt-2 tracking-tight">
+                                        {isLoading ? (
+                                            <span className="loading loading-spinner loading-sm text-rose-600" />
+                                        ) : (
+                                            fmt(todayStats.todayRefund)
+                                        )}
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                                        {Number(todayStats.todayReturnedUnits) > 0
+                                            ? `${todayStats.todayReturnedUnits} returned ${todayStats.todayReturnedUnits === 1 ? "unit" : "units"} paid out`
+                                            : "Cash refunded on returns"}
+                                    </p>
+                                </div>
+                                <div className="w-10 h-10 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                                    <RotateCcw size={20} />
+                                </div>
+                            </div>
+                            <div className="mt-3 pt-2.5 border-t border-rose-100/70 flex items-center justify-between">
+                                {renderTrendBadge(todayStats.percentageChanges?.refund)}
+                                <span className="text-[11px] text-slate-400 font-medium">
+                                    Yest: {fmt(todayStats.yesterdayRefund)}
                                 </span>
                             </div>
                         </div>
@@ -676,6 +734,11 @@ export default function OverviewPage() {
                                     <span className="text-emerald-600 font-bold">
                                         Collected: {fmt(activePoint.collection)}
                                     </span>
+                                    {Number(activePoint.refund) > 0 && (
+                                        <span className="text-rose-600 font-bold">
+                                            Refund: {fmt(activePoint.refund)}
+                                        </span>
+                                    )}
                                     <span className="text-slate-500 font-medium">
                                         Units: {activePoint.units}
                                     </span>
@@ -683,10 +746,10 @@ export default function OverviewPage() {
                             </div>
                         )}
 
-                        <div className="w-full overflow-hidden">
+                        <div ref={chartContainerRef} className="w-full overflow-hidden">
                             <svg
                                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                                className="w-full h-48 sm:h-56 select-none"
+                                className="w-full h-56 block select-none"
                             >
                                 <defs>
                                     <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
@@ -702,9 +765,9 @@ export default function OverviewPage() {
                                     return (
                                         <g key={idx}>
                                             <line
-                                                x1={paddingX}
+                                                x1={paddingLeft}
                                                 y1={y}
-                                                x2={chartWidth - paddingX}
+                                                x2={chartWidth - paddingRight}
                                                 y2={y}
                                                 stroke="#f1f5f9"
                                                 strokeDasharray="4 4"
@@ -712,7 +775,7 @@ export default function OverviewPage() {
                                                 className="stroke-slate-100 dark:stroke-slate-800"
                                             />
                                             <text
-                                                x={paddingX - 6}
+                                                x={paddingLeft - 6}
                                                 y={y + 3}
                                                 textAnchor="end"
                                                 fontSize="9"

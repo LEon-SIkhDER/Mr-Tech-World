@@ -5,6 +5,7 @@ import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import ActionDropdown from "@/Components/ActionDropdown";
 import CollectDueModal from "./CollectDueModal";
+import ReturnSaleModal from "./ReturnSaleModal";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard, Pencil, Trash2 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 
@@ -70,6 +71,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export default function SalesReportPage() {
     const queryClient = useQueryClient();
     const [collectDueSale, setCollectDueSale] = useState(null);
+    const [returnSaleTarget, setReturnSaleTarget] = useState(null);
 
     // -------------------------------------------------------------
     // Filter State
@@ -310,6 +312,7 @@ export default function SalesReportPage() {
         totalRevenue: 0,
         totalCollection: 0,
         totalDue: 0,
+        totalRefundAmount: 0,
         totalSubtotal: 0,
         totalDiscount: 0,
         totalDeliveryFee: 0,
@@ -766,27 +769,6 @@ export default function SalesReportPage() {
                         </div>
                     </div>
 
-                    {/* Card 4: Orders Count (Total Orders / Filtered Orders) */}
-                    <div className="bg-white rounded-2xl p-4 border border-teal-100 shadow-sm relative overflow-hidden transition-all hover:border-teal-300 hover:shadow-md hover:shadow-teal-50 group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-teal-50/60 to-transparent pointer-events-none" />
-                        <div className="flex items-start justify-between relative">
-                            <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
-                                    {isFiltered ? "Filtered Invoices" : "Total Invoices"}
-                                </p>
-                                <h3 className="text-2xl font-black text-slate-900 mt-1 tracking-tight">
-                                    {Number(filteredStats.totalOrders).toLocaleString()}
-                                </h3>
-                                <p className="text-[11px] text-slate-400 font-medium mt-1">
-                                    {isFiltered ? `Of ${overallStats.totalOrders} total sales` : "Completed transactions"}
-                                </p>
-                            </div>
-                            <div className="w-9 h-9 rounded-xl bg-teal-100 border border-teal-200/80 flex items-center justify-center text-teal-700 shrink-0">
-                                <FileText size={18} />
-                            </div>
-                        </div>
-                    </div>
-
                     {/* Card 5: Items Sold (Total Items Sold / Filtered Items Sold) */}
                     <div className="bg-white rounded-2xl p-4 border border-sky-100 shadow-sm relative overflow-hidden transition-all hover:border-sky-300 hover:shadow-md hover:shadow-sky-50 group">
                         <div className="absolute inset-0 bg-gradient-to-br from-sky-50/60 to-transparent pointer-events-none" />
@@ -825,6 +807,29 @@ export default function SalesReportPage() {
                             </div>
                             <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200/80 flex items-center justify-center text-amber-700 shrink-0">
                                 <Tag size={18} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 7: Refund Amount (Actual Cash Paid Out on Returns) */}
+                    <div className="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm relative overflow-hidden transition-all hover:border-rose-300 hover:shadow-md hover:shadow-rose-50 group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-rose-50/60 to-transparent pointer-events-none" />
+                        <div className="flex items-start justify-between relative">
+                            <div>
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-rose-600">
+                                    {isFiltered ? "Filtered Refund Amount" : "Refund Amount"}
+                                </p>
+                                <h3 className="text-2xl font-black text-rose-600 mt-1 tracking-tight">
+                                    {fmt(filteredStats.totalRefundAmount)}
+                                </h3>
+                                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                                    {isFiltered
+                                        ? `All-Time: ${fmt(overallStats.totalRefundAmount)}`
+                                        : "Cash refunded to customers"}
+                                </p>
+                            </div>
+                            <div className="w-9 h-9 rounded-xl bg-rose-100 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                                <RotateCcw size={18} />
                             </div>
                         </div>
                     </div>
@@ -934,10 +939,20 @@ export default function SalesReportPage() {
                                                         {sale.invoiceNo || "N/A"}
                                                     </span>
                                                 </Link>
-                                                <div className="mt-0.5">
+                                                <div className="mt-0.5 flex flex-wrap items-center gap-1">
                                                     <span className={`badge badge-xs font-semibold ${(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
                                                         {(sale.priceType === 'retailPrice' || sale.items?.[0]?.priceType === 'retailPrice') ? 'Retail' : 'MRP'}
                                                     </span>
+                                                    {sale.returnStatus === "partial" && (
+                                                        <span className="badge badge-xs font-semibold bg-amber-50 text-amber-800 border-amber-200">
+                                                            Partial Return
+                                                        </span>
+                                                    )}
+                                                    {(sale.returnStatus === "fully_returned" || sale.returnStatus === "full") && (
+                                                        <span className="badge badge-xs font-semibold bg-rose-50 text-rose-700 border-rose-200">
+                                                            Returned
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </td>
 
@@ -1081,15 +1096,21 @@ export default function SalesReportPage() {
                                                             </button>
                                                         </li>
                                                     )}
-                                                    <li>
-                                                        <button
-                                                            type="button"
-                                                            className="flex items-center gap-2 py-2 text-amber-700 hover:bg-amber-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            <RotateCcw size={14} aria-hidden="true" />
-                                                            <span>Return Sale</span>
-                                                        </button>
-                                                    </li>
+                                                    {!sale.isExchange &&
+                                                        sale.saleType !== "exchange" &&
+                                                        String(sale.orderStatus || "").toLowerCase() !== "cancelled" &&
+                                                        String(sale.returnStatus || "none").toLowerCase() !== "fully_returned" && (
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setReturnSaleTarget(sale)}
+                                                                    className="flex items-center gap-2 py-2 text-amber-700 hover:bg-amber-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                                >
+                                                                    <RotateCcw size={14} aria-hidden="true" />
+                                                                    <span>Return Sale</span>
+                                                                </button>
+                                                            </li>
+                                                        )}
                                                     <li className="mt-0.5 pt-0.5 border-t border-slate-200">
                                                         <button
                                                             type="button"
@@ -1207,6 +1228,23 @@ export default function SalesReportPage() {
                         queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                         queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
                         queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                    ]);
+                }}
+            />
+
+            <ReturnSaleModal
+                key={returnSaleTarget?._id ? `ret-${returnSaleTarget._id}` : "ret-closed"}
+                sale={returnSaleTarget}
+                isOpen={Boolean(returnSaleTarget)}
+                onClose={() => setReturnSaleTarget(null)}
+                onReturned={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["sale-details"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                        queryClient.invalidateQueries({ queryKey: ["products"] }),
+                        queryClient.invalidateQueries({ queryKey: ["products-for-pos"] }),
+                        queryClient.invalidateQueries({ queryKey: ["product-details"] }),
                     ]);
                 }}
             />

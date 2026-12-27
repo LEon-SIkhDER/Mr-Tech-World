@@ -14,7 +14,7 @@ const SIDEBAR_SKELETON_ITEMS = [
 
 const Authenticating = () => {
     return (
-        <div className="min-h-screen bg-base-100 flex flex-col relative overflow-hidden">
+        <div className="min-h-screen bg-base-100 flex flex-col relative">
             {/* 1. Top high-speed indeterminate progress bar */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-base-200 overflow-hidden z-50">
                 <div className="h-full bg-blue-600 rounded-full animate-pulse w-3/4"></div>

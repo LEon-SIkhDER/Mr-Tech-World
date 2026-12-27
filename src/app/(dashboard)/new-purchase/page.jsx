@@ -1,13 +1,14 @@
 'use client'
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
-import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, Save, Scan, Search, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, RotateCcw, Save, Scan, Search, Smartphone, Barcode, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import showSwal from '@/utils/showSwal';
 import AddSupplier from '../supplier/AddSupplier';
+import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 
 const NewPurchaseContent = () => {
     // -------------------------------------------------------------
@@ -73,11 +74,49 @@ const NewPurchaseContent = () => {
     const [hasIMEI, setHasIMEI] = useState(false);
     const [activeComboModal, setActiveComboModal] = useState("");
     const [IMEIs, setIMEIs] = useState([]);
+    const [settlePendingTarget, setSettlePendingTarget] = useState(null);
+
+    // Fetch pending damaged supplier returns when BOTH Target Product & Supplier are selected
+    const { data: pendingReturnData, refetch: refetchPendingReturns } = useQuery({
+        queryKey: ["pending-returns-by-product", selectedProduct?._id || "", selectedSupplierId || ""],
+        queryFn: async () => {
+            const { data } = await axiosInstance.get("/returns/pending-by-product", {
+                params: {
+                    productId: selectedProduct._id,
+                    supplierId: selectedSupplierId,
+                },
+            });
+            return data;
+        },
+        enabled: Boolean(selectedProduct?._id && selectedSupplierId),
+    });
+
+    // Map pending supplier return info by variant combination key / title
+    const pendingByComboMap = useMemo(() => {
+        const map = new Map();
+        for (const v of pendingReturnData?.variants || []) {
+            if (v.comboKey) map.set(v.comboKey.toLowerCase(), v);
+            if (v.variantTitle) map.set(v.variantTitle.toLowerCase(), v);
+            if (isSimpleProduct) map.set("standard", v);
+        }
+        return map;
+    }, [pendingReturnData, isSimpleProduct]);
+
+    const getEffectiveRowPrice = (comboKey) => {
+        if (rowPrices[comboKey] !== undefined) return rowPrices[comboKey];
+        const pendingInfo =
+            pendingByComboMap.get(comboKey.toLowerCase()) ||
+            pendingByComboMap.get(comboKey.split(",").join(" / ").toLowerCase());
+        if (pendingInfo && Number(pendingInfo.prevPurchasePrice) > 0) {
+            return String(pendingInfo.prevPurchasePrice);
+        }
+        return "";
+    };
 
     // Live Subtotal (sum of purchasePrice * quantity across all combinations)
     const subtotal = combinations.reduce((sum, combo) => {
         const key = combo.join(",");
-        const price = Number(rowPrices[key]) || 0;
+        const price = Number(getEffectiveRowPrice(key)) || 0;
         const qty = hasIMEI
             ? (IMEIs.find(obj => obj[key])?.[key]?.length || 0)
             : (Number(rowQuantities[key]) || 0);
@@ -814,6 +853,30 @@ const NewPurchaseContent = () => {
                         </div>
                     )}
 
+                    {/* Pending Damaged Supplier Return Alert Banner */}
+                    {Number(pendingReturnData?.totalPendingUnits) > 0 && (
+                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950">
+                            <div className="flex items-start sm:items-center gap-2">
+                                <RotateCcw size={15} className="text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+                                <span>
+                                    <strong>{pendingReturnData.totalPendingUnits}</strong> damaged{" "}
+                                    {pendingReturnData.totalPendingUnits === 1 ? "unit is" : "units are"} pending return to this supplier for{" "}
+                                    <strong>{selectedProduct?.name}</strong>. Matching variant row(s) are highlighted in amber with previous purchase price auto-filled.
+                                </span>
+                            </div>
+                            {Array.isArray(pendingReturnData?.records) && pendingReturnData.records.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSettlePendingTarget(pendingReturnData.records)}
+                                    className="btn btn-xs h-7 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-bold gap-1 shrink-0 cursor-pointer"
+                                >
+                                    <RotateCcw size={11} />
+                                    Settle Return ({pendingReturnData.totalPendingUnits})
+                                </button>
+                            )}
+                        </div>
+                    )}
+
                     <div className="overflow-x-auto">
                         <table className="table">
                             <thead>
@@ -847,28 +910,85 @@ const NewPurchaseContent = () => {
                                     </tr>
                                 ) : (
                                     combinations.map((combination, index) => {
-                                        const IMEI = IMEIs.find(obj => obj[combination.join(',')])?.[combination.join(",")] || [];
+                                        const comboKey = combination.join(",");
+                                        const IMEI = IMEIs.find(obj => obj[comboKey])?.[comboKey] || [];
+                                        const pendingInfo =
+                                            pendingByComboMap.get(comboKey.toLowerCase()) ||
+                                            pendingByComboMap.get(combination.join(" / ").toLowerCase()) ||
+                                            null;
+                                        const hasPendingReturn = Boolean(pendingInfo && pendingInfo.pendingQty > 0);
+                                        const effectivePriceValue = getEffectiveRowPrice(comboKey);
 
                                         return (
-                                            <tr key={combination.join(",")} className="hover:bg-slate-50 *:px-3 border-b border-slate-100">
+                                            <tr
+                                                key={comboKey}
+                                                className={`*:px-3 border-b transition-colors ${
+                                                    hasPendingReturn
+                                                        ? "bg-amber-50/85 hover:bg-amber-100/70 border-amber-200 border-l-4 border-l-amber-500"
+                                                        : "hover:bg-slate-50 border-slate-100"
+                                                }`}
+                                            >
                                                 <th className="text-slate-500 font-normal">{index + 1}</th>
-                                                <td className="min-w-40">
-                                                    {isSimpleProduct ? (
-                                                        <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
-                                                            Standard Item
-                                                        </span>
-                                                    ) : (
-                                                        <div className="flex flex-wrap gap-1.5">
-                                                            {combination.map((value, i) => (
-                                                                <span key={i} className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">
-                                                                    {value}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    )}
+                                                <td className="min-w-44">
+                                                    <div className="space-y-1.5">
+                                                        {isSimpleProduct ? (
+                                                            <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
+                                                                Standard Item
+                                                            </span>
+                                                        ) : (
+                                                            <div className="flex flex-wrap gap-1.5">
+                                                                {combination.map((value, i) => (
+                                                                    <span key={i} className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">
+                                                                        {value}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        )}
+
+                                                        {hasPendingReturn && (
+                                                            <div className="space-y-1">
+                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-950 border border-amber-400">
+                                                                        <RotateCcw size={10} />
+                                                                        {pendingInfo.pendingQty} Pending Supplier Return
+                                                                    </span>
+                                                                    {Array.isArray(pendingInfo.records) && pendingInfo.records.length > 0 && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setSettlePendingTarget(pendingInfo.records)}
+                                                                            className="px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold cursor-pointer"
+                                                                        >
+                                                                            Return Now
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                                {Array.isArray(pendingInfo.pendingImeis) && pendingInfo.pendingImeis.length > 0 ? (
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {pendingInfo.pendingImeis.map((im, i) => (
+                                                                            <span key={im.imei1 || i} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono text-[10px] text-amber-900">
+                                                                                <Smartphone size={9} /> {im.imei1}
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                ) : pendingInfo.barcode ? (
+                                                                    <div className="inline-flex items-center gap-1 font-mono text-[10px] text-amber-900">
+                                                                        <Barcode size={10} /> {pendingInfo.barcode}
+                                                                    </div>
+                                                                ) : null}
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </td>
                                                 <td>
-                                                    <input required name={`barcode${index + 1}`} type="text" placeholder="Scan or enter barcode" className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
+                                                    <input
+                                                        key={`bar-${comboKey}-${pendingInfo?.barcode || "std"}`}
+                                                        required
+                                                        name={`barcode${index + 1}`}
+                                                        defaultValue={pendingInfo?.barcode || ""}
+                                                        type="text"
+                                                        placeholder="Scan or enter barcode"
+                                                        className="input input-sm input-bordered border-slate-300 bg-white w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
+                                                    />
                                                 </td>
                                                 <td>
                                                     <input
@@ -878,16 +998,38 @@ const NewPurchaseContent = () => {
                                                         step="0.01"
                                                         min="0"
                                                         placeholder="0.00"
-                                                        value={rowPrices[combination.join(",")] ?? ""}
-                                                        onChange={(e) => setRowPrices(prev => ({ ...prev, [combination.join(",")]: e.target.value }))}
-                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                        value={effectivePriceValue}
+                                                        onChange={(e) => setRowPrices(prev => ({ ...prev, [comboKey]: e.target.value }))}
+                                                        className={`input input-sm input-bordered w-32 text-slate-800 focus:border-blue-400 focus:outline-none ${
+                                                            hasPendingReturn ? "bg-white border-amber-400 font-bold" : "border-slate-300"
+                                                        }`}
                                                     />
                                                 </td>
                                                 <td>
-                                                    <input required name={`retailPrice${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none" />
+                                                    <input
+                                                        key={`ret-${comboKey}-${pendingInfo?.retailPrice || "std"}`}
+                                                        required
+                                                        name={`retailPrice${index + 1}`}
+                                                        defaultValue={pendingInfo?.retailPrice > 0 ? pendingInfo.retailPrice : ""}
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        placeholder="0.00"
+                                                        className="input input-sm input-bordered border-slate-300 bg-white w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                    />
                                                 </td>
                                                 <td>
-                                                    <input required name={`mrp${index + 1}`} type="number" step="0.01" min="0" placeholder="0.00" className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none" />
+                                                    <input
+                                                        key={`mrp-${comboKey}-${pendingInfo?.mrp || "std"}`}
+                                                        required
+                                                        name={`mrp${index + 1}`}
+                                                        defaultValue={pendingInfo?.mrp > 0 ? pendingInfo.mrp : ""}
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        placeholder="0.00"
+                                                        className="input input-sm input-bordered border-slate-300 bg-white w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                    />
                                                 </td>
                                                 <td>
                                                     {hasIMEI ? (
@@ -1329,6 +1471,18 @@ const NewPurchaseContent = () => {
                     <button>close</button>
                 </form>
             </dialog>
+
+            <SettleSupplierReturnModal
+                key={
+                    settlePendingTarget
+                        ? `np-ret-${settlePendingTarget[0]?._id}`
+                        : "np-ret-closed"
+                }
+                isOpen={Boolean(settlePendingTarget)}
+                onClose={() => setSettlePendingTarget(null)}
+                returnRecords={settlePendingTarget}
+                onSettled={() => refetchPendingReturns()}
+            />
         </div>
     );
 };

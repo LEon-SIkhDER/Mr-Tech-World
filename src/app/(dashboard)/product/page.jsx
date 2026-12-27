@@ -10,12 +10,15 @@ import ActionDropdown from '@/Components/ActionDropdown';
 import DeleteProduct from './DeleteProduct';
 import ToggleStatus from './ToggleStatus';
 import EditProductModal from './EditProductModal';
+import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
+import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 
 const limit = 10;
 
 const Products = () => {
     const queryClient = useQueryClient();
     const [editingProduct, setEditingProduct] = useState(null);
+    const [settleSupplierRecords, setSettleSupplierRecords] = useState(null);
     // Search & Filter State
     const [searchInput, setSearchInput] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -388,6 +391,11 @@ const Products = () => {
                                 products.map((product, index) => {
                                     const serialNumber = startIndex + index;
                                     const stock = Number(product.totalStock) || 0;
+                                    const pendingSupplierQty = Number(product.pendingSupplierReturnQty) || 0;
+                                    const damagedLossQty = Number(product.damagedLossQty) || 0;
+                                    const pendingRecords = Array.isArray(product.pendingSupplierReturns)
+                                        ? product.pendingSupplierReturns
+                                        : [];
                                     const variantsCount = Number(product.variantsCount) || 0;
                                     const retailPrice = product.retailPriceRange?.formatted && product.retailPriceRange.formatted !== "N/A"
                                         ? product.retailPriceRange.formatted
@@ -438,19 +446,46 @@ const Products = () => {
                                                 </span>
                                             </td>
                                             <td>
-                                                {stock > 10 ? (
-                                                    <span className="badge badge-sm badge-success/15 text-emerald-700 font-semibold border-emerald-200">
-                                                        {stock} In Stock
-                                                    </span>
-                                                ) : stock > 0 ? (
-                                                    <span className="badge badge-sm badge-warning/20 text-amber-700 font-semibold border-amber-200">
-                                                        {stock} Low Stock
-                                                    </span>
-                                                ) : (
-                                                    <span className="badge badge-sm bg-rose-50 text-rose-600 font-semibold border-rose-200">
-                                                        Out of Stock
-                                                    </span>
-                                                )}
+                                                <div className="flex flex-col items-start gap-1">
+                                                    {stock > 10 ? (
+                                                        <span className="badge badge-sm badge-success/15 text-emerald-700 font-semibold border-emerald-200">
+                                                            {stock} In Stock
+                                                        </span>
+                                                    ) : stock > 0 ? (
+                                                        <span className="badge badge-sm badge-warning/20 text-amber-700 font-semibold border-amber-200">
+                                                            {stock} Low Stock
+                                                        </span>
+                                                    ) : (
+                                                        <span className="badge badge-sm bg-rose-50 text-rose-600 font-semibold border-rose-200">
+                                                            Out of Stock
+                                                        </span>
+                                                    )}
+
+                                                    {pendingSupplierQty > 0 && (
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <ReturnStatusBadge
+                                                                status="pending_supplier_return"
+                                                                count={pendingSupplierQty}
+                                                            />
+                                                            {pendingRecords.length > 0 && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setSettleSupplierRecords(pendingRecords)}
+                                                                    className="btn btn-xs h-5 min-h-0 px-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white border-none text-[10px] font-bold gap-1 cursor-pointer"
+                                                                >
+                                                                    <RotateCcw size={10} /> Return
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                    {damagedLossQty > 0 && (
+                                                        <ReturnStatusBadge
+                                                            status="damaged_loss"
+                                                            count={damagedLossQty}
+                                                        />
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="text-xs text-slate-600 font-medium">
                                                 {retailPrice}
@@ -468,6 +503,17 @@ const Products = () => {
                                                             <Eye size={15} /> View Details
                                                         </Link>
                                                     </li>
+                                                    {pendingSupplierQty > 0 && pendingRecords.length > 0 && (
+                                                        <li>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setSettleSupplierRecords(pendingRecords)}
+                                                                className="flex items-center gap-2 py-2 w-full text-amber-700 hover:bg-amber-50 rounded-lg cursor-pointer text-left font-semibold"
+                                                            >
+                                                                <RotateCcw size={15} /> Return to Supplier ({pendingSupplierQty})
+                                                            </button>
+                                                        </li>
+                                                    )}
                                                     {product.isExchange !== true && (
                                                         <li>
                                                             <Link
@@ -600,6 +646,17 @@ const Products = () => {
                     queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
                     await refetch();
                 }}
+            />
+            <SettleSupplierReturnModal
+                key={
+                    settleSupplierRecords
+                        ? `prod-ret-${settleSupplierRecords[0]?._id}`
+                        : "prod-ret-closed"
+                }
+                isOpen={Boolean(settleSupplierRecords)}
+                onClose={() => setSettleSupplierRecords(null)}
+                returnRecords={settleSupplierRecords}
+                onSettled={() => refetch()}
             />
         </div>
     );

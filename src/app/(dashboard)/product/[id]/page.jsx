@@ -10,6 +10,8 @@ import { format } from 'date-fns';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
 import { ArrowLeft, Package, Boxes, Tag, Barcode, Layers, ShieldCheck, Printer, Edit, Plus, RotateCcw, AlertCircle, Copy, Check, Search, DollarSign, Calendar, Truck, TrendingUp, CheckCircle2, Info, ExternalLink, Clock, X, Filter } from 'lucide-react';
 import EditProductModal from '../EditProductModal';
+import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
+import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 
 const ProductDetails = () => {
     const { id } = useParams();
@@ -18,6 +20,7 @@ const ProductDetails = () => {
 
     // Local UI states
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [selectedVariantFilter, setSelectedVariantFilter] = useState("all");
     const [imeiSearchQuery, setImeiSearchQuery] = useState("");
@@ -76,8 +79,8 @@ const ProductDetails = () => {
         return batches.filter(b => b.variantTitle?.toLowerCase() === selectedVariantFilter.toLowerCase());
     }, [allBatches, selectedVariantFilter]);
 
-    // Helper: Filtered active IMEIs based on selected variant and search query
-    const allImeis = product?.allImeis;
+    // Helper: Filtered active + damaged/returned IMEIs based on selected variant and search query
+    const allImeis = product?.allImeisWithReturns || product?.allImeis;
     const filteredImeis = useMemo(() => {
         const imeis = allImeis || [];
         return imeis.filter(im => {
@@ -87,7 +90,8 @@ const ProductDetails = () => {
                 (im.imei1 && im.imei1.toLowerCase().includes(q)) ||
                 (im.imei2 && im.imei2.toLowerCase().includes(q)) ||
                 (im.variantBarcode && im.variantBarcode.toLowerCase().includes(q)) ||
-                (im.variantTitle && im.variantTitle.toLowerCase().includes(q));
+                (im.variantTitle && im.variantTitle.toLowerCase().includes(q)) ||
+                (im.status && im.status.toLowerCase().includes(q));
             return matchesVariant && matchesQuery;
         });
     }, [allImeis, selectedVariantFilter, imeiSearchQuery]);
@@ -219,6 +223,20 @@ const ProductDetails = () => {
                                 IMEI Serial Tracking Active
                             </span>
                         )}
+
+                        {Number(product.pendingSupplierReturnQty) > 0 && (
+                            <ReturnStatusBadge
+                                status="pending_supplier_return"
+                                count={Number(product.pendingSupplierReturnQty)}
+                            />
+                        )}
+
+                        {Number(product.damagedLossQty) > 0 && (
+                            <ReturnStatusBadge
+                                status="damaged_loss"
+                                count={Number(product.damagedLossQty)}
+                            />
+                        )}
                     </div>
 
                     <p className="text-xs text-slate-500 mt-1">
@@ -255,8 +273,21 @@ const ProductDetails = () => {
                         </button>
                     )}
 
+                    {Number(product.pendingSupplierReturnQty) > 0 &&
+                        Array.isArray(product.pendingSupplierReturns) &&
+                        product.pendingSupplierReturns.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setSettleSupplierTarget(product.pendingSupplierReturns)}
+                                className="btn btn-sm bg-amber-600 hover:bg-amber-700 text-white border-none shadow-xs gap-1.5 cursor-pointer"
+                            >
+                                <RotateCcw size={15} />
+                                Return to Supplier ({product.pendingSupplierReturnQty})
+                            </button>
+                        )}
+
                     <Link
-                        href="/new-purchase"
+                        href={`/new-purchase?productId=${product._id}`}
                         className="btn btn-sm bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:ring-1 dark:ring-slate-700 text-white border-none shadow-xs gap-1.5"
                     >
                         <Plus size={15} /> New Purchase / Restock
@@ -615,15 +646,37 @@ const ProductDetails = () => {
                                                         )}
                                                     </td>
                                                     <td className="py-3.5 px-4 text-center">
-                                                        {vStock > 0 ? (
-                                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                                                Available
-                                                            </span>
-                                                        ) : (
-                                                            <span className="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                                                Out of Stock
-                                                            </span>
-                                                        )}
+                                                        <div className="flex flex-col items-center gap-1">
+                                                            {vStock > 0 ? (
+                                                                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                                                    Available
+                                                                </span>
+                                                            ) : (
+                                                                <span className="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                                                    Out of Stock
+                                                                </span>
+                                                            )}
+                                                            {Number(v.pendingSupplierReturnQty) > 0 && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        if (Array.isArray(v.pendingSupplierReturns) && v.pendingSupplierReturns.length > 0) {
+                                                                            setSettleSupplierTarget(v.pendingSupplierReturns);
+                                                                        }
+                                                                    }}
+                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[10px] font-bold cursor-pointer"
+                                                                >
+                                                                    <RotateCcw size={10} />
+                                                                    {v.pendingSupplierReturnQty} Pending Return
+                                                                </button>
+                                                            )}
+                                                            {Number(v.damagedLossQty) > 0 && (
+                                                                <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                                                                    {v.damagedLossQty} Damaged Loss
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             );
@@ -776,78 +829,200 @@ const ProductDetails = () => {
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
-                                    {filteredImeis.map((im, imIdx) => (
-                                        <div
-                                            key={imIdx}
-                                            className="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-blue-300 transition-all space-y-2"
-                                        >
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                                                    {im.variantTitle || "Standard"}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Available
-                                                </span>
-                                            </div>
+                                    {filteredImeis.map((im, imIdx) => {
+                                        const isAvailable = !im.status || im.status === "available";
+                                        const isPendingReturn = im.status === "pending_supplier_return";
+                                        const isDamagedLoss = im.status === "damaged_loss";
 
-                                            <div>
-                                                <span className="text-[10px] text-slate-400 font-bold uppercase block">
-                                                    Primary IMEI-1
-                                                </span>
-                                                <div className="flex items-center justify-between mt-0.5">
-                                                    <span className="font-mono text-sm font-bold text-slate-900 tracking-wider">
-                                                        {im.imei1 || "—"}
+                                        return (
+                                            <div
+                                                key={`${im.imei1}-${im.status || "avail"}-${imIdx}`}
+                                                className={`p-3.5 rounded-xl border transition-all space-y-2 ${
+                                                    isPendingReturn
+                                                        ? "border-amber-300 bg-amber-50/50 hover:bg-amber-50"
+                                                        : isDamagedLoss
+                                                          ? "border-rose-200 bg-rose-50/40"
+                                                          : "border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-blue-300"
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                                                        {im.variantTitle || "Standard"}
                                                     </span>
-                                                    {im.imei1 && (
+                                                    {isAvailable ? (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Available
+                                                        </span>
+                                                    ) : (
+                                                        <ReturnStatusBadge
+                                                            status={im.status}
+                                                            resolutionType={im.supplierResolution?.resolutionType}
+                                                        />
+                                                    )}
+                                                </div>
+
+                                                <div>
+                                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                                                        Primary IMEI-1
+                                                    </span>
+                                                    <div className="flex items-center justify-between mt-0.5">
+                                                        <span className="font-mono text-sm font-bold text-slate-900 tracking-wider">
+                                                            {im.imei1 || "—"}
+                                                        </span>
+                                                        {im.imei1 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleCopyImei(im.imei1)}
+                                                                className="text-slate-400 hover:text-blue-600 transition-colors p-1 cursor-pointer"
+                                                                title="Copy IMEI-1"
+                                                            >
+                                                                {copiedImei === im.imei1 ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {im.imei2 && (
+                                                    <div className="pt-1 border-t border-slate-200">
+                                                        <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                                                            Secondary IMEI-2
+                                                        </span>
+                                                        <div className="flex items-center justify-between mt-0.5">
+                                                            <span className="font-mono text-xs font-semibold text-slate-700 tracking-wider">
+                                                                {im.imei2}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleCopyImei(im.imei2)}
+                                                                className="text-slate-400 hover:text-blue-600 transition-colors p-1 cursor-pointer"
+                                                                title="Copy IMEI-2"
+                                                            >
+                                                                {copiedImei === im.imei2 ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <div className="text-[10px] text-slate-500 pt-1 border-t border-slate-200 flex items-center justify-between gap-2">
+                                                    <span>
+                                                        {im.variantBarcode ? (
+                                                            <>Barcode: <strong className="font-mono text-slate-600">{im.variantBarcode}</strong></>
+                                                        ) : (
+                                                            im.supplierName || ""
+                                                        )}
+                                                    </span>
+                                                    {isAvailable ? (
+                                                        <span className="text-emerald-600 font-semibold">POS Ready</span>
+                                                    ) : isPendingReturn && im.returnRecord ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleCopyImei(im.imei1)}
-                                                            className="text-slate-400 hover:text-blue-600 transition-colors p-1 cursor-pointer"
-                                                            title="Copy IMEI-1"
+                                                            onClick={() => setSettleSupplierTarget(im.returnRecord)}
+                                                            className="btn btn-xs h-6 min-h-0 px-2.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white border-none text-[10px] font-bold gap-1 cursor-pointer"
                                                         >
-                                                            {copiedImei === im.imei1 ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                                                            <RotateCcw size={10} /> Return to Supplier
                                                         </button>
+                                                    ) : (
+                                                        <span className="font-mono text-slate-400">{im.returnNo || ""}</span>
                                                     )}
                                                 </div>
                                             </div>
-
-                                            {im.imei2 && (
-                                                <div className="pt-1 border-t border-slate-200">
-                                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">
-                                                        Secondary IMEI-2
-                                                    </span>
-                                                    <div className="flex items-center justify-between mt-0.5">
-                                                        <span className="font-mono text-xs font-semibold text-slate-700 tracking-wider">
-                                                            {im.imei2}
-                                                        </span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleCopyImei(im.imei2)}
-                                                            className="text-slate-400 hover:text-blue-600 transition-colors p-1 cursor-pointer"
-                                                            title="Copy IMEI-2"
-                                                        >
-                                                            {copiedImei === im.imei2 ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {im.variantBarcode && (
-                                                <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-200 flex justify-between">
-                                                    <span>Barcode: <strong className="font-mono text-slate-600">{im.variantBarcode}</strong></span>
-                                                    <span className="text-emerald-600 font-semibold">POS Ready</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
+                        </div>
+                    )}
+
+                    {/* CARD 4: BARCODE-LEVEL DAMAGED & RETURNED UNITS (FOR NON-IMEI PRODUCTS) */}
+                    {Array.isArray(product.barcodeReturnItems) && product.barcodeReturnItems.length > 0 && (
+                        <div className="bg-white rounded-2xl border border-amber-200/90 shadow-2xs p-5 space-y-4">
+                            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                                        <RotateCcw size={16} />
+                                    </div>
+                                    <div>
+                                        <h2 className="font-bold text-sm text-slate-900">
+                                            Damaged &amp; Returned Units (Barcode Tracked)
+                                        </h2>
+                                        <p className="text-[11px] text-slate-500">
+                                            Per-barcode damage status and pending supplier return actions
+                                        </p>
+                                    </div>
+                                </div>
+                                <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                                    {product.barcodeReturnItems.length} Records
+                                </span>
+                            </div>
+
+                            <div className="space-y-2.5">
+                                {product.barcodeReturnItems.map((br) => (
+                                    <div
+                                        key={br.returnRecordId}
+                                        className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                                            br.status === "pending_supplier_return"
+                                                ? "bg-amber-50/50 border-amber-300"
+                                                : "bg-slate-50/60 border-slate-200"
+                                        }`}
+                                    >
+                                        <div className="space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-mono font-bold text-slate-900">
+                                                    {br.returnNo}
+                                                </span>
+                                                <span className="font-semibold text-slate-700">
+                                                    {br.variantTitle} × {br.quantity}
+                                                </span>
+                                                {br.barcode && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px]">
+                                                        <Barcode size={11} /> {br.barcode}
+                                                    </span>
+                                                )}
+                                                <ReturnStatusBadge
+                                                    status={br.status}
+                                                    resolutionType={br.supplierResolution?.resolutionType}
+                                                />
+                                            </div>
+                                            <p className="text-[11px] text-slate-500">
+                                                Supplier: <strong>{br.supplierName || "Default"}</strong>
+                                                {br.unitPurchasePrice > 0 ? ` • Buy Cost: ${fmt(br.unitPurchasePrice)}/pc` : ""}
+                                                {br.reason ? ` • Reason: ${br.reason}` : ""}
+                                            </p>
+                                        </div>
+
+                                        {br.status === "pending_supplier_return" && br.returnRecord && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSettleSupplierTarget(br.returnRecord)}
+                                                className="btn btn-xs h-7 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer self-end sm:self-center shrink-0"
+                                            >
+                                                <RotateCcw size={12} /> Return to Supplier
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     )}
 
                 </div>
 
             </div>
+
+            <SettleSupplierReturnModal
+                key={
+                    settleSupplierTarget
+                        ? Array.isArray(settleSupplierTarget)
+                            ? `pdet-multi-${settleSupplierTarget[0]?._id}`
+                            : `pdet-single-${settleSupplierTarget._id}`
+                        : "pdet-closed"
+                }
+                isOpen={Boolean(settleSupplierTarget)}
+                onClose={() => setSettleSupplierTarget(null)}
+                returnRecord={Array.isArray(settleSupplierTarget) ? null : settleSupplierTarget}
+                returnRecords={Array.isArray(settleSupplierTarget) ? settleSupplierTarget : null}
+                onSettled={() => refetch()}
+            />
 
             <EditProductModal
                 key={isEditOpen ? (product?._id || "open") : "closed"}

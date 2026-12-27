@@ -41,7 +41,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
         <dialog
             ref={modalRef}
             onClose={() => onClose?.()}
-            className="modal modal-middle backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px] p-4"
+            className="modal modal-middle backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
         >
             <div className="modal-box max-w-2xl w-full max-h-[90dvh] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl">
                 {/* ── Header ── */}

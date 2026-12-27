@@ -5,7 +5,8 @@ import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
 import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
-import { Plus, Edit, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Edit, Eye, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert, RotateCcw } from 'lucide-react';
 import AddSupplier from './AddSupplier';
 import EditSupplier from './EditSupplier';
 import ActionDropdown from '@/Components/ActionDropdown';
@@ -263,30 +264,32 @@ const Supplier = () => {
                                 suppliers.map((supplier, index) => {
                                     const productsCount = Number(supplier.productsCount ?? supplier.totalProducts) || 0;
                                     const totalStock = Number(supplier.totalStock) || 0;
+                                    const pendingReturnUnits = Number(supplier.pendingReturnUnits) || 0;
                                     const isDeletable = productsCount === 0 && (Number(supplier.purchasesCount) || 0) === 0;
 
                                     return (
                                         <tr key={supplier._id || index} className="hover:bg-slate-50/70 border-b border-slate-200/80 transition-colors">
                                             <th className="w-12 text-center font-normal text-slate-500">{index + 1}</th>
-                                            <td className="min-w-[190px]">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 font-bold text-xs">
+                                            <td className="min-w-[200px]">
+                                                <Link href={`/supplier/${supplier._id}`} className="flex items-center gap-3 group cursor-pointer">
+                                                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-blue-600 shrink-0 font-bold text-xs transition-colors">
                                                         {supplier.name?.slice(0, 2).toUpperCase() || "SU"}
                                                     </div>
                                                     <div>
-                                                        <div className="font-bold text-slate-900 leading-tight flex items-center gap-1.5">
+                                                        <div className="font-bold text-slate-900 group-hover:text-blue-600 leading-tight flex flex-wrap items-center gap-1.5 transition-colors">
                                                             <span>{supplier.name}</span>
-                                                            {/* {!isDeletable && (
-                                                                <span className="tooltip tooltip-right" data-tip="Active inventory linked (protected from deletion)">
-                                                                    <ShieldAlert size={14} className="text-amber-500 shrink-0" />
+                                                            {pendingReturnUnits > 0 && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                                                                    <RotateCcw size={10} />
+                                                                    {pendingReturnUnits} Pending Return
                                                                 </span>
-                                                            )} */}
+                                                            )}
                                                         </div>
                                                         <div className="text-[11px] text-slate-400 mt-0.5">
                                                             {supplier._id ? `ID: ${String(supplier._id).slice(-6)}` : ""}
                                                         </div>
                                                     </div>
-                                                </div>
+                                                </Link>
                                             </td>
 
                                             <td>
@@ -366,6 +369,14 @@ const Supplier = () => {
 
                                             <th className="text-center">
                                                 <ActionDropdown>
+                                                    <li>
+                                                        <Link
+                                                            href={`/supplier/${supplier._id}`}
+                                                            className="flex items-center gap-2 py-2 text-blue-600 hover:bg-blue-50 rounded-lg w-full text-left cursor-pointer font-semibold"
+                                                        >
+                                                            <Eye size={15} /> View Details
+                                                        </Link>
+                                                    </li>
                                                     <li>
                                                         <button
                                                             type="button"
