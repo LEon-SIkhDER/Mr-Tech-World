@@ -526,7 +526,9 @@ export default function OverviewPage() {
                                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
                                         Collection
                                     </span>
-                                    <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
+                                    <h3
+                                        className={`text-2xl lg:text-3xl font-black mt-2 tracking-tight ${(Number(todayStats.todayCollection) || 0) < 0 ? "text-rose-600" : "text-slate-900"}`}
+                                    >
                                         {isLoading ? (
                                             <span className="loading loading-spinner loading-sm text-emerald-600" />
                                         ) : (
@@ -534,7 +536,7 @@ export default function OverviewPage() {
                                         )}
                                     </h3>
                                     <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                                        Cash &amp; digital payments received
+                                        Net cash &amp; digital (after refunds)
                                     </p>
                                 </div>
                                 <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
@@ -964,6 +966,9 @@ export default function OverviewPage() {
                             ) : (
                                 todaySoldProducts.items.map((item, idx) => {
                                     const imgUrl = resolveImageUrl(item.image);
+                                    const rawPriceType = String(item.priceType || "").toLowerCase();
+                                    const isRetail = rawPriceType === "retailprice" || rawPriceType === "retail";
+                                    const isMrp = rawPriceType === "mrp";
                                     return (
                                         <div
                                             key={idx}
@@ -985,11 +990,34 @@ export default function OverviewPage() {
                                                     )}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-bold text-slate-900 truncate">
-                                                        {item.name}
-                                                    </p>
-                                                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                                                    {item.productId ? (
+                                                        <Link
+                                                            href={`/product/${item.productId}`}
+                                                            className="text-xs font-bold text-slate-900 truncate hover:text-blue-600 hover:underline block"
+                                                        >
+                                                            {item.name}
+                                                        </Link>
+                                                    ) : (
+                                                        <p className="text-xs font-bold text-slate-900 truncate">
+                                                            {item.name}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 flex-wrap">
                                                         <span>{item.quantity} × {fmt(item.unitPrice)}</span>
+                                                        {(isRetail || isMrp) && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span
+                                                                    className={`inline-flex items-center px-1.5 py-px rounded text-[9px] font-bold uppercase tracking-wide border ${
+                                                                        isRetail
+                                                                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                                                                            : "bg-amber-50 text-amber-800 border-amber-200"
+                                                                    }`}
+                                                                >
+                                                                    {isRetail ? "Retail" : "MRP"}
+                                                                </span>
+                                                            </>
+                                                        )}
                                                         <span>•</span>
                                                         <span className="text-slate-400">{item.time || "Today"}</span>
                                                     </div>

@@ -172,6 +172,34 @@ const ProductDetails = () => {
     const variantsList = Array.isArray(product.variants) ? product.variants : [];
     const isVariable = product.productType === "variable" || variantsList.length > 1;
 
+    // Derive true base purchase price range per variant from FIFO batches
+    const getVariantPurchasePriceInfo = (variant) => {
+        const batches = Array.isArray(allBatches) ? allBatches : [];
+        const vTitle = String(variant?.title || "Standard").trim().toLowerCase();
+        const vId = variant?.variantId ? String(variant.variantId) : null;
+
+        const matching = batches.filter((b) => {
+            if (vId && b?.variantId && String(b.variantId) === vId) return true;
+            const bTitle = String(b?.variantTitle || "Standard").trim().toLowerCase();
+            return bTitle === vTitle;
+        });
+
+        const active = matching.filter((b) => (Number(b?.remainingQuantity) || 0) > 0);
+        const source = active.length > 0 ? active : matching;
+        const prices = source
+            .map((b) => Number(b?.purchasePrice))
+            .filter((p) => Number.isFinite(p) && p > 0);
+
+        if (prices.length === 0) return null;
+        const min = Math.min(...prices);
+        const max = Math.max(...prices);
+        return {
+            min,
+            max,
+            formatted: min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`,
+        };
+    };
+
     return (
         <div className="p-2 sm:p-4 lg:p-5  space-y-6">
 
@@ -565,7 +593,7 @@ const ProductDetails = () => {
                                         <th className="py-3 px-4">Variant / Combination</th>
                                         <th className="py-3 px-4">Barcode / UPC</th>
                                         <th className="py-3 px-4 text-center">Live Stock</th>
-                                        <th className="py-3 px-4 text-right">Avg Cost</th>
+                                        <th className="py-3 px-4 text-right">Purchase / Net Cost</th>
                                         <th className="py-3 px-4 text-right">Retail Price</th>
                                         <th className="py-3 px-4 text-right">MRP</th>
                                         <th className="py-3 px-4 text-right">Gross Margin</th>
@@ -583,6 +611,8 @@ const ProductDetails = () => {
                                         variantsList.map((v, index) => {
                                             const vStock = Number(v.quantity) || 0;
                                             const isSelected = selectedVariantFilter === "all" || selectedVariantFilter.toLowerCase() === (v.title || "").toLowerCase();
+                                            const purchaseInfo = getVariantPurchasePriceInfo(v);
+                                            const netCost = Number(v.avgCostPrice) || 0;
 
                                             return (
                                                 <tr
@@ -624,8 +654,25 @@ const ProductDetails = () => {
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="py-3.5 px-4 text-right font-semibold text-slate-600">
-                                                        {v.avgCostPrice ? fmt(v.avgCostPrice) : "—"}
+                                                    <td className="py-3.5 px-4 text-right">
+                                                        {purchaseInfo ? (
+                                                            <div className="whitespace-nowrap">
+                                                                <span className="font-bold text-slate-800 block">
+                                                                    {purchaseInfo.formatted}
+                                                                </span>
+                                                                {netCost > 0 && (
+                                                                    <span className="text-[10px] text-slate-400 font-medium block">
+                                                                        Net: {fmt(netCost)}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ) : netCost > 0 ? (
+                                                            <span className="font-semibold text-slate-600 whitespace-nowrap">
+                                                                {fmt(netCost)}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-400">—</span>
+                                                        )}
                                                     </td>
                                                     <td className="py-3.5 px-4 text-right font-extrabold text-slate-900 text-sm">
                                                         {v.retailPrice ? fmt(v.retailPrice) : "—"}
