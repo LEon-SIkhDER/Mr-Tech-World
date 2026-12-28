@@ -3,9 +3,11 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import ActionDropdown from "@/Components/ActionDropdown";
 import CollectDueModal from "./CollectDueModal";
 import ReturnSaleModal from "./ReturnSaleModal";
+import showSwal from "@/utils/showSwal";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard, Pencil, Trash2 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
 
@@ -72,6 +74,7 @@ export default function SalesReportPage() {
     const queryClient = useQueryClient();
     const [collectDueSale, setCollectDueSale] = useState(null);
     const [returnSaleTarget, setReturnSaleTarget] = useState(null);
+    const [deletingSaleId, setDeletingSaleId] = useState(null);
 
     // -------------------------------------------------------------
     // Filter State
@@ -346,6 +349,102 @@ export default function SalesReportPage() {
             return format(new Date(dateVal), "dd MMM yyyy, hh:mm a");
         } catch {
             return String(dateVal);
+        }
+    };
+
+    const handleDeleteSale = async (sale) => {
+        if (!sale?._id || deletingSaleId) return;
+
+        const invoiceLabel = sale.invoiceNo ? `Invoice #${sale.invoiceNo}` : "this sale";
+        const isExchangeSale = Boolean(
+            sale.isExchange || sale.saleType === "exchange" || sale.exchangeId || sale.exchangeNo
+        );
+
+        if (isExchangeSale) {
+            await showSwal({
+                title: "Exchange Sale Cannot Be Deleted Here",
+                text: `${invoiceLabel} was created from an exchange. Please delete it from the All Exchanges page so trade-in inventory and exchange records stay in sync.`,
+                icon: "warning",
+                confirmButtonText: "OK",
+                confirmButtonColor: "#2563eb",
+                scrollbarPadding: false,
+                heightAuto: false,
+            });
+            return;
+        }
+
+        const hasReturns =
+            String(sale.returnStatus || "none").toLowerCase() !== "none" ||
+            (Array.isArray(sale.returnRecords) && sale.returnRecords.length > 0) ||
+            (Array.isArray(sale.returns) && sale.returns.length > 0) ||
+            Number(sale.refundAmount) > 0 ||
+            Number(sale.cashRefunded) > 0 ||
+            (Array.isArray(sale.items) && sale.items.some((it) => Number(it.returnedQuantity) > 0));
+
+        if (hasReturns) {
+            await showSwal({
+                title: "Cannot Delete Sale with Returns",
+                text: `${invoiceLabel} has linked return record(s). Please delete/undo the return(s) from the Returns page first, then delete this sale.`,
+                icon: "warning",
+                confirmButtonText: "OK",
+                confirmButtonColor: "#2563eb",
+                scrollbarPadding: false,
+                heightAuto: false,
+            });
+            return;
+        }
+
+        const customerName = sale.customer?.name || "Walk-In Customer";
+        const result = await showSwal({
+            title: `Delete ${invoiceLabel}?`,
+            text: `Are you sure you want to permanently delete ${invoiceLabel} (${customerName})? Sold stock and IMEIs will be restored to inventory, and Overview & Sales Report totals will update.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Yes, delete sale",
+            cancelButtonText: "Cancel",
+            confirmButtonColor: "#e11d48",
+            cancelButtonColor: "#64748b",
+            reverseButtons: true,
+            scrollbarPadding: false,
+            heightAuto: false,
+        });
+
+        if (!result.isConfirmed) return;
+
+        setDeletingSaleId(sale._id);
+        const toastId = toast.loading(`Deleting ${invoiceLabel}...`);
+        try {
+            const { data: res } = await axiosInstance.delete(`/sale/${encodeURIComponent(sale._id)}`);
+            if (res?.success === false) {
+                throw new Error(res?.message || "Failed to delete sale");
+            }
+            toast.success(res?.message || `${invoiceLabel} deleted and inventory restored`, { id: toastId });
+            if (sales.length === 1 && currentPage > 1) {
+                setCurrentPage((prev) => Math.max(1, prev - 1));
+            }
+            queryClient.removeQueries({ queryKey: ["sale-details", sale._id] });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["sale-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                queryClient.invalidateQueries({ queryKey: ["products"] }),
+                queryClient.invalidateQueries({ queryKey: ["product-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["products-for-pos"] }),
+                queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] }),
+                queryClient.invalidateQueries({ queryKey: ["returns-list"] }),
+                queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
+                queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+            ]);
+        } catch (err) {
+            toast.error(
+                err?.response?.data?.message || err?.message || "Failed to delete sale",
+                { id: toastId }
+            );
+        } finally {
+            setDeletingSaleId(null);
         }
     };
 
@@ -733,13 +832,19 @@ export default function SalesReportPage() {
                                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
                                     {isFiltered ? "Filtered Collection" : "Total Collection"}
                                 </p>
-                                <h3 className="text-2xl font-black text-slate-900 mt-1 tracking-tight">
+                                <h3
+                                    className={`text-2xl font-black mt-1 tracking-tight ${
+                                        (Number(filteredStats.totalCollection) || 0) < 0 ? "text-rose-600" : "text-slate-900"
+                                    }`}
+                                >
                                     {fmt(filteredStats.totalCollection)}
                                 </h3>
                                 <p className="text-[11px] text-slate-400 font-medium mt-1">
-                                    {filteredStats.totalRevenue > 0
-                                        ? `${Math.round((filteredStats.totalCollection / filteredStats.totalRevenue) * 100)}% collected`
-                                        : "Received cash & digital"}
+                                    {Number(filteredStats.totalRefundAmount) > 0
+                                        ? `Net after ${fmt(filteredStats.totalRefundAmount)} refunded`
+                                        : filteredStats.totalRevenue > 0
+                                            ? `${Math.round((filteredStats.totalCollection / filteredStats.totalRevenue) * 100)}% net cash collected`
+                                            : "Net cash & digital (after refunds)"}
                                 </p>
                             </div>
                             <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
@@ -1006,9 +1111,48 @@ export default function SalesReportPage() {
                                                 )}
                                             </td>
 
-                                            {/* Collection / Paid Amount */}
-                                            <td className="text-right font-semibold text-emerald-700 text-xs sm:text-sm">
-                                                {fmt(sale.paidAmount)}
+                                            {/* Collection / Net Cash Collected */}
+                                            <td className="text-right text-xs sm:text-sm">
+                                                {(() => {
+                                                    const cashRefunded = Number(
+                                                        sale.effectiveCashRefunded ?? sale.cashRefunded ?? sale.refundAmount ?? 0
+                                                    ) || 0;
+                                                    const grossCash = sale.grossCashCollected !== undefined
+                                                        ? Number(sale.grossCashCollected) || 0
+                                                        : (Number(sale.paidAmount) || 0);
+                                                    const netCol = sale.netCollection !== undefined
+                                                        ? Number(sale.netCollection) || 0
+                                                        : Math.round((grossCash - cashRefunded) * 100) / 100;
+                                                    const exchangeApplied = (sale.isExchange || sale.saleType === "exchange")
+                                                        ? Math.max(0, Math.round(((Number(sale.paidAmount) || 0) - grossCash) * 100) / 100)
+                                                        : 0;
+
+                                                    return (
+                                                        <div>
+                                                            <span
+                                                                className={`font-semibold ${
+                                                                    netCol > 0
+                                                                        ? "text-emerald-700"
+                                                                        : netCol < 0
+                                                                            ? "text-rose-600 font-bold"
+                                                                            : "text-slate-400"
+                                                                }`}
+                                                            >
+                                                                {fmt(netCol)}
+                                                            </span>
+                                                            {cashRefunded > 0 && (
+                                                                <div className="text-[10px] text-rose-500 font-medium whitespace-nowrap">
+                                                                    Paid {fmt(grossCash)} • Ref -{fmt(cashRefunded)}
+                                                                </div>
+                                                            )}
+                                                            {cashRefunded === 0 && exchangeApplied > 0 && (
+                                                                <div className="text-[10px] text-teal-600 font-medium whitespace-nowrap">
+                                                                    +{fmt(exchangeApplied)} exchange
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })()}
                                             </td>
 
                                             {/* Due Amount */}
@@ -1114,10 +1258,12 @@ export default function SalesReportPage() {
                                                     <li className="mt-0.5 pt-0.5 border-t border-slate-200">
                                                         <button
                                                             type="button"
-                                                            className="flex items-center gap-2 py-2 text-rose-600 hover:bg-rose-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                            onClick={() => handleDeleteSale(sale)}
+                                                            disabled={deletingSaleId === sale._id}
+                                                            className="flex items-center gap-2 py-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
                                                         >
                                                             <Trash2 size={14} aria-hidden="true" />
-                                                            <span>Delete Sale</span>
+                                                            <span>{deletingSaleId === sale._id ? "Deleting..." : "Delete Sale"}</span>
                                                         </button>
                                                     </li>
                                                 </ActionDropdown>

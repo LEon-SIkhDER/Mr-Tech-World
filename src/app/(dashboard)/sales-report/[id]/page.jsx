@@ -30,6 +30,7 @@ import {
     ShoppingBag,
     Smartphone,
     Tag,
+    Trash2,
     TrendingUp,
     User,
     Wallet,
@@ -41,6 +42,7 @@ import CollectDueModal from "../CollectDueModal";
 import ReturnSaleModal from "../ReturnSaleModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
+import showSwal from "@/utils/showSwal";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
@@ -123,6 +125,7 @@ export default function SaleDetailsPage() {
     const [isCollectDueOpen, setIsCollectDueOpen] = useState(false);
     const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
     const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const {
         data: sale,
@@ -155,6 +158,98 @@ export default function SaleDetailsPage() {
     const handlePrint = () => {
         if (typeof window !== "undefined") {
             window.print();
+        }
+    };
+
+    const handleDeleteSale = async () => {
+        if (!sale?._id || isDeleting) return;
+
+        const invoiceLabel = sale.invoiceNo ? `Invoice #${sale.invoiceNo}` : "this sale";
+        const isExchangeSale = Boolean(
+            sale.isExchange || sale.saleType === "exchange" || sale.exchangeId || sale.exchangeNo
+        );
+
+        if (isExchangeSale) {
+            await showSwal({
+                title: "Exchange Sale Cannot Be Deleted Here",
+                text: `${invoiceLabel} was created from an exchange. Please delete it from the All Exchanges page so trade-in inventory and exchange records stay in sync.`,
+                icon: "warning",
+                confirmButtonText: "OK",
+                confirmButtonColor: "#2563eb",
+                scrollbarPadding: false,
+                heightAuto: false,
+            });
+            return;
+        }
+
+        const hasReturns =
+            String(sale.returnStatus || "none").toLowerCase() !== "none" ||
+            (Array.isArray(sale.returnRecords) && sale.returnRecords.length > 0) ||
+            (Array.isArray(sale.returns) && sale.returns.length > 0) ||
+            Number(sale.refundAmount) > 0 ||
+            Number(sale.cashRefunded) > 0 ||
+            (Array.isArray(sale.items) && sale.items.some((it) => Number(it.returnedQuantity) > 0));
+
+        if (hasReturns) {
+            await showSwal({
+                title: "Cannot Delete Sale with Returns",
+                text: `${invoiceLabel} has linked return record(s). Please delete/undo the return(s) from the Returns page first, then delete this sale.`,
+                icon: "warning",
+                confirmButtonText: "OK",
+                confirmButtonColor: "#2563eb",
+                scrollbarPadding: false,
+                heightAuto: false,
+            });
+            return;
+        }
+
+        const customerName = sale.customer?.name || "Walk-In Customer";
+        const result = await showSwal({
+            title: `Delete ${invoiceLabel}?`,
+            text: `Are you sure you want to permanently delete ${invoiceLabel} (${customerName})? Sold stock and IMEIs will be restored to inventory, and Overview & Sales Report totals will update.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Yes, delete sale",
+            cancelButtonText: "Cancel",
+            confirmButtonColor: "#e11d48",
+            cancelButtonColor: "#64748b",
+            reverseButtons: true,
+            scrollbarPadding: false,
+            heightAuto: false,
+        });
+
+        if (!result.isConfirmed) return;
+
+        setIsDeleting(true);
+        const toastId = toast.loading(`Deleting ${invoiceLabel}...`);
+        try {
+            const { data: res } = await axiosInstance.delete(`/sale/${encodeURIComponent(sale._id)}`);
+            if (res?.success === false) {
+                throw new Error(res?.message || "Failed to delete sale");
+            }
+            toast.success(res?.message || `${invoiceLabel} deleted and inventory restored`, { id: toastId });
+            queryClient.removeQueries({ queryKey: ["sale-details", id] });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                queryClient.invalidateQueries({ queryKey: ["products"] }),
+                queryClient.invalidateQueries({ queryKey: ["product-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["products-for-pos"] }),
+                queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] }),
+                queryClient.invalidateQueries({ queryKey: ["returns-list"] }),
+                queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
+                queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+            ]);
+            router.push("/sales-report");
+        } catch (err) {
+            toast.error(
+                err?.response?.data?.message || err?.message || "Failed to delete sale",
+                { id: toastId }
+            );
+            setIsDeleting(false);
         }
     };
 
@@ -261,6 +356,18 @@ export default function SaleDetailsPage() {
         const cashRefunded = sale.cashRefunded !== undefined ? Number(sale.cashRefunded) || 0 : refundAmount;
         const isExchange = Boolean(sale.isExchange || sale.saleType === "exchange");
         const exchangeSlug = sale.linkedExchange?._id || sale.exchangeId || sale.exchangeNo || null;
+        const grossCashCollected = String(sale.orderStatus || "").toLowerCase() === "cancelled"
+            ? 0
+            : payments.length > 0
+                ? roundMoney(
+                    payments.reduce(
+                        (sum, p) => sum + (p?.method !== "Exchange" ? Number(p?.amount) || 0 : 0),
+                        0
+                    )
+                )
+                : (sale.paymentMethod !== "Exchange" ? paidAmount : roundMoney(Number(sale.cashPaid) || 0));
+        const netCollection = roundMoney(grossCashCollected - cashRefunded);
+        const exchangeApplied = isExchange ? roundMoney(Math.max(0, paidAmount - grossCashCollected)) : 0;
         const priceTier =
             sale.priceType === "retailPrice" || items[0]?.priceType === "retailPrice"
                 ? "Retail"
@@ -273,6 +380,9 @@ export default function SaleDetailsPage() {
             activeUnits,
             totalPayable,
             paidAmount,
+            grossCashCollected,
+            netCollection,
+            exchangeApplied,
             dueAmount,
             refundAmount,
             cashRefunded,
@@ -470,6 +580,18 @@ export default function SaleDetailsPage() {
                         <Printer size={14} aria-hidden="true" />
                         Print Invoice
                     </button>
+
+                    {!analytics.isExchange && (
+                        <button
+                            type="button"
+                            onClick={handleDeleteSale}
+                            disabled={isDeleting}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+                        >
+                            <Trash2 size={14} aria-hidden="true" />
+                            {isDeleting ? "Deleting..." : "Delete Sale"}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -680,8 +802,16 @@ export default function SaleDetailsPage() {
                         </div>
                     </div>
                     <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                        <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
-                            {fmt(analytics.paidAmount)}
+                        <p
+                            className={`text-2xl font-bold font-mono tabular-nums ${
+                                analytics.netCollection < 0
+                                    ? "text-rose-600"
+                                    : analytics.netCollection === 0 && analytics.cashRefunded > 0
+                                        ? "text-slate-400"
+                                        : "text-slate-900"
+                            }`}
+                        >
+                            {fmt(analytics.netCollection)}
                         </p>
                         <span
                             className={`text-xs font-semibold font-mono tabular-nums ${
@@ -708,8 +838,21 @@ export default function SaleDetailsPage() {
                             />
                         </div>
                         <p className="text-[11px] text-slate-500 font-mono tabular-nums">
-                            {analytics.paidPercent}% collected • {analytics.payments.length}{" "}
-                            {analytics.payments.length === 1 ? "entry" : "entries"}
+                            {analytics.cashRefunded > 0 ? (
+                                <>
+                                    Paid {fmt(analytics.grossCashCollected)} • Refunded{" "}
+                                    <span className="text-rose-600 font-semibold">-{fmt(analytics.cashRefunded)}</span>
+                                </>
+                            ) : analytics.exchangeApplied > 0 ? (
+                                <>
+                                    Cash {fmt(analytics.grossCashCollected)} • Exchange {fmt(analytics.exchangeApplied)}
+                                </>
+                            ) : (
+                                <>
+                                    {analytics.paidPercent}% collected • {analytics.payments.length}{" "}
+                                    {analytics.payments.length === 1 ? "entry" : "entries"}
+                                </>
+                            )}
                         </p>
                     </div>
                 </div>
