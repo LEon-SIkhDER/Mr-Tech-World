@@ -798,6 +798,7 @@ const Pos = () => {
             const { data } = await axiosInstance.post("/sale", saleData);
             toast.success(`Sale completed! Invoice: ${data.invoiceNo || ''}`, { id: toastId });
             queryClient.invalidateQueries({ queryKey: ["products-for-pos"] });
+            queryClient.invalidateQueries({ queryKey: ["sales-report"] });
             // Reset POS for next customer
             setCart([]);
             setPaidAmount('');
