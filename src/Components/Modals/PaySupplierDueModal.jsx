@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { CheckCircle2, CreditCard, Layers, Receipt, Wallet, X } from "lucide-react";
 import axiosInstance from "@/app/lib/axiosInstance";
+import { useSession } from "@/app/lib/auth-client";
 
 const subscribe = () => () => {};
 
@@ -56,6 +57,7 @@ const PaySupplierDueModal = ({
     onPaid,
 }) => {
     const isClient = useSyncExternalStore(subscribe, () => true, () => false);
+    const { data: session } = useSession();
 
     const isSupplierMode = Boolean(!purchase && supplier?._id);
 
@@ -231,6 +233,14 @@ const PaySupplierDueModal = ({
         setErrorMsg("");
         setSubmitting(true);
 
+        const paidBy = session?.user
+            ? {
+                  id: session.user.id || null,
+                  name: session.user.name || session.user.email || "Admin",
+                  email: session.user.email || "",
+              }
+            : undefined;
+
         try {
             let resData;
             if (isFifoSubmit) {
@@ -240,6 +250,7 @@ const PaySupplierDueModal = ({
                         amount: numericAmount,
                         paymentMethod,
                         note: note.trim() || undefined,
+                        paidBy,
                     }
                 );
                 resData = data;
@@ -254,6 +265,7 @@ const PaySupplierDueModal = ({
                         amount: numericAmount,
                         paymentMethod,
                         note: note.trim() || undefined,
+                        paidBy,
                     }
                 );
                 resData = data;
@@ -263,12 +275,15 @@ const PaySupplierDueModal = ({
                 throw new Error(resData?.message || "Failed to record supplier due payment");
             }
 
+            const voucherTag = resData?.voucher?.voucherNo
+                ? ` • Voucher ${resData.voucher.voucherNo}`
+                : "";
             await onPaid?.(resData);
             onClose?.();
             toast.success(
                 isFullPayment
-                    ? `Supplier due settled in full (${fmt(numericAmount)})`
-                    : `Paid ${fmt(numericAmount)} via ${paymentMethod}`
+                    ? `Supplier due settled in full (${fmt(numericAmount)})${voucherTag}`
+                    : `Paid ${fmt(numericAmount)} via ${paymentMethod}${voucherTag}`
             );
         } catch (err) {
             const msg =

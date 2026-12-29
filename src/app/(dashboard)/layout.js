@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import NavLink from '@/Components/NavLink/NavLink';
-import { Boxes, ChevronDown, ChevronUp, LayoutDashboard, List, ListPlus, LogOut, Moon, Package, PackagePlus, PanelLeftClose, Plus, PlusCircle, Repeat, RotateCcw, ScanBarcode, Settings, ShoppingCart, ShoppingCartPlus, Timeline, TrendingUp, UserRound, Users } from 'lucide-react';
+import { Boxes, ChevronDown, ChevronUp, LayoutDashboard, List, ListPlus, LogOut, Moon, Package, PackagePlus, PanelLeftClose, Plus, PlusCircle, Repeat, RotateCcw, ScanBarcode, Settings, ShoppingCart, ShoppingCartPlus, Timeline, TrendingUp, UserRound, Users, Wallet } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useContext, useEffect, useState, useRef } from 'react';
@@ -26,7 +26,10 @@ const NAV_LINKS = [
     {
         icon: Users,
         label: "Suppliers",
-        to: "/supplier"
+        subLinks: [
+            { icon: Users, label: "All Suppliers", to: "/supplier" },
+            { icon: Wallet, label: "Payment History", to: "/supplier/payments" }
+        ]
     },
     {
         icon: Package,

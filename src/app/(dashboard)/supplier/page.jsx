@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
-import { Plus, Edit, Eye, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert, RotateCcw, CreditCard } from 'lucide-react';
+import { Plus, Edit, Eye, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert, RotateCcw, CreditCard, Wallet } from 'lucide-react';
 import AddSupplier from './AddSupplier';
 import EditSupplier from './EditSupplier';
 import ActionDropdown from '@/Components/ActionDropdown';
@@ -128,10 +128,19 @@ const Supplier = () => {
                     <h1 className="text-2xl lg:text-3xl font-bold text-base-content tracking-tight">Suppliers</h1>
                     <h2 className="text-sm font-normal text-base-content/60 mt-1">Manage all vendors, supplied catalog products, and incoming inventory stock</h2>
                 </div>
-                <AddSupplier refetch={refetch} className="btn btn-sm sm:btn-md h-10 min-h-[40px] px-4 bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md hover:shadow-blue-200">
-                    <Plus size={16} className="stroke-[2.5]" />
-                    <span>Add Supplier</span>
-                </AddSupplier>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                        href="/supplier/payments"
+                        className="btn btn-sm sm:btn-md h-10 min-h-[40px] px-4 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-all duration-150"
+                    >
+                        <Wallet size={16} className="text-emerald-600" />
+                        <span>Payment History</span>
+                    </Link>
+                    <AddSupplier refetch={refetch} className="btn btn-sm sm:btn-md h-10 min-h-[40px] px-4 bg-blue-600 hover:bg-blue-700 text-white border-none shadow-sm shadow-blue-200 rounded-xl font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-95 hover:shadow-md hover:shadow-blue-200">
+                        <Plus size={16} className="stroke-[2.5]" />
+                        <span>Add Supplier</span>
+                    </AddSupplier>
+                </div>
             </div>
 
             {/* Quick Metrics Bar */}
@@ -451,6 +460,7 @@ const Supplier = () => {
                         await Promise.all([
                             queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
                             queryClient.invalidateQueries({ queryKey: ["supplier-details", payDueSupplier._id] }),
+                            queryClient.invalidateQueries({ queryKey: ["supplier-payments"] }),
                             queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
                             queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
                             queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),

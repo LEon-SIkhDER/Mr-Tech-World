@@ -1,6 +1,7 @@
 'use client'
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
+import { useSession } from '@/app/lib/auth-client';
 import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, RotateCcw, Save, Scan, Search, Smartphone, Barcode, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -26,6 +27,7 @@ const NewPurchaseContent = () => {
     const [paymentNote, setPaymentNote] = useState("");
 
     const router = useRouter();
+    const { data: session } = useSession();
     const searchParams = useSearchParams();
     const urlProductId = searchParams.get("productId");
     const appliedUrlProductIdRef = useRef(null);
@@ -618,6 +620,13 @@ const NewPurchaseContent = () => {
                 note: paymentNote.trim() || "Initial payment upon purchase"
             }
         ] : [];
+        if (session?.user) {
+            formData.paidBy = {
+                id: session.user.id || null,
+                name: session.user.name || session.user.email || "Admin",
+                email: session.user.email || "",
+            };
+        }
 
         const toastId = toast.loading("Saving purchase record...");
         setSubmitting(true);

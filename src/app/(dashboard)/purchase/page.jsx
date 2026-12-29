@@ -997,6 +997,7 @@ export default function PurchasesPage() {
                         queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
                         queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
                         queryClient.invalidateQueries({ queryKey: ["supplier-details"] }),
+                        queryClient.invalidateQueries({ queryKey: ["supplier-payments"] }),
                         queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                     ]);
                     await refetch();

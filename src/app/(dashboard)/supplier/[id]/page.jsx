@@ -26,6 +26,8 @@ import {
     Package,
     Phone,
     Plus,
+    Printer,
+    Receipt,
     RefreshCw,
     RotateCcw,
     Search,
@@ -41,6 +43,7 @@ import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditSupplier from "../EditSupplier";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
 import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
+import SupplierPaymentVoucherModal, { getPaymentTypeMeta } from "@/Components/Modals/SupplierPaymentVoucherModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 
 const fmt = (num) => {
@@ -74,6 +77,9 @@ export default function SupplierDetailsPage() {
     const [expandedPurchases, setExpandedPurchases] = useState({});
     const [settleModalTarget, setSettleModalTarget] = useState(null);
     const [payDueTarget, setPayDueTarget] = useState(null);
+    const [paymentTypeFilter, setPaymentTypeFilter] = useState("all"); // 'all' | 'due_payments' | 'initial_purchase_payment'
+    const [expandedVouchers, setExpandedVouchers] = useState({});
+    const [selectedVoucher, setSelectedVoucher] = useState(null);
 
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["supplier-details", id],
@@ -118,10 +124,25 @@ export default function SupplierDetailsPage() {
         [data]
     );
 
+    const filteredPaymentHistory = useMemo(() => {
+        if (paymentTypeFilter === "all") return paymentHistory;
+        if (paymentTypeFilter === "due_payments") {
+            return paymentHistory.filter(
+                (v) => v.type === "due_payment_single" || v.type === "due_payment_fifo"
+            );
+        }
+        return paymentHistory.filter((v) => v.type === paymentTypeFilter);
+    }, [paymentHistory, paymentTypeFilter]);
+
+    const toggleVoucherExpand = (vKey) => {
+        setExpandedVouchers((prev) => ({ ...prev, [vKey]: !prev[vKey] }));
+    };
+
     const handleDuePaid = async () => {
         await Promise.all([
             queryClient.invalidateQueries({ queryKey: ["supplier-details", id] }),
             queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+            queryClient.invalidateQueries({ queryKey: ["supplier-payments"] }),
             queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
             queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
             queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
@@ -1075,87 +1096,213 @@ export default function SupplierDetailsPage() {
                                     Payment History
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    {paymentHistory.length} payment{" "}
-                                    {paymentHistory.length === 1 ? "entry" : "entries"} recorded •
+                                    {filteredPaymentHistory.length} voucher{" "}
+                                    {filteredPaymentHistory.length === 1 ? "entry" : "entries"} •
                                     Total Paid: <strong className="text-emerald-700">{fmt(stats.totalPaid)}</strong>
                                 </p>
                             </div>
                         </div>
 
-                        {stats.totalDue > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => setPayDueTarget({ mode: "supplier" })}
-                                className="btn btn-xs h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1.5 cursor-pointer"
-                            >
-                                <CreditCard size={13} />
-                                Pay Due ({fmt(stats.totalDue)})
-                            </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="inline-flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                                {[
+                                    { id: "all", label: "All" },
+                                    { id: "due_payments", label: "Due Payments" },
+                                    { id: "initial_purchase_payment", label: "Initial" },
+                                ].map((f) => (
+                                    <button
+                                        key={f.id}
+                                        type="button"
+                                        onClick={() => setPaymentTypeFilter(f.id)}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                                            paymentTypeFilter === f.id
+                                                ? "bg-white text-slate-900 shadow-2xs"
+                                                : "text-slate-500 hover:text-slate-700"
+                                        }`}
+                                    >
+                                        {f.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {stats.totalDue > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setPayDueTarget({ mode: "supplier" })}
+                                    className="btn btn-xs h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1.5 cursor-pointer"
+                                >
+                                    <CreditCard size={13} />
+                                    Pay Due ({fmt(stats.totalDue)})
+                                </button>
+                            )}
+                        </div>
                     </div>
 
-                    {paymentHistory.length === 0 ? (
+                    {filteredPaymentHistory.length === 0 ? (
                         <div className="p-10 text-center text-xs text-slate-400">
-                            No payments recorded for this supplier yet.
+                            No payment vouchers match the selected filter.
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="table table-sm w-full text-xs">
                                 <thead>
                                     <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px]">
-                                        <th>Payment ID</th>
+                                        <th>Voucher #</th>
                                         <th>Date</th>
-                                        <th>Invoice #</th>
-                                        <th>Product</th>
+                                        <th>Type</th>
+                                        <th>Invoices</th>
                                         <th>Method</th>
-                                        <th>Note</th>
+                                        <th>Due Snapshot</th>
+                                        <th>Recorded By</th>
                                         <th className="text-right">Amount</th>
+                                        <th className="text-right">Voucher</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {paymentHistory.map((pay, idx) => (
-                                        <tr
-                                            key={`${pay.paymentId || "pay"}-${pay.purchaseId || ""}-${idx}`}
-                                            className="hover:bg-slate-50/70 transition-colors"
-                                        >
-                                            <td className="font-mono font-bold text-slate-800">
-                                                {pay.paymentId || `PAY-${idx + 1}`}
-                                            </td>
-                                            <td className="font-mono text-slate-600 whitespace-nowrap">
-                                                {formatDateSafe(pay.date)}
-                                            </td>
-                                            <td>
-                                                <Link
-                                                    href={`/purchase/${pay.purchaseId}`}
-                                                    className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
-                                                >
-                                                    <span>
-                                                        #{pay.invoiceNo || String(pay.purchaseId || "").slice(-6).toUpperCase()}
-                                                    </span>
-                                                    <ExternalLink size={11} />
-                                                </Link>
-                                            </td>
-                                            <td className="font-medium text-slate-800">
-                                                {pay.productName || "—"}
-                                            </td>
-                                            <td>
-                                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
-                                                    {pay.method || "Cash"}
-                                                </span>
-                                            </td>
-                                            <td className="text-slate-600">
-                                                <div>{pay.note || "—"}</div>
-                                                {pay.remainingDue !== undefined && pay.remainingDue !== null && (
-                                                    <div className="text-[10px] font-mono text-slate-400">
-                                                        Remaining: {fmt(pay.remainingDue)}
-                                                    </div>
+                                    {filteredPaymentHistory.map((voucher, idx) => {
+                                        const vKey = String(voucher._id || voucher.voucherNo || idx);
+                                        const allocs = Array.isArray(voucher.allocations) ? voucher.allocations : [];
+                                        const isMulti = allocs.length > 1;
+                                        const isExpanded = Boolean(expandedVouchers[vKey]);
+                                        const typeMeta = getPaymentTypeMeta(voucher.type);
+                                        const hasDueSnap =
+                                            voucher.supplierDueBefore !== undefined &&
+                                            voucher.supplierDueBefore !== null &&
+                                            voucher.supplierDueAfter !== undefined &&
+                                            voucher.supplierDueAfter !== null;
+
+                                        return (
+                                            <React.Fragment key={vKey}>
+                                                <tr className="hover:bg-slate-50/70 transition-colors">
+                                                    <td className="font-mono font-bold text-slate-800 whitespace-nowrap">
+                                                        <div>{voucher.voucherNo || `PAY-${idx + 1}`}</div>
+                                                        {voucher.note && (
+                                                            <div className="font-sans font-normal text-[10px] text-slate-400 truncate max-w-[160px]" title={voucher.note}>
+                                                                {voucher.note}
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                    <td className="font-mono text-slate-600 whitespace-nowrap">
+                                                        {formatDateSafe(voucher.paymentDate || voucher.createdAt)}
+                                                    </td>
+                                                    <td className="whitespace-nowrap">
+                                                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${typeMeta.cls}`}>
+                                                            {typeMeta.label}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        {allocs.length === 0 ? (
+                                                            <span className="text-slate-400">—</span>
+                                                        ) : isMulti ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleVoucherExpand(vKey)}
+                                                                className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold cursor-pointer"
+                                                            >
+                                                                <span>{allocs.length} Invoices</span>
+                                                                {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                                            </button>
+                                                        ) : (
+                                                            <div className="space-y-0.5">
+                                                                <Link
+                                                                    href={`/purchase/${allocs[0].purchaseId}`}
+                                                                    className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                                                                >
+                                                                    <span>
+                                                                        #{allocs[0].invoiceNo || String(allocs[0].purchaseId || "").slice(-6).toUpperCase()}
+                                                                    </span>
+                                                                    <ExternalLink size={10} />
+                                                                </Link>
+                                                                {allocs[0].productName && (
+                                                                    <div className="text-[10px] text-slate-500 truncate max-w-[150px]">
+                                                                        {allocs[0].productName}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                    <td className="whitespace-nowrap">
+                                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                                            {voucher.paymentMethod || "Cash"}
+                                                        </span>
+                                                    </td>
+                                                    <td className="font-mono whitespace-nowrap tabular-nums">
+                                                        {hasDueSnap ? (
+                                                            <span className="text-[11px] text-slate-600">
+                                                                {fmt(voucher.supplierDueBefore)} →{" "}
+                                                                <strong className={Number(voucher.supplierDueAfter) === 0 ? "text-emerald-700" : "text-rose-600"}>
+                                                                    {fmt(voucher.supplierDueAfter)}
+                                                                </strong>
+                                                            </span>
+                                                        ) : allocs[0]?.dueAfter !== undefined && allocs[0]?.dueAfter !== null ? (
+                                                            <span className="text-[11px] text-slate-500">
+                                                                Inv. Rem: {fmt(allocs[0].dueAfter)}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-400">—</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="text-slate-600 whitespace-nowrap">
+                                                        {voucher.paidBy?.name || "System"}
+                                                    </td>
+                                                    <td className="text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                                                        {fmt(voucher.totalAmount)}
+                                                    </td>
+                                                    <td className="text-right whitespace-nowrap">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedVoucher(voucher)}
+                                                            className="btn btn-xs h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-semibold gap-1 cursor-pointer"
+                                                        >
+                                                            <Printer size={11} />
+                                                            <span>Voucher</span>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                {isMulti && isExpanded && (
+                                                    <tr className="bg-slate-50/70">
+                                                        <td colSpan={9} className="px-6 py-3">
+                                                            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                                                <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                                                    FIFO Invoice Breakdown
+                                                                </div>
+                                                                <div className="divide-y divide-slate-100">
+                                                                    {allocs.map((a, aIdx) => (
+                                                                        <div
+                                                                            key={`${a.purchaseId || aIdx}-${a.paymentId || aIdx}`}
+                                                                            className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                                                                        >
+                                                                            <div className="flex items-center gap-2">
+                                                                                <Link
+                                                                                    href={`/purchase/${a.purchaseId}`}
+                                                                                    className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                                                                                >
+                                                                                    <span>#{a.invoiceNo || String(a.purchaseId || "").slice(-6).toUpperCase()}</span>
+                                                                                    <ExternalLink size={10} />
+                                                                                </Link>
+                                                                                <span className="text-slate-600">{a.productName || "Product"}</span>
+                                                                                {a.paymentId && (
+                                                                                    <span className="font-mono text-[10px] text-slate-400">({a.paymentId})</span>
+                                                                                )}
+                                                                            </div>
+                                                                            <div className="font-mono tabular-nums flex items-center gap-3">
+                                                                                <span className="font-bold text-emerald-700">Paid: {fmt(a.amountPaid)}</span>
+                                                                                {a.dueAfter !== undefined && a.dueAfter !== null && (
+                                                                                    <span className="text-slate-500">
+                                                                                        {Number(a.dueAfter) === 0 ? "Cleared" : `Left: ${fmt(a.dueAfter)}`}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
                                                 )}
-                                            </td>
-                                            <td className="text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
-                                                {fmt(pay.amount)}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                            </React.Fragment>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
@@ -1204,6 +1351,14 @@ export default function SupplierDetailsPage() {
                 unpaidPurchases={payDueTarget?.mode === "supplier" ? purchases : null}
                 onClose={() => setPayDueTarget(null)}
                 onPaid={handleDuePaid}
+            />
+
+            {/* Printable Payment Voucher Modal */}
+            <SupplierPaymentVoucherModal
+                key={selectedVoucher?.voucherNo || selectedVoucher?._id || "voucher-closed"}
+                isOpen={Boolean(selectedVoucher)}
+                voucher={selectedVoucher}
+                onClose={() => setSelectedVoucher(null)}
             />
         </div>
     );

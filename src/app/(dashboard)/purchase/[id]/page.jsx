@@ -362,6 +362,7 @@ export default function PurchaseDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
         queryClient.invalidateQueries({ queryKey: ["suppliers"] });
         queryClient.invalidateQueries({ queryKey: ["supplier-details"] });
+        queryClient.invalidateQueries({ queryKey: ["supplier-payments"] });
         queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
         queryClient.invalidateQueries({ queryKey: ["sales-report"] });
     };
@@ -2121,7 +2122,12 @@ export default function PurchaseDetailsPage() {
                                             className="hover:bg-slate-50/70 transition-colors"
                                         >
                                             <td className="py-3 px-4 font-mono font-semibold text-slate-700">
-                                                {pay.paymentId || `PAY-${idx + 1}`}
+                                                <div>{pay.paymentId || `PAY-${idx + 1}`}</div>
+                                                {pay.voucherNo && (
+                                                    <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                                                        {pay.voucherNo}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="py-3 px-4 font-mono text-slate-600 tabular-nums whitespace-nowrap">
                                                 {formatDate(pay.date)}
