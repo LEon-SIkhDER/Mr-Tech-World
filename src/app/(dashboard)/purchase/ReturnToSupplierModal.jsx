@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
+import { getDhakaDateStr } from "@/utils/dhakaDate";
 import {
     AlertCircle,
     Barcode,
@@ -106,9 +107,7 @@ export default function ReturnToSupplierModal({
     const [selectedImeisByRow, setSelectedImeisByRow] = useState({});
     const [selectedQtyByRow, setSelectedQtyByRow] = useState({});
 
-    const [returnDate, setReturnDate] = useState(() =>
-        new Date().toLocaleDateString("en-CA")
-    );
+    const [returnDate, setReturnDate] = useState(() => getDhakaDateStr());
     const [settlementMethod, setSettlementMethod] = useState("Cash");
     const [reason, setReason] = useState("");
     const [submitting, setSubmitting] = useState(false);

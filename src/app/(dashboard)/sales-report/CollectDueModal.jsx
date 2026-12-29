@@ -137,7 +137,7 @@ const CollectDueModal = ({ sale, isOpen, onClose, onCollected }) => {
 
     return createPortal(
         <dialog
-            className="modal modal-open modal-middle z-50 p-4"
+            className="modal modal-open modal-middle z-50"
             aria-labelledby="collect-due-modal-title"
         >
             <div className="modal-box max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl text-left">

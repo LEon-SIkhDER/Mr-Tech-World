@@ -224,7 +224,7 @@ export default function SettleSupplierReturnModal({
         <dialog
             aria-modal="true"
             aria-labelledby="settle-supplier-return-title"
-            className="modal modal-open modal-middle z-50 p-3 sm:p-4"
+            className="modal modal-open modal-middle z-50"
         >
             <div className="modal-box max-w-xl w-full max-h-[92dvh] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl text-left">
                 {/* Header */}

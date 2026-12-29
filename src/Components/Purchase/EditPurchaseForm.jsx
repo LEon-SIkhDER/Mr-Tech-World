@@ -13,16 +13,16 @@ const PAYMENT_METHODS = ["Cash", "Bank Transfer", "bKash", "Nagad", "Rocket", "C
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
 const normalizeDateInput = (val) => {
-    if (!val) return new Date().toLocaleDateString("en-CA");
+    if (!val) return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
     if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}$/.test(val.trim())) {
         return val.trim();
     }
     try {
         const dt = new Date(val);
-        if (Number.isNaN(dt.getTime())) return new Date().toLocaleDateString("en-CA");
-        return dt.toLocaleDateString("en-CA");
+        if (Number.isNaN(dt.getTime())) return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+        return dt.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
     } catch {
-        return new Date().toLocaleDateString("en-CA");
+        return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
     }
 };
 

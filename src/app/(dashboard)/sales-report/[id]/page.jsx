@@ -21,6 +21,7 @@ import {
     FileText,
     MapPin,
     Package,
+    Pencil,
     Phone,
     Printer,
     RefreshCw,
@@ -39,6 +40,7 @@ import {
 import axiosInstance from "@/app/lib/axiosInstance";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import CollectDueModal from "../CollectDueModal";
+import EditSaleModal from "../EditSaleModal";
 import ReturnSaleModal from "../ReturnSaleModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
@@ -123,6 +125,7 @@ export default function SaleDetailsPage() {
     const [itemSearch, setItemSearch] = useState("");
     const [imeiSearch, setImeiSearch] = useState("");
     const [isCollectDueOpen, setIsCollectDueOpen] = useState(false);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
     const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -557,6 +560,18 @@ export default function SaleDetailsPage() {
                             Collect Due
                         </button>
                     )}
+
+                    {!analytics.isExchange &&
+                        String(sale.orderStatus || "").toLowerCase() !== "cancelled" && (
+                            <button
+                                type="button"
+                                onClick={() => setIsEditModalOpen(true)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                            >
+                                <Pencil size={14} aria-hidden="true" />
+                                Edit Sale
+                            </button>
+                        )}
 
                     {!analytics.isExchange &&
                         String(sale.orderStatus || "").toLowerCase() !== "cancelled" &&
@@ -1900,6 +1915,20 @@ export default function SaleDetailsPage() {
                         queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                         queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
                         queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                    ]);
+                }}
+            />
+
+            <EditSaleModal
+                key={isEditModalOpen ? `edit-${sale._id}-${sale.updatedAt || ""}` : "edit-closed"}
+                sale={sale}
+                isOpen={isEditModalOpen}
+                onClose={() => setIsEditModalOpen(false)}
+                onUpdated={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["sale-details", id] }),
+                        queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                     ]);
                 }}
             />

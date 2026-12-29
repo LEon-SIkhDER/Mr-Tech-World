@@ -6,10 +6,12 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import ActionDropdown from "@/Components/ActionDropdown";
 import CollectDueModal from "./CollectDueModal";
+import EditSaleModal from "./EditSaleModal";
 import ReturnSaleModal from "./ReturnSaleModal";
 import showSwal from "@/utils/showSwal";
+import { getDhakaPresetRange } from "@/utils/dhakaDate";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard, Pencil, Trash2 } from "lucide-react";
-import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
+import { format } from "date-fns";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -73,6 +75,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export default function SalesReportPage() {
     const queryClient = useQueryClient();
     const [collectDueSale, setCollectDueSale] = useState(null);
+    const [editSaleTarget, setEditSaleTarget] = useState(null);
     const [returnSaleTarget, setReturnSaleTarget] = useState(null);
     const [deletingSaleId, setDeletingSaleId] = useState(null);
 
@@ -117,60 +120,15 @@ export default function SalesReportPage() {
         setCurrentPage(1);
     };
 
-    // Apply preset date range
+    // Apply preset date range (Asia/Dhaka business calendar)
     const handleDatePresetChange = (presetId) => {
         setDatePreset(presetId);
         setCurrentPage(1);
-        const now = new Date();
-
-        switch (presetId) {
-            case "all":
-                setStartDate("");
-                setEndDate("");
-                break;
-            case "today": {
-                const todayStr = format(now, "yyyy-MM-dd");
-                setStartDate(todayStr);
-                setEndDate(todayStr);
-                break;
-            }
-            case "yesterday": {
-                const yestStr = format(subDays(now, 1), "yyyy-MM-dd");
-                setStartDate(yestStr);
-                setEndDate(yestStr);
-                break;
-            }
-            case "last7days": {
-                setStartDate(format(subDays(now, 6), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            }
-            case "last30days": {
-                setStartDate(format(subDays(now, 29), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            }
-            case "thisMonth": {
-                setStartDate(format(startOfMonth(now), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            }
-            case "lastMonth": {
-                const prevMonthDate = subMonths(now, 1);
-                setStartDate(format(startOfMonth(prevMonthDate), "yyyy-MM-dd"));
-                setEndDate(format(endOfMonth(prevMonthDate), "yyyy-MM-dd"));
-                break;
-            }
-            case "thisYear": {
-                setStartDate(format(startOfYear(now), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            }
-            case "custom":
-                // Preserve whatever is already selected
-                break;
-            default:
-                break;
+        if (presetId === "custom") return;
+        const range = getDhakaPresetRange(presetId);
+        if (range) {
+            setStartDate(range.startDate);
+            setEndDate(range.endDate);
         }
     };
 
@@ -1065,7 +1023,7 @@ export default function SalesReportPage() {
                                             <td className="text-xs text-slate-600 whitespace-nowrap">
                                                 <div className="flex items-center gap-1.5">
                                                     <Clock size={13} className="text-blue-300 shrink-0" />
-                                                    <span>{formatSaleDate(sale.createdAt || sale.saleDate)}</span>
+                                                    <span>{formatSaleDate(sale.saleDate || sale.createdAt)}</span>
                                                 </div>
                                             </td>
 
@@ -1201,15 +1159,22 @@ export default function SalesReportPage() {
                                                             <span>View Details</span>
                                                         </Link>
                                                     </li>
-                                                    <li>
-                                                        <button
-                                                            type="button"
-                                                            className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            <Pencil size={14} aria-hidden="true" />
-                                                            <span>Edit Sale</span>
-                                                        </button>
-                                                    </li>
+                                                    {!sale.isExchange &&
+                                                        sale.saleType !== "exchange" &&
+                                                        !sale.exchangeId &&
+                                                        !sale.exchangeNo &&
+                                                        String(sale.orderStatus || "").toLowerCase() !== "cancelled" && (
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setEditSaleTarget(sale)}
+                                                                    className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
+                                                                >
+                                                                    <Pencil size={14} aria-hidden="true" />
+                                                                    <span>Edit Sale</span>
+                                                                </button>
+                                                            </li>
+                                                        )}
                                                     <li>
                                                         <button
                                                             type="button"
@@ -1374,6 +1339,20 @@ export default function SalesReportPage() {
                         queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                         queryClient.invalidateQueries({ queryKey: ["exchanges-list"] }),
                         queryClient.invalidateQueries({ queryKey: ["exchange-details"] }),
+                    ]);
+                }}
+            />
+
+            <EditSaleModal
+                key={editSaleTarget?._id ? `edit-${editSaleTarget._id}` : "edit-closed"}
+                sale={editSaleTarget}
+                isOpen={Boolean(editSaleTarget)}
+                onClose={() => setEditSaleTarget(null)}
+                onUpdated={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["sale-details"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                     ]);
                 }}
             />

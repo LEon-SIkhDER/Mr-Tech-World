@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import showSwal from '@/utils/showSwal';
+import { getDhakaDateStr } from '@/utils/dhakaDate';
 import AddSupplier from '../supplier/AddSupplier';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 
@@ -55,7 +56,7 @@ const NewPurchaseContent = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [purchaseDate, setPurchaseDate] = useState(() => new Date().toLocaleDateString('en-CA'));
+    const [purchaseDate, setPurchaseDate] = useState(() => getDhakaDateStr());
     const dropdownRef = useRef(null);
 
     // Variant Attributes fetched from product catalog & generated combinations
@@ -432,7 +433,7 @@ const NewPurchaseContent = () => {
         setSearchQuery("");
         setIsDropdownOpen(false);
         setSelectedSupplierId("");
-        setPurchaseDate(new Date().toLocaleDateString('en-CA'));
+        setPurchaseDate(getDhakaDateStr());
         setRowPrices({});
         setRowQuantities({});
         setPaidAmount("");

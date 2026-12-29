@@ -24,7 +24,7 @@ const normalizeDateInput = (val) => {
     try {
         const dt = new Date(val);
         if (Number.isNaN(dt.getTime())) return "";
-        return dt.toLocaleDateString("en-CA");
+        return dt.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
     } catch {
         return "";
     }

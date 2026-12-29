@@ -32,9 +32,10 @@ import {
     ShieldAlert,
     BatteryCharging
 } from "lucide-react";
-import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfYear } from "date-fns";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
 import showSwal from "@/utils/showSwal";
+import { getDhakaPresetRange } from "@/utils/dhakaDate";
 import ActionDropdown from "@/Components/ActionDropdown";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditExchangeModal from "./EditExchangeModal";
@@ -224,49 +225,10 @@ export default function AllExchangePage() {
     const handleDatePresetChange = (presetId) => {
         setDatePreset(presetId);
         setCurrentPage(1);
-        const now = new Date();
-
-        switch (presetId) {
-            case "all":
-                setStartDate("");
-                setEndDate("");
-                break;
-            case "today": {
-                const todayStr = format(now, "yyyy-MM-dd");
-                setStartDate(todayStr);
-                setEndDate(todayStr);
-                break;
-            }
-            case "yesterday": {
-                const yestStr = format(subDays(now, 1), "yyyy-MM-dd");
-                setStartDate(yestStr);
-                setEndDate(yestStr);
-                break;
-            }
-            case "last7days":
-                setStartDate(format(subDays(now, 6), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            case "last30days":
-                setStartDate(format(subDays(now, 29), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            case "thisMonth":
-                setStartDate(format(startOfMonth(now), "yyyy-MM-dd"));
-                setEndDate(format(endOfMonth(now), "yyyy-MM-dd"));
-                break;
-            case "lastMonth": {
-                const prev = subMonths(now, 1);
-                setStartDate(format(startOfMonth(prev), "yyyy-MM-dd"));
-                setEndDate(format(endOfMonth(prev), "yyyy-MM-dd"));
-                break;
-            }
-            case "thisYear":
-                setStartDate(format(startOfYear(now), "yyyy-MM-dd"));
-                setEndDate(format(now, "yyyy-MM-dd"));
-                break;
-            default:
-                break;
+        const range = getDhakaPresetRange(presetId);
+        if (range) {
+            setStartDate(range.startDate);
+            setEndDate(range.endDate);
         }
     };
 
