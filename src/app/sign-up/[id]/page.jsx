@@ -132,7 +132,7 @@ const SignUp = () => {
             }
             toast.error(
                 err?.response?.data?.message ||
-                    "Unable to verify your invitation link. Please try again."
+                "Unable to verify your invitation link. Please try again."
             );
             return null;
         }
@@ -224,15 +224,15 @@ const SignUp = () => {
                                     {isValidating
                                         ? 'Verifying invite'
                                         : isValidToken
-                                        ? 'Create your account'
-                                        : statusMeta.title}
+                                            ? 'Create your account'
+                                            : statusMeta.title}
                                 </h1>
                                 <p className="text-sm text-base-content/50 mt-1">
                                     {isValidating
                                         ? 'Checking invitation validity and assigned role'
                                         : isValidToken
-                                        ? 'Join Mr Tech World today'
-                                        : 'Mr Tech World Invitation'}
+                                            ? 'Join Mr Tech World today'
+                                            : 'Mr Tech World Invitation'}
                                 </p>
                             </div>
                         </div>
@@ -296,11 +296,10 @@ const SignUp = () => {
                                 {/* Invited Role Pill */}
                                 <div className="flex justify-center mb-5 -mt-2">
                                     <span
-                                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
-                                            isInvitedAdmin
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${isInvitedAdmin
                                                 ? 'bg-blue-50 text-blue-700 border-blue-200'
                                                 : 'bg-sky-50 text-sky-700 border-sky-200'
-                                        }`}
+                                            }`}
                                     >
                                         {isInvitedAdmin ? (
                                             <ShieldCheck size={14} aria-hidden="true" />

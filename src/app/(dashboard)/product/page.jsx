@@ -315,12 +315,6 @@ const Products = () => {
 
                     {/* Status Badge */}
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 shrink-0">
-                        {isLoading && (
-                            <span className="badge badge-sm bg-blue-50 border-blue-200 text-blue-600 gap-1 font-medium">
-                                <span className="loading loading-spinner loading-xs text-blue-600" />
-                                Searching...
-                            </span>
-                        )}
                         <span>
                             Showing <span className="font-bold text-slate-800">{totalProductCounts === 0 ? 0 : `${startIndex}-${endIndex}`}</span> of <span className="font-bold text-slate-800">{totalProductCounts}</span> products
                         </span>

@@ -1,20 +1,23 @@
 "use client";
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
 import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
-import { Plus, Edit, Eye, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert, RotateCcw } from 'lucide-react';
+import { Plus, Edit, Eye, Trash2, Users, Search, Boxes, Layers, Phone, Mail, MapPin, X, ShieldAlert, RotateCcw, CreditCard } from 'lucide-react';
 import AddSupplier from './AddSupplier';
 import EditSupplier from './EditSupplier';
 import ActionDropdown from '@/Components/ActionDropdown';
+import PaySupplierDueModal from '@/Components/Modals/PaySupplierDueModal';
 
 const Supplier = () => {
+    const queryClient = useQueryClient();
     const [searchInput, setSearchInput] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [editingSupplier, setEditingSupplier] = useState(null);
+    const [payDueSupplier, setPayDueSupplier] = useState(null);
     const debounceTimer = useRef(null);
 
     // Debounce search input for fast, non-blocking API querying
@@ -214,7 +217,7 @@ const Supplier = () => {
                                 <th className="text-center">Products</th>
                                 <th className="text-center">Live Stock</th>
                                 <th>Address</th>
-                                <th>Notes</th>
+                                {/* <th>Notes</th> */}
                                 <th>Updated</th>
                                 <th className="text-center w-20">Actions</th>
                             </tr>
@@ -265,6 +268,7 @@ const Supplier = () => {
                                     const productsCount = Number(supplier.productsCount ?? supplier.totalProducts) || 0;
                                     const totalStock = Number(supplier.totalStock) || 0;
                                     const pendingReturnUnits = Number(supplier.pendingReturnUnits) || 0;
+                                    const totalDue = Number(supplier.totalDue) || 0;
                                     const isDeletable = productsCount === 0 && (Number(supplier.purchasesCount) || 0) === 0;
 
                                     return (
@@ -282,6 +286,11 @@ const Supplier = () => {
                                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
                                                                     <RotateCcw size={10} />
                                                                     {pendingReturnUnits} Pending Return
+                                                                </span>
+                                                            )}
+                                                            {totalDue > 0 && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 font-mono tabular-nums">
+                                                                    Due ৳{totalDue.toLocaleString("en-BD", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                                 </span>
                                                             )}
                                                         </div>
@@ -357,9 +366,9 @@ const Supplier = () => {
                                                 )}
                                             </td>
 
-                                            <td className="max-w-xs truncate text-xs text-slate-600">
+                                            {/* <td className="max-w-xs truncate text-xs text-slate-600">
                                                 {supplier.notes || <span className="text-slate-300 italic text-xs">—</span>}
-                                            </td>
+                                            </td> */}
 
                                             <td className="text-xs text-slate-500 font-medium whitespace-nowrap">
                                                 {supplier.updatedAt || supplier.createdAt
@@ -377,6 +386,17 @@ const Supplier = () => {
                                                             <Eye size={15} /> View Details
                                                         </Link>
                                                     </li>
+                                                    {totalDue > 0 && (
+                                                        <li>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setPayDueSupplier(supplier)}
+                                                                className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg w-full text-left cursor-pointer font-semibold"
+                                                            >
+                                                                <CreditCard size={15} /> Pay Due
+                                                            </button>
+                                                        </li>
+                                                    )}
                                                     <li>
                                                         <button
                                                             type="button"
@@ -417,6 +437,26 @@ const Supplier = () => {
                     isOpen={Boolean(editingSupplier)}
                     onClose={() => setEditingSupplier(null)}
                     refetch={refetch}
+                />
+            )}
+
+            {/* Pay Supplier Due Modal */}
+            {payDueSupplier && (
+                <PaySupplierDueModal
+                    key={`sup-list-pay-${payDueSupplier._id}-${payDueSupplier.totalDue || 0}`}
+                    isOpen={Boolean(payDueSupplier)}
+                    supplier={payDueSupplier}
+                    onClose={() => setPayDueSupplier(null)}
+                    onPaid={async () => {
+                        await Promise.all([
+                            queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+                            queryClient.invalidateQueries({ queryKey: ["supplier-details", payDueSupplier._id] }),
+                            queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                            queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+                            queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                        ]);
+                        await refetch();
+                    }}
                 />
             )}
         </div>

@@ -97,7 +97,9 @@ const AddCategory = ({ className, children, refetch }) => {
                                 {/* Description */}
                                 <div className="form-control gap-1.5">
                                     <label className="label py-0" htmlFor="description">
-                                        <span className="label-text text-sm font-medium text-base-content/80">Description</span>
+                                        <span className="label-text text-sm font-medium text-base-content/80">
+                                            Description <span className="text-base-content/40 text-xs font-normal">(optional)</span>
+                                        </span>
                                     </label>
                                     <textarea
                                         onChange={(e) => setDescription(e.target.value)}

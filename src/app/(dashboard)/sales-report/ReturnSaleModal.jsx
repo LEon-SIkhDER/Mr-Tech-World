@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { addMonths, format } from "date-fns";
 import toast from "react-hot-toast";
 import {
     AlertCircle,
@@ -18,6 +19,7 @@ import {
     RefreshCw,
     RotateCcw,
     ShieldAlert,
+    ShieldCheck,
     Smartphone,
     Truck,
     X,
@@ -155,12 +157,29 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
 
     const itemRows = useMemo(() => {
         const items = Array.isArray(sale?.items) ? sale.items : [];
+        const rawSaleDate = sale?.createdAt || sale?.saleDate;
+        const saleDateObj = rawSaleDate ? new Date(rawSaleDate) : null;
+        const hasValidSaleDate = Boolean(saleDateObj && !Number.isNaN(saleDateObj.getTime()));
+        const now = new Date();
+
         return items.map((it, idx) => {
             const origQty = Math.max(1, Number(it?.quantity) || 1);
             const alreadyRet = Math.max(0, Number(it?.returnedQuantity) || 0);
             const returnableQty = Math.max(0, origQty - alreadyRet);
             const unitPrice =
                 Number(it?.unitPrice) || round2((Number(it?.total) || 0) / origQty);
+
+            const warrantyMonths = Math.max(0, Math.round(Number(it?.warranty) || 0));
+            let warrantyExpiry = null;
+            let warrantyStatus = "none"; // "active" | "expired" | "unknown" | "none"
+            if (warrantyMonths > 0) {
+                if (hasValidSaleDate) {
+                    warrantyExpiry = addMonths(saleDateObj, warrantyMonths);
+                    warrantyStatus = warrantyExpiry >= now ? "active" : "expired";
+                } else {
+                    warrantyStatus = "unknown";
+                }
+            }
 
             const returnedSet = new Set(
                 (Array.isArray(it?.returnedImeis) ? it.returnedImeis : [])
@@ -187,6 +206,9 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                 alreadyRet,
                 returnableQty,
                 unitPrice,
+                warrantyMonths,
+                warrantyExpiry,
+                warrantyStatus,
                 imeis,
                 isImeiTracked: imeis.length > 0,
                 availableReplacementStock: Number(ctx?.availableStock) || 0,
@@ -837,6 +859,33 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                                                     <Barcode size={10} />
                                                                     {row.barcode}
+                                                                </span>
+                                                            )}
+                                                            {row.warrantyStatus === "active" && row.warrantyExpiry && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                                    <ShieldCheck size={11} aria-hidden="true" className="shrink-0" />
+                                                                    <span>
+                                                                        Under Warranty ({row.warrantyMonths} Mo • until {format(row.warrantyExpiry, "dd MMM yyyy")})
+                                                                    </span>
+                                                                </span>
+                                                            )}
+                                                            {row.warrantyStatus === "expired" && row.warrantyExpiry && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                                                    <ShieldAlert size={11} aria-hidden="true" className="shrink-0" />
+                                                                    <span>
+                                                                        Warranty Expired ({row.warrantyMonths} Mo • {format(row.warrantyExpiry, "dd MMM yyyy")})
+                                                                    </span>
+                                                                </span>
+                                                            )}
+                                                            {row.warrantyStatus === "unknown" && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                                                    <ShieldCheck size={11} aria-hidden="true" className="shrink-0" />
+                                                                    <span>{row.warrantyMonths} Mo Warranty</span>
+                                                                </span>
+                                                            )}
+                                                            {row.warrantyStatus === "none" && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                                                                    No Warranty
                                                                 </span>
                                                             )}
                                                             {isFullyReturnedItem && (

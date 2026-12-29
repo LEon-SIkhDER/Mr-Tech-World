@@ -1,7 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
@@ -15,6 +15,7 @@ import {
     CheckCircle2,
     ChevronDown,
     ChevronUp,
+    CreditCard,
     DollarSign,
     Edit,
     ExternalLink,
@@ -39,6 +40,7 @@ import axiosInstance from "@/app/lib/axiosInstance";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditSupplier from "../EditSupplier";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
+import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 
 const fmt = (num) => {
@@ -63,13 +65,15 @@ const formatDateSafe = (d) => {
 export default function SupplierDetailsPage() {
     const { id } = useParams();
     const router = useRouter();
+    const queryClient = useQueryClient();
 
     const [isEditOpen, setIsEditOpen] = useState(false);
-    const [activeSectionTab, setActiveSectionTab] = useState("all"); // 'all' | 'returns' | 'products' | 'purchases'
+    const [activeSectionTab, setActiveSectionTab] = useState("all"); // 'all' | 'returns' | 'products' | 'purchases' | 'payments'
     const [productSearch, setProductSearch] = useState("");
     const [purchaseSearch, setPurchaseSearch] = useState("");
     const [expandedPurchases, setExpandedPurchases] = useState({});
     const [settleModalTarget, setSettleModalTarget] = useState(null);
+    const [payDueTarget, setPayDueTarget] = useState(null);
 
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["supplier-details", id],
@@ -109,6 +113,21 @@ export default function SupplierDetailsPage() {
         () => (Array.isArray(data?.purchases) ? data.purchases : []),
         [data]
     );
+    const paymentHistory = useMemo(
+        () => (Array.isArray(data?.paymentHistory) ? data.paymentHistory : []),
+        [data]
+    );
+
+    const handleDuePaid = async () => {
+        await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["supplier-details", id] }),
+            queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+            queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+            queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+            queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+        ]);
+        await refetch();
+    };
 
     const filteredProducts = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
@@ -355,14 +374,26 @@ export default function SupplierDetailsPage() {
                     </p>
                 </div>
 
-                <div className="bg-white rounded-2xl p-4 border border-rose-100 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 block">
-                        Supplier Due
-                    </span>
-                    <p className="text-xl font-black text-rose-600 mt-1 tabular-nums">
-                        {fmt(stats.totalDue)}
-                    </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Unpaid vendor balance</p>
+                <div className="bg-white rounded-2xl p-4 border border-rose-100 shadow-2xs flex flex-col justify-between gap-2">
+                    <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 block">
+                            Supplier Due
+                        </span>
+                        <p className="text-xl font-black text-rose-600 mt-1 tabular-nums">
+                            {fmt(stats.totalDue)}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Unpaid vendor balance</p>
+                    </div>
+                    {stats.totalDue > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setPayDueTarget({ mode: "supplier" })}
+                            className="btn btn-xs h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1 self-start cursor-pointer"
+                        >
+                            <CreditCard size={12} />
+                            Pay Due
+                        </button>
+                    )}
                 </div>
 
                 <div
@@ -394,6 +425,7 @@ export default function SupplierDetailsPage() {
                     },
                     { id: "products", label: `Current Products (${products.length})` },
                     { id: "purchases", label: `Purchase History (${purchases.length})` },
+                    { id: "payments", label: `Payment History (${paymentHistory.length})` },
                 ].map((tab) => {
                     const active = activeSectionTab === tab.id;
                     return (
@@ -881,7 +913,7 @@ export default function SupplierDetailsPage() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center justify-between md:justify-end gap-4">
+                                            <div className="flex items-center justify-between md:justify-end gap-3">
                                                 <div className="text-right font-mono">
                                                     <p className="text-sm font-black text-slate-900">
                                                         {fmt(pur.totalCost)}
@@ -890,6 +922,19 @@ export default function SupplierDetailsPage() {
                                                         Paid: {fmt(pur.paidAmount)}
                                                     </p>
                                                 </div>
+
+                                                {due > 0 && !(pur.isExchange || pur.purchaseType === "exchange") && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setPayDueTarget({ mode: "purchase", purchase: pur })
+                                                        }
+                                                        className="btn btn-xs h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1 cursor-pointer"
+                                                    >
+                                                        <CreditCard size={12} />
+                                                        <span>Pay Due</span>
+                                                    </button>
+                                                )}
 
                                                 <button
                                                     type="button"
@@ -970,11 +1015,149 @@ export default function SupplierDetailsPage() {
                                                         <ExternalLink size={11} />
                                                     </Link>
                                                 </div>
+
+                                                {Array.isArray(pur.payments) && pur.payments.length > 0 && (
+                                                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                                                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                                            Payment Installments ({pur.payments.length})
+                                                        </p>
+                                                        <div className="divide-y divide-slate-200/70">
+                                                            {pur.payments.map((pay, pIdx) => (
+                                                                <div
+                                                                    key={`${pay.paymentId || pIdx}-${pIdx}`}
+                                                                    className="py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                                                                >
+                                                                    <div className="flex flex-wrap items-center gap-2">
+                                                                        <span className="font-mono font-bold text-slate-700">
+                                                                            {pay.paymentId || `PAY-${pIdx + 1}`}
+                                                                        </span>
+                                                                        <span className="text-slate-500">
+                                                                            {formatDateSafe(pay.date)}
+                                                                        </span>
+                                                                        <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-medium">
+                                                                            {pay.method || "Cash"}
+                                                                        </span>
+                                                                        {pay.note && (
+                                                                            <span className="text-slate-500">
+                                                                                • {pay.note}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <span className="font-mono font-bold text-emerald-700 tabular-nums">
+                                                                        {fmt(pay.amount)}
+                                                                    </span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </div>
                                 );
                             })}
+                        </div>
+                    )}
+                </section>
+            )}
+
+            {/* SECTION 4: Supplier Payment History */}
+            {((activeSectionTab === "all" && paymentHistory.length > 0) ||
+                activeSectionTab === "payments") && (
+                <section className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+                                <Wallet size={16} />
+                            </div>
+                            <div>
+                                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                                    Payment History
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    {paymentHistory.length} payment{" "}
+                                    {paymentHistory.length === 1 ? "entry" : "entries"} recorded •
+                                    Total Paid: <strong className="text-emerald-700">{fmt(stats.totalPaid)}</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        {stats.totalDue > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setPayDueTarget({ mode: "supplier" })}
+                                className="btn btn-xs h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1.5 cursor-pointer"
+                            >
+                                <CreditCard size={13} />
+                                Pay Due ({fmt(stats.totalDue)})
+                            </button>
+                        )}
+                    </div>
+
+                    {paymentHistory.length === 0 ? (
+                        <div className="p-10 text-center text-xs text-slate-400">
+                            No payments recorded for this supplier yet.
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="table table-sm w-full text-xs">
+                                <thead>
+                                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px]">
+                                        <th>Payment ID</th>
+                                        <th>Date</th>
+                                        <th>Invoice #</th>
+                                        <th>Product</th>
+                                        <th>Method</th>
+                                        <th>Note</th>
+                                        <th className="text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {paymentHistory.map((pay, idx) => (
+                                        <tr
+                                            key={`${pay.paymentId || "pay"}-${pay.purchaseId || ""}-${idx}`}
+                                            className="hover:bg-slate-50/70 transition-colors"
+                                        >
+                                            <td className="font-mono font-bold text-slate-800">
+                                                {pay.paymentId || `PAY-${idx + 1}`}
+                                            </td>
+                                            <td className="font-mono text-slate-600 whitespace-nowrap">
+                                                {formatDateSafe(pay.date)}
+                                            </td>
+                                            <td>
+                                                <Link
+                                                    href={`/purchase/${pay.purchaseId}`}
+                                                    className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                                                >
+                                                    <span>
+                                                        #{pay.invoiceNo || String(pay.purchaseId || "").slice(-6).toUpperCase()}
+                                                    </span>
+                                                    <ExternalLink size={11} />
+                                                </Link>
+                                            </td>
+                                            <td className="font-medium text-slate-800">
+                                                {pay.productName || "—"}
+                                            </td>
+                                            <td>
+                                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                                    {pay.method || "Cash"}
+                                                </span>
+                                            </td>
+                                            <td className="text-slate-600">
+                                                <div>{pay.note || "—"}</div>
+                                                {pay.remainingDue !== undefined && pay.remainingDue !== null && (
+                                                    <div className="text-[10px] font-mono text-slate-400">
+                                                        Remaining: {fmt(pay.remainingDue)}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className="text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                                                {fmt(pay.amount)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     )}
                 </section>
@@ -1004,6 +1187,23 @@ export default function SupplierDetailsPage() {
                 returnRecord={Array.isArray(settleModalTarget) ? null : settleModalTarget}
                 returnRecords={Array.isArray(settleModalTarget) ? settleModalTarget : null}
                 onSettled={() => refetch()}
+            />
+
+            {/* Pay Supplier Due Modal */}
+            <PaySupplierDueModal
+                key={
+                    payDueTarget
+                        ? payDueTarget.mode === "purchase"
+                            ? `sup-pay-pur-${payDueTarget.purchase?._id}-${payDueTarget.purchase?.updatedAt || ""}`
+                            : `sup-pay-all-${supplier._id}-${stats.totalDue}`
+                        : "sup-pay-closed"
+                }
+                isOpen={Boolean(payDueTarget)}
+                purchase={payDueTarget?.mode === "purchase" ? payDueTarget.purchase : null}
+                supplier={supplier}
+                unpaidPurchases={payDueTarget?.mode === "supplier" ? purchases : null}
+                onClose={() => setPayDueTarget(null)}
+                onPaid={handleDuePaid}
             />
         </div>
     );

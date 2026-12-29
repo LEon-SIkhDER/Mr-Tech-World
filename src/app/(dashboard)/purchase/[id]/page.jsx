@@ -48,6 +48,7 @@ import {
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditPurchaseModal from "../EditPurchaseModal";
 import ReturnToSupplierModal from "../ReturnToSupplierModal";
+import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
@@ -309,6 +310,7 @@ export default function PurchaseDetailsPage() {
     const queryClient = useQueryClient();
 
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isPayDueOpen, setIsPayDueOpen] = useState(false);
     const [isReturnOpen, setIsReturnOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [variantSearch, setVariantSearch] = useState("");
@@ -359,6 +361,7 @@ export default function PurchaseDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ["products"] });
         queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
         queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+        queryClient.invalidateQueries({ queryKey: ["supplier-details"] });
         queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
         queryClient.invalidateQueries({ queryKey: ["sales-report"] });
     };
@@ -853,7 +856,7 @@ export default function PurchaseDetailsPage() {
                             {analytics.dueAmount > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => setIsEditOpen(true)}
+                                    onClick={() => setIsPayDueOpen(true)}
                                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                                 >
                                     <DollarSign size={14} aria-hidden="true" />
@@ -2082,7 +2085,7 @@ export default function PurchaseDetailsPage() {
                         {analytics.dueAmount > 0 && !analytics.isExchange && (
                             <button
                                 type="button"
-                                onClick={() => setIsEditOpen(true)}
+                                onClick={() => setIsPayDueOpen(true)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer print:hidden"
                             >
                                 <DollarSign size={12} aria-hidden="true" />
@@ -2379,6 +2382,20 @@ export default function PurchaseDetailsPage() {
                         defaultPurchaseId={purchase._id}
                         onClose={() => setIsReturnOpen(false)}
                         onReturned={async () => {
+                            invalidatePurchaseQueries();
+                            await refetch();
+                        }}
+                    />
+                    <PaySupplierDueModal
+                        key={
+                            isPayDueOpen
+                                ? `pay-${purchase._id}-${purchase.updatedAt || ""}`
+                                : "pay-closed"
+                        }
+                        isOpen={isPayDueOpen}
+                        purchase={purchase}
+                        onClose={() => setIsPayDueOpen(false)}
+                        onPaid={async () => {
                             invalidatePurchaseQueries();
                             await refetch();
                         }}

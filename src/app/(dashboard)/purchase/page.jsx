@@ -5,7 +5,7 @@ import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet, TrendingUp, Boxes, Eye, Trash2, ShieldCheck, Smartphone, Barcode, ArrowUpDown, RefreshCw, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, AlertCircle, CheckCircle2, Edit } from "lucide-react";
+import { Plus, Search, X, Calendar, FileText, Package, Users, DollarSign, Wallet, TrendingUp, Boxes, Eye, Trash2, ShieldCheck, Smartphone, Barcode, ArrowUpDown, RefreshCw, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, AlertCircle, CheckCircle2, Edit, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 import showSwal from "@/utils/showSwal";
@@ -14,6 +14,7 @@ import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import ActionDropdown from "@/Components/ActionDropdown";
 import EditPurchaseModal from "./EditPurchaseModal";
 import ReturnToSupplierModal from "./ReturnToSupplierModal";
+import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -43,6 +44,7 @@ export default function PurchasesPage() {
     const router = useRouter();
     const queryClient = useQueryClient();
     const [editingPurchase, setEditingPurchase] = useState(null);
+    const [payDuePurchase, setPayDuePurchase] = useState(null);
     const [returnModalContext, setReturnModalContext] = useState(null);
 
     // -------------------------------------------------------------
@@ -649,6 +651,8 @@ export default function PurchasesPage() {
                                     const totalCost = p.totalCost ?? 0;
                                     const subtotal = p.subtotal ?? totalCost;
                                     const extraFees = (Number(p.shippingCost) || 0) + (Number(p.extraCost) || 0);
+                                    const isExchangePurchase = p.isExchange === true || p.purchaseType === "exchange";
+                                    const dueAmount = Math.max(0, Number(p.dueAmount) || 0);
 
                                     return (
                                         <tr
@@ -777,9 +781,14 @@ export default function PurchasesPage() {
 
                                             {/* Total Cost */}
                                             <td className="text-right whitespace-nowrap">
-                                                <span className="text-sm font-bold text-slate-900">
+                                                <span className="text-sm font-bold text-slate-900 block">
                                                     {formatCurrency(totalCost)}
                                                 </span>
+                                                {!isExchangePurchase && dueAmount > 0 && (
+                                                    <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200/80 text-[10px] font-bold font-mono tabular-nums">
+                                                        Due {formatCurrency(dueAmount)}
+                                                    </span>
+                                                )}
                                             </td>
 
                                             {/* Action Buttons */}
@@ -817,6 +826,18 @@ export default function PurchasesPage() {
                                                             </button>
                                                         )}
                                                     </li>
+                                                    {!isExchangePurchase && dueAmount > 0 && (
+                                                        <li>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setPayDuePurchase(p)}
+                                                                className="flex items-center gap-2 text-emerald-700 hover:bg-emerald-50 font-semibold"
+                                                            >
+                                                                <CreditCard size={14} />
+                                                                <span>Pay Due</span>
+                                                            </button>
+                                                        </li>
+                                                    )}
                                                     {!(p.isExchange === true || p.purchaseType === "exchange") &&
                                                         p.returnStatus !== "full" && (
                                                             <li>
@@ -961,6 +982,23 @@ export default function PurchasesPage() {
                     queryClient.invalidateQueries({ queryKey: ["suppliers"] });
                     queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
                     queryClient.invalidateQueries({ queryKey: ["sales-report"] });
+                    await refetch();
+                }}
+            />
+
+            <PaySupplierDueModal
+                key={payDuePurchase?._id ? `pay-${payDuePurchase._id}-${payDuePurchase.updatedAt || ""}` : "pay-closed"}
+                isOpen={Boolean(payDuePurchase)}
+                purchase={payDuePurchase}
+                onClose={() => setPayDuePurchase(null)}
+                onPaid={async () => {
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                        queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+                        queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+                        queryClient.invalidateQueries({ queryKey: ["supplier-details"] }),
+                        queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+                    ]);
                     await refetch();
                 }}
             />
