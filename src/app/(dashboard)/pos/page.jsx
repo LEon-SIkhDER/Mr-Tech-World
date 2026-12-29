@@ -44,7 +44,7 @@ const Pos = () => {
 
     // * product related code
 
-    const { data: productsData } = useQuery({
+    const { data: productsData, isLoading: isProductsLoading } = useQuery({
         queryKey: ["products-for-pos", search, selectedCategory, currentPage, limit],
         queryFn: async () => {
             const { data: result } = await axiosInstance.get(`/products/pos?search=${search}&category=${selectedCategory}&limit=${limit}&skip=${skip}`);
@@ -874,8 +874,32 @@ const Pos = () => {
                     </div>
                     {/* products */}
                     <div className='pt-2 flex-1 overflow-y-auto min-h-0'>
-                        {
-                            (!products || products.length === 0) ? (
+                        {isProductsLoading ? (
+                            <div
+                                aria-label="Loading products"
+                                aria-busy="true"
+                                className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 pb-4"
+                            >
+                                {Array.from({ length: Math.min(limit, 15) }).map((_, idx) => (
+                                    <div
+                                        key={idx}
+                                        className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs"
+                                    >
+                                        <div className="skeleton w-full aspect-square rounded-xl" />
+                                        <div className="skeleton h-3.5 w-3/4 rounded mt-2" />
+                                        <div className="skeleton h-2.5 w-1/2 rounded mt-1.5" />
+                                        <div className="border-t border-slate-200 my-2" />
+                                        <div className="flex justify-between items-end">
+                                            <div className="space-y-1.5 flex-1">
+                                                <div className="skeleton h-3.5 w-14 rounded" />
+                                                <div className="skeleton h-2.5 w-16 rounded" />
+                                            </div>
+                                            <div className="skeleton w-7 h-7 rounded-lg shrink-0" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (!products || products.length === 0) ? (
                                 <div className="overflow-y-auto w-full py-10  px-4 flex flex-col items-center justify-center text-center gap-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
                                     <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs">
                                         <Package size={26} />
