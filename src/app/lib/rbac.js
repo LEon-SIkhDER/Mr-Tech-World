@@ -2,6 +2,7 @@ export const STAFF_ALLOWED_ROUTES = [
     "/",
     "/pos",
     "/sales-report",
+    "/retailer",
     "/return",
     "/all-exchange",
     "/new-exchange",

@@ -24,6 +24,14 @@ const Pos = () => {
         }
     });
 
+    const { data: retailersList = [] } = useQuery({
+        queryKey: ["retailers-names"],
+        queryFn: async () => {
+            const { data } = await axiosInstance.get("/retailers/names");
+            return Array.isArray(data) ? data : [];
+        }
+    });
+
     // * filter related code 
     const [selectedCategory, setSelectedCategory] = useState("")
     console.log(selectedCategory);
@@ -68,6 +76,92 @@ const Pos = () => {
     const [customerName, setCustomerName] = useState("Walk-In Customer");
     const [customerPhone, setCustomerPhone] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // * retailer autocomplete state (active only in Retail price mode)
+    const [isRetailerSuggestOpen, setIsRetailerSuggestOpen] = useState(false);
+    const [highlightedRetailerIdx, setHighlightedRetailerIdx] = useState(-1);
+    const retailerBoxRef = useRef(null);
+    const customerNameInputRef = useRef(null);
+
+    const isRetailMode = priceType === "retailPrice";
+    const trimmedCustomerName = useMemo(
+        () => customerName.trim().replace(/\s+/g, " "),
+        [customerName]
+    );
+
+    const matchedRetailer = useMemo(() => {
+        if (!isRetailMode || !trimmedCustomerName) return null;
+        const lower = trimmedCustomerName.toLowerCase();
+        return retailersList.find((r) => String(r?.name || "").trim().toLowerCase() === lower) || null;
+    }, [isRetailMode, trimmedCustomerName, retailersList]);
+
+    const filteredRetailerSuggestions = useMemo(() => {
+        if (!isRetailMode) return [];
+        const q = trimmedCustomerName.toLowerCase();
+        if (!q) return retailersList;
+        return retailersList.filter(
+            (r) =>
+                String(r?.name || "").toLowerCase().includes(q) ||
+                String(r?.phone || "").toLowerCase().includes(q)
+        );
+    }, [isRetailMode, trimmedCustomerName, retailersList]);
+
+    useEffect(() => {
+        if (!isRetailerSuggestOpen) return undefined;
+        const handleOutsideClick = (event) => {
+            if (retailerBoxRef.current && !retailerBoxRef.current.contains(event.target)) {
+                setIsRetailerSuggestOpen(false);
+                setHighlightedRetailerIdx(-1);
+            }
+        };
+        document.addEventListener("mousedown", handleOutsideClick);
+        return () => document.removeEventListener("mousedown", handleOutsideClick);
+    }, [isRetailerSuggestOpen]);
+
+    const handleSelectRetailer = (retailer) => {
+        if (!retailer) return;
+        setCustomerName(retailer.name || "");
+        if (!customerPhone.trim() && retailer.phone) {
+            setCustomerPhone(retailer.phone);
+        }
+        setIsRetailerSuggestOpen(false);
+        setHighlightedRetailerIdx(-1);
+    };
+
+    const handleCustomerNameKeyDown = (e) => {
+        if (!isRetailMode) return;
+        if (e.key === "Escape") {
+            setIsRetailerSuggestOpen(false);
+            setHighlightedRetailerIdx(-1);
+            return;
+        }
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!isRetailerSuggestOpen) setIsRetailerSuggestOpen(true);
+            if (filteredRetailerSuggestions.length > 0) {
+                setHighlightedRetailerIdx((prev) =>
+                    prev < filteredRetailerSuggestions.length - 1 ? prev + 1 : 0
+                );
+            }
+            return;
+        }
+        if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (filteredRetailerSuggestions.length > 0) {
+                setHighlightedRetailerIdx((prev) =>
+                    prev > 0 ? prev - 1 : filteredRetailerSuggestions.length - 1
+                );
+            }
+            return;
+        }
+        if (e.key === "Enter" && isRetailerSuggestOpen && highlightedRetailerIdx >= 0) {
+            const picked = filteredRetailerSuggestions[highlightedRetailerIdx];
+            if (picked) {
+                e.preventDefault();
+                handleSelectRetailer(picked);
+            }
+        }
+    };
 
     // * discount type code 
     const [discountType, setDiscountType] = useState("flat")
@@ -332,6 +426,17 @@ const Pos = () => {
     // Switch invoice-level price type and update prices for all items in current sale
     const handleInvoicePriceTypeChange = (newType) => {
         setPriceType(newType);
+        if (newType === 'retailPrice') {
+            if (customerName.trim().toLowerCase() === 'walk-in customer') {
+                setCustomerName('');
+            }
+        } else {
+            setIsRetailerSuggestOpen(false);
+            setHighlightedRetailerIdx(-1);
+            if (!customerName.trim()) {
+                setCustomerName('Walk-In Customer');
+            }
+        }
         setCart((prevCart) =>
             (prevCart || []).map((item) => {
                 const newUnitPrice = newType === 'retailPrice'
@@ -449,7 +554,7 @@ const Pos = () => {
         const heldOrder = {
             id: `HOLD-${Date.now()}`,
             heldAt: new Date().toISOString(),
-            customerName: customerName.trim() || 'Walk-In Customer',
+            customerName: customerName.trim() || (priceType === 'retailPrice' ? '' : 'Walk-In Customer'),
             customerPhone: customerPhone.trim() || '',
             priceType,
             cart,
@@ -484,6 +589,8 @@ const Pos = () => {
         setCustomerName("Walk-In Customer");
         setCustomerPhone("");
         setPriceType("mrp");
+        setIsRetailerSuggestOpen(false);
+        setHighlightedRetailerIdx(-1);
         setPaymentMethod('Cash');
 
         toast.success("Order placed on hold");
@@ -511,6 +618,8 @@ const Pos = () => {
         setCustomerName("Walk-In Customer");
         setCustomerPhone("");
         setPriceType("mrp");
+        setIsRetailerSuggestOpen(false);
+        setHighlightedRetailerIdx(-1);
         setPaymentMethod('Cash');
         if (barcodeInputRef.current) {
             barcodeInputRef.current.value = '';
@@ -693,11 +802,14 @@ const Pos = () => {
                 return;
             }
 
+            const resumedPriceType = order.priceType || 'mrp';
             setHeldOrders(updatedHeldOrders);
             setCart(refreshedCart);
-            setCustomerName(order.customerName || 'Walk-In Customer');
+            setCustomerName(order.customerName || (resumedPriceType === 'retailPrice' ? '' : 'Walk-In Customer'));
             setCustomerPhone(order.customerPhone || '');
-            setPriceType(order.priceType || 'mrp');
+            setPriceType(resumedPriceType);
+            setIsRetailerSuggestOpen(false);
+            setHighlightedRetailerIdx(-1);
             setDiscountType(order.discountType || 'flat');
             setDiscountValue(Number(order.discountValue) || 0);
             setDeliveryFee(Number(order.deliveryFee) || 0);
@@ -731,10 +843,20 @@ const Pos = () => {
         const finalDue = Math.max(0, totalPayable - finalPaid);
         const invoicePriceType = priceType || 'mrp';
 
+        if (invoicePriceType === 'retailPrice') {
+            if (!trimmedCustomerName || trimmedCustomerName.toLowerCase() === 'walk-in customer') {
+                toast.error("Please enter or select a retailer name for Retail sale!");
+                customerNameInputRef.current?.focus();
+                return;
+            }
+        }
+
         // Standardized enterprise Sale Payload with full return & warranty tracking support
         const saleData = {
             customer: {
-                name: customerName.trim() || 'Walk-In Customer',
+                name: invoicePriceType === 'retailPrice'
+                    ? (matchedRetailer?.name || trimmedCustomerName)
+                    : (customerName.trim() || 'Walk-In Customer'),
                 phone: customerPhone.trim() || ''
             },
             priceType: invoicePriceType,
@@ -795,10 +917,24 @@ const Pos = () => {
         const toastId = toast.loading("Processing sale and updating inventory...");
         setIsSubmitting(true);
         try {
+            if (invoicePriceType === 'retailPrice') {
+                const { data: ensureRes } = await axiosInstance.post("/retailers/ensure", {
+                    name: trimmedCustomerName,
+                    phone: customerPhone.trim() || ''
+                });
+                if (ensureRes?.retailer?.name) {
+                    saleData.customer.name = ensureRes.retailer.name;
+                }
+            }
+
             const { data } = await axiosInstance.post("/sale", saleData);
             toast.success(`Sale completed! Invoice: ${data.invoiceNo || ''}`, { id: toastId });
             queryClient.invalidateQueries({ queryKey: ["products-for-pos"] });
             queryClient.invalidateQueries({ queryKey: ["sales-report"] });
+            queryClient.invalidateQueries({ queryKey: ["retailers-names"] });
+            queryClient.invalidateQueries({ queryKey: ["retailers"] });
+            queryClient.invalidateQueries({ queryKey: ["retailer-details"] });
+            queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
             // Reset POS for next customer
             setCart([]);
             setPaidAmount('');
@@ -807,6 +943,8 @@ const Pos = () => {
             setCustomerName("Walk-In Customer");
             setCustomerPhone("");
             setPriceType("mrp");
+            setIsRetailerSuggestOpen(false);
+            setHighlightedRetailerIdx(-1);
             // (Optional: Open Invoice/Print Modal here)
         } catch (error) {
             console.error("Sale error:", error);
@@ -1032,14 +1170,79 @@ const Pos = () => {
 
 
                         <div className="grid grid-cols-2 gap-2 mt-2">
-                            <div className="relative">
-                                <input type="text" placeholder="Customer name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="input input-xs h-8 w-full pl-7 pr-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
+                            <div ref={retailerBoxRef} className="relative">
+                                <input
+                                    ref={customerNameInputRef}
+                                    type="text"
+                                    placeholder={isRetailMode ? "Retailer name *" : "Customer name"}
+                                    value={customerName}
+                                    onFocus={() => {
+                                        if (isRetailMode) {
+                                            setIsRetailerSuggestOpen(true);
+                                        }
+                                    }}
+                                    onChange={(e) => {
+                                        setCustomerName(e.target.value);
+                                        if (isRetailMode) {
+                                            setIsRetailerSuggestOpen(true);
+                                            setHighlightedRetailerIdx(-1);
+                                        }
+                                    }}
+                                    onKeyDown={handleCustomerNameKeyDown}
+                                    autoComplete="off"
+                                    className={`input input-xs h-8 w-full pl-7 pr-2 bg-white border rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none ${isRetailMode && !trimmedCustomerName ? "border-blue-300" : "border-slate-200"}`}
+                                />
                                 <User size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+
+                                {isRetailMode && isRetailerSuggestOpen && (
+                                    <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto py-1">
+                                        {filteredRetailerSuggestions.length > 0 ? (
+                                            filteredRetailerSuggestions.map((retailer, idx) => (
+                                                <button
+                                                    key={retailer._id || retailer.name}
+                                                    type="button"
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        handleSelectRetailer(retailer);
+                                                    }}
+                                                    className={`w-full px-2.5 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${highlightedRetailerIdx === idx
+                                                        ? "bg-blue-50 text-blue-700 font-semibold"
+                                                        : "text-slate-700 hover:bg-slate-50"
+                                                        }`}
+                                                >
+                                                    <span className="truncate font-medium">{retailer.name}</span>
+                                                    {retailer.phone && (
+                                                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                                                            {retailer.phone}
+                                                        </span>
+                                                    )}
+                                                </button>
+                                            ))
+                                        ) : trimmedCustomerName ? (
+                                            <div className="px-2.5 py-2 text-[11px] text-blue-700 bg-blue-50/60">
+                                                New retailer <strong className="font-semibold">&ldquo;{trimmedCustomerName}&rdquo;</strong> — will be saved on Complete Sale
+                                            </div>
+                                        ) : (
+                                            <div className="px-2.5 py-2 text-[11px] text-slate-400">
+                                                Type a retailer name to search or create new
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <div className="relative">
                                 <input type="text" placeholder="Phone (e.g. 017...)" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="input input-xs h-8 w-full pl-7 pr-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />
                                 <Phone size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             </div>
+
+                            {isRetailMode && !isRetailerSuggestOpen && trimmedCustomerName && trimmedCustomerName.toLowerCase() !== "walk-in customer" && !matchedRetailer && (
+                                <div className="col-span-2 -mt-0.5 px-1 flex items-center justify-between text-[11px]">
+                                    <span className="inline-flex items-center gap-1 text-blue-700 font-medium">
+                                        <Plus size={12} className="shrink-0" />
+                                        <span>New retailer: <strong>{trimmedCustomerName}</strong> (will save on Complete Sale)</span>
+                                    </span>
+                                </div>
+                            )}
 
                             <div className="relative col-span-2">
                                 <input ref={barcodeInputRef} type="text" placeholder="Scan barcode or IMEI & press Enter to add..." onKeyDown={handleBarcode} className="input input-xs h-8 w-full pl-7 pr-7 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none" />

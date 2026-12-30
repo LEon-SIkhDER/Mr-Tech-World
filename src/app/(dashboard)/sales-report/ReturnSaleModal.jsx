@@ -68,30 +68,135 @@ const extractImeiInfo = (im) => {
     return null;
 };
 
+const deriveItemReturnState = (it, idx, saleReturns = []) => {
+    const origQty = Math.max(1, Number(it?.quantity) || 1);
+    const origImeis = (Array.isArray(it?.imeis) ? it.imeis : [])
+        .map(extractImeiInfo)
+        .filter(Boolean);
+
+    const hasReturnsArr = Array.isArray(saleReturns) && saleReturns.length > 0;
+    let netRefundedQty = 0;
+    let replacedQty = 0;
+    let allReturnedImeis = [];
+    let allReplacementImeis = [];
+
+    if (hasReturnsArr) {
+        const sProdId = it?.productId ? String(it.productId) : "";
+        const sVarId = String(it?.variantId || "").trim();
+        const sBarcode = String(it?.barcode || "").trim().toLowerCase();
+
+        for (const sr of saleReturns) {
+            if (!sr) continue;
+            const isRep = String(sr.customerAction || "refund").toLowerCase() === "replace";
+            const srItems = Array.isArray(sr.items) ? sr.items : [];
+            for (const li of srItems) {
+                if (!li) continue;
+                let matched = false;
+                if (Number.isInteger(li.itemIndex)) {
+                    matched = li.itemIndex === idx;
+                } else {
+                    const sameProd = sProdId && String(li.productId || "") === sProdId;
+                    const sameVar = sVarId && li.variantId && String(li.variantId).trim() === sVarId;
+                    const sameBar = sBarcode && li.barcode && String(li.barcode).trim().toLowerCase() === sBarcode;
+                    matched = Boolean(sameProd && (sameVar || sameBar || (!sVarId && !li.variantId)));
+                }
+                if (!matched) continue;
+
+                const q = Math.max(0, Number(li.quantity) || 0);
+                if (isRep) replacedQty += q;
+                else netRefundedQty += q;
+
+                const liImeis = (Array.isArray(li.imeis) ? li.imeis : [])
+                    .map(extractImeiInfo)
+                    .filter(Boolean);
+                allReturnedImeis.push(...liImeis);
+
+                if (isRep) {
+                    const liRepImeis = (Array.isArray(li.replacementImeis) ? li.replacementImeis : [])
+                        .map(extractImeiInfo)
+                        .filter(Boolean);
+                    allReplacementImeis.push(...liRepImeis);
+                }
+            }
+        }
+
+        if (allReturnedImeis.length === 0 && Array.isArray(it?.returnedImeis) && it.returnedImeis.length > 0) {
+            allReturnedImeis = it.returnedImeis.map(extractImeiInfo).filter(Boolean);
+        }
+        if (allReplacementImeis.length === 0 && Array.isArray(it?.replacementImeis) && it.replacementImeis.length > 0) {
+            allReplacementImeis = it.replacementImeis.map(extractImeiInfo).filter(Boolean);
+        }
+    } else {
+        allReturnedImeis = (Array.isArray(it?.returnedImeis) ? it.returnedImeis : [])
+            .map(extractImeiInfo)
+            .filter(Boolean);
+        allReplacementImeis = (Array.isArray(it?.replacementImeis) ? it.replacementImeis : [])
+            .map(extractImeiInfo)
+            .filter(Boolean);
+
+        if (it?.replacedQuantity !== undefined && it?.replacedQuantity !== null) {
+            replacedQty = Math.max(0, Number(it.replacedQuantity) || 0);
+            netRefundedQty = Math.max(0, Number(it.returnedQuantity) || 0);
+        } else if (String(it?.lastCustomerAction || "").toLowerCase() === "replace") {
+            replacedQty = allReplacementImeis.length > 0
+                ? allReplacementImeis.length
+                : Math.max(0, Number(it.returnedQuantity) || 0);
+            netRefundedQty = Math.max(0, (Number(it.returnedQuantity) || 0) - replacedQty);
+        } else {
+            replacedQty = allReplacementImeis.length;
+            netRefundedQty = Math.max(0, Number(it.returnedQuantity) || 0);
+        }
+    }
+
+    const returnableQty = Math.max(0, origQty - netRefundedQty);
+
+    const issuedSeq = [
+        ...origImeis.map((im) => ({ ...im, isReplacementUnit: false, replacementRound: 0 })),
+        ...allReplacementImeis.map((im, i) => ({ ...im, isReplacementUnit: true, replacementRound: i + 1 })),
+    ];
+
+    const remReturnedCounts = new Map();
+    for (const ri of allReturnedImeis) {
+        const key = ri.imei1.toLowerCase();
+        remReturnedCounts.set(key, (remReturnedCounts.get(key) || 0) + 1);
+    }
+
+    const imeis = issuedSeq.map((im) => {
+        const key = im.imei1.toLowerCase();
+        const rem = remReturnedCounts.get(key) || 0;
+        if (rem > 0) {
+            remReturnedCounts.set(key, rem - 1);
+            return { ...im, isAlreadyReturned: true };
+        }
+        return { ...im, isAlreadyReturned: false };
+    });
+
+    const availableImeis = imeis.filter((im) => !im.isAlreadyReturned);
+
+    return {
+        origQty,
+        netRefundedQty,
+        replacedQty,
+        returnableQty,
+        imeis,
+        availableImeis,
+        isImeiTracked: imeis.length > 0,
+    };
+};
+
 const buildInitialSelection = (sale) => {
     const items = Array.isArray(sale?.items) ? sale.items : [];
+    const saleReturns = Array.isArray(sale?.returns) ? sale.returns : [];
     const next = {};
     items.forEach((it, idx) => {
-        const origQty = Math.max(1, Number(it?.quantity) || 1);
-        const alreadyRet = Math.max(0, Number(it?.returnedQuantity) || 0);
-        const returnableQty = Math.max(0, origQty - alreadyRet);
-
-        const returnedSet = new Set(
-            (Array.isArray(it?.returnedImeis) ? it.returnedImeis : [])
-                .map((ri) => extractImeiInfo(ri)?.imei1.toLowerCase())
-                .filter(Boolean)
-        );
-        const availableImeis = (Array.isArray(it?.imeis) ? it.imeis : [])
-            .map(extractImeiInfo)
-            .filter((im) => im && !returnedSet.has(im.imei1.toLowerCase()));
-
+        const state = deriveItemReturnState(it, idx, saleReturns);
         next[idx] = {
             qty: 0,
             imeis: [],
             replacementImeis: [],
-            returnableQty,
-            isImeiTracked: (Array.isArray(it?.imeis) ? it.imeis : []).length > 0,
-            availableImeis,
+            returnableQty: state.returnableQty,
+            isImeiTracked: state.isImeiTracked,
+            availableImeis: state.availableImeis,
         };
     });
     return next;
@@ -163,9 +268,11 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
         const now = new Date();
 
         return items.map((it, idx) => {
-            const origQty = Math.max(1, Number(it?.quantity) || 1);
-            const alreadyRet = Math.max(0, Number(it?.returnedQuantity) || 0);
-            const returnableQty = Math.max(0, origQty - alreadyRet);
+            const retState = deriveItemReturnState(it, idx, sale?.returns);
+            const origQty = retState.origQty;
+            const alreadyRet = retState.netRefundedQty;
+            const replacedQty = retState.replacedQty;
+            const returnableQty = retState.returnableQty;
             const unitPrice =
                 Number(it?.unitPrice) || round2((Number(it?.total) || 0) / origQty);
 
@@ -181,19 +288,6 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                 }
             }
 
-            const returnedSet = new Set(
-                (Array.isArray(it?.returnedImeis) ? it.returnedImeis : [])
-                    .map((ri) => extractImeiInfo(ri)?.imei1.toLowerCase())
-                    .filter(Boolean)
-            );
-            const imeis = (Array.isArray(it?.imeis) ? it.imeis : [])
-                .map(extractImeiInfo)
-                .filter(Boolean)
-                .map((im) => ({
-                    ...im,
-                    isAlreadyReturned: returnedSet.has(im.imei1.toLowerCase()),
-                }));
-
             const ctx = contextByIndex.get(idx);
             const barcode = String(it?.barcode || ctx?.barcode || "").trim();
 
@@ -204,13 +298,15 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                 barcode,
                 origQty,
                 alreadyRet,
+                netRefundedQty: alreadyRet,
+                replacedQty,
                 returnableQty,
                 unitPrice,
                 warrantyMonths,
                 warrantyExpiry,
                 warrantyStatus,
-                imeis,
-                isImeiTracked: imeis.length > 0,
+                imeis: retState.imeis,
+                isImeiTracked: retState.isImeiTracked,
                 availableReplacementStock: Number(ctx?.availableStock) || 0,
                 availableReplacementImeis: Array.isArray(ctx?.availableReplacementImeis)
                     ? ctx.availableReplacementImeis
@@ -888,6 +984,12 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                                     No Warranty
                                                                 </span>
                                                             )}
+                                                            {row.replacedQty > 0 && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                                                                    <RefreshCw size={10} aria-hidden="true" className="shrink-0" />
+                                                                    <span>Replaced {row.replacedQty}×</span>
+                                                                </span>
+                                                            )}
                                                             {isFullyReturnedItem && (
                                                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                                                                     Already Returned
@@ -896,7 +998,8 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                         </div>
                                                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                                                             Sold Price: {fmt(row.unitPrice)} • Sold Qty: {row.origQty}
-                                                            {row.alreadyRet > 0 ? ` • Returned: ${row.alreadyRet}` : ""}
+                                                            {row.netRefundedQty > 0 ? ` • Refunded: ${row.netRefundedQty}` : ""}
+                                                            {row.replacedQty > 0 ? ` • Replaced: ${row.replacedQty}×` : ""}
                                                             {!isFullyReturnedItem ? ` • Returnable: ${row.returnableQty}` : ""}
                                                         </p>
                                                     </div>
@@ -957,20 +1060,20 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                     onClick={(e) => e.stopPropagation()}
                                                     className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 flex flex-wrap gap-1.5"
                                                 >
-                                                    {row.imeis.map((im) => {
+                                                    {row.imeis.map((im, imIdx) => {
                                                         const isChecked = (sel.imeis || []).some(
                                                             (x) => x.imei1.toLowerCase() === im.imei1.toLowerCase()
                                                         );
                                                         if (im.isAlreadyReturned) {
                                                             return (
                                                                 <span
-                                                                    key={im.imei1}
+                                                                    key={`${im.imei1}-${im.replacementRound}-${imIdx}`}
                                                                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-100 text-[11px] font-mono text-slate-400 line-through"
                                                                 >
                                                                     <Smartphone size={12} aria-hidden="true" />
                                                                     <span>{im.imei1}</span>
                                                                     <span className="no-underline text-[10px] font-sans font-semibold text-rose-500">
-                                                                        Returned
+                                                                        {im.isReplacementUnit ? `Rep #${im.replacementRound} Returned` : "Returned"}
                                                                     </span>
                                                                 </span>
                                                             );
@@ -978,14 +1081,16 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
 
                                                         return (
                                                             <button
-                                                                key={im.imei1}
+                                                                key={`${im.imei1}-${im.replacementRound}-${imIdx}`}
                                                                 type="button"
                                                                 disabled={submitting}
                                                                 onClick={() => toggleImeiSelection(row.idx, im)}
                                                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                                                                     isChecked
                                                                         ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
-                                                                        : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-blue-50 hover:border-blue-300"
+                                                                        : im.isReplacementUnit
+                                                                          ? "bg-teal-50/70 text-teal-900 border-teal-300 hover:bg-teal-100"
+                                                                          : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-blue-50 hover:border-blue-300"
                                                                 }`}
                                                             >
                                                                 {isChecked ? (
@@ -999,6 +1104,17 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                                         / {im.imei2}
                                                                     </span>
                                                                 )}
+                                                                {im.isReplacementUnit && (
+                                                                    <span
+                                                                        className={`px-1.5 py-0.5 rounded font-sans text-[9px] font-bold ${
+                                                                            isChecked
+                                                                                ? "bg-white/20 text-white"
+                                                                                : "bg-teal-600 text-white"
+                                                                        }`}
+                                                                    >
+                                                                        Rep #{im.replacementRound}
+                                                                    </span>
+                                                                )}
                                                             </button>
                                                         );
                                                     })}
@@ -1009,6 +1125,16 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                 })}
                             </div>
                         </div>
+
+                        {/* Expired Warranty Notice when any selected item is past warranty */}
+                        {selectedItemRows.some((r) => r.warrantyStatus === "expired") && (
+                            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900">
+                                <ShieldAlert size={15} className="text-amber-700 shrink-0 mt-0.5" />
+                                <span>
+                                    <strong>Warranty Expired Notice:</strong> One or more selected item(s) are past their warranty period. You may still proceed if approved by management.
+                                </span>
+                            </div>
+                        )}
 
                         {/* ── STEP 2: Return (Refund Amount) vs Replace Product ── */}
                         <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/50 p-4 space-y-4">

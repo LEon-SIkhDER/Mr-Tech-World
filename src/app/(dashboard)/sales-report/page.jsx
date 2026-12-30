@@ -52,9 +52,47 @@ const ORDER_STATUSES = [
 const RETURN_STATUSES = [
     { value: "all", label: "All Returns" },
     { value: "none", label: "No Returns" },
+    { value: "replaced", label: "Replaced (Warranty)" },
     { value: "partial", label: "Partial Return" },
     { value: "fully_returned", label: "Fully Returned" }
 ];
+
+const canCustomerReturnSale = (sale) => {
+    if (!sale) return false;
+    if (sale.isExchange || sale.saleType === "exchange") return false;
+    if (String(sale.orderStatus || "").toLowerCase() === "cancelled") return false;
+
+    const items = Array.isArray(sale.items) ? sale.items : [];
+    if (items.length === 0) {
+        return String(sale.returnStatus || "none").toLowerCase() !== "fully_returned";
+    }
+
+    const totalOrigQty = items.reduce((s, it) => s + Math.max(1, Number(it?.quantity) || 1), 0);
+    const saleReturns = Array.isArray(sale.returns) ? sale.returns : [];
+    if (saleReturns.length > 0) {
+        let totalNetRefunded = 0;
+        for (const sr of saleReturns) {
+            if (!sr) continue;
+            if (String(sr.customerAction || "refund").toLowerCase() === "replace") continue;
+            const srItems = Array.isArray(sr.items) ? sr.items : [];
+            for (const li of srItems) {
+                totalNetRefunded += Math.max(0, Number(li?.quantity) || 0);
+            }
+        }
+        return totalOrigQty - totalNetRefunded > 0;
+    }
+
+    const totalHeld = items.reduce((s, it) => {
+        const orig = Math.max(1, Number(it?.quantity) || 1);
+        const netRet = it?.replacedQuantity !== undefined && it?.replacedQuantity !== null
+            ? Math.max(0, Number(it.returnedQuantity) || 0)
+            : String(it?.lastCustomerAction || "").toLowerCase() === "replace"
+              ? 0
+              : Math.max(0, Number(it?.returnedQuantity) || 0);
+        return s + Math.max(0, orig - netRet);
+    }, 0);
+    return totalHeld > 0;
+};
 
 const PRICE_TYPE_OPTIONS = [
     { value: "all", label: "All Price Types" },
@@ -1018,7 +1056,15 @@ export default function SalesReportPage() {
                                                             Partial Return
                                                         </span>
                                                     )}
-                                                    {(sale.returnStatus === "fully_returned" || sale.returnStatus === "full") && (
+                                                    {(sale.returnStatus === "replaced" ||
+                                                        ((sale.returnStatus === "fully_returned" || sale.returnStatus === "full") &&
+                                                            canCustomerReturnSale(sale))) && (
+                                                        <span className="badge badge-xs font-semibold bg-teal-50 text-teal-700 border-teal-200">
+                                                            Replaced
+                                                        </span>
+                                                    )}
+                                                    {(sale.returnStatus === "fully_returned" || sale.returnStatus === "full") &&
+                                                        !canCustomerReturnSale(sale) && (
                                                         <span className="badge badge-xs font-semibold bg-rose-50 text-rose-700 border-rose-200">
                                                             Returned
                                                         </span>
@@ -1212,10 +1258,7 @@ export default function SalesReportPage() {
                                                             </button>
                                                         </li>
                                                     )}
-                                                    {!sale.isExchange &&
-                                                        sale.saleType !== "exchange" &&
-                                                        String(sale.orderStatus || "").toLowerCase() !== "cancelled" &&
-                                                        String(sale.returnStatus || "none").toLowerCase() !== "fully_returned" && (
+                                                    {canCustomerReturnSale(sale) && (
                                                             <li>
                                                                 <button
                                                                     type="button"

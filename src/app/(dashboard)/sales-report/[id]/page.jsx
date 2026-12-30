@@ -102,6 +102,12 @@ const getReturnStatusMeta = (status) => {
             cls: "bg-rose-50 text-rose-700 border-rose-200",
         };
     }
+    if (normalized === "replaced") {
+        return {
+            label: "Replaced (Warranty)",
+            cls: "bg-teal-50 text-teal-700 border-teal-200",
+        };
+    }
     if (normalized === "partial") {
         return {
             label: "Partial Return",
@@ -268,16 +274,52 @@ export default function SaleDetailsPage() {
         const hasValidSaleDate = saleDateObj && !Number.isNaN(saleDateObj.getTime());
         const now = new Date();
 
+        const saleReturns = Array.isArray(sale.returns) ? sale.returns : [];
         let totalUnits = 0;
         let returnedUnits = 0;
+        let replacedUnits = 0;
         const allImeiRows = [];
         const warrantyItems = [];
 
         items.forEach((item, idx) => {
             const qty = Math.max(1, Number(item?.quantity) || 1);
-            const retQty = Math.max(0, Number(item?.returnedQuantity) || 0);
+            let netRefundedQty = 0;
+            let itemReplacedQty = 0;
+            const itemReturnedImeis = [];
+            const itemReplacementImeis = [];
+
+            if (saleReturns.length > 0) {
+                const sProdId = item?.productId ? String(item.productId) : "";
+                const sVarId = String(item?.variantId || "").trim();
+                for (const sr of saleReturns) {
+                    if (!sr) continue;
+                    const isRep = String(sr.customerAction || "refund").toLowerCase() === "replace";
+                    for (const li of Array.isArray(sr.items) ? sr.items : []) {
+                        if (!li) continue;
+                        const matched = Number.isInteger(li.itemIndex)
+                            ? li.itemIndex === idx
+                            : Boolean(sProdId && String(li.productId || "") === sProdId && (!sVarId || !li.variantId || String(li.variantId) === sVarId));
+                        if (!matched) continue;
+                        const lq = Math.max(0, Number(li.quantity) || 0);
+                        if (isRep) itemReplacedQty += lq;
+                        else netRefundedQty += lq;
+                        if (Array.isArray(li.imeis)) itemReturnedImeis.push(...li.imeis);
+                        if (isRep && Array.isArray(li.replacementImeis)) itemReplacementImeis.push(...li.replacementImeis);
+                    }
+                }
+            } else if (item?.replacedQuantity !== undefined && item?.replacedQuantity !== null) {
+                itemReplacedQty = Math.max(0, Number(item.replacedQuantity) || 0);
+                netRefundedQty = Math.max(0, Number(item.returnedQuantity) || 0);
+            } else if (String(item?.lastCustomerAction || "").toLowerCase() === "replace") {
+                itemReplacedQty = Math.max(0, Number(item?.returnedQuantity) || 0);
+                netRefundedQty = 0;
+            } else {
+                netRefundedQty = Math.max(0, Number(item?.returnedQuantity) || 0);
+            }
+
             totalUnits += qty;
-            returnedUnits += retQty;
+            returnedUnits += netRefundedQty;
+            replacedUnits += itemReplacedQty;
 
             const warrantyMonths = Number(item?.warranty) || 0;
             let warrantyExpiry = null;
@@ -298,18 +340,29 @@ export default function SaleDetailsPage() {
                 });
             }
 
-            const returnedSet = new Set(
-                (Array.isArray(item?.returnedImeis) ? item.returnedImeis : [])
-                    .map((ri) =>
-                        typeof ri === "object" && ri !== null
-                            ? String(ri.imei1 || ri.imei || "").trim().toLowerCase()
-                            : String(ri || "").trim().toLowerCase()
-                    )
-                    .filter(Boolean)
-            );
+            const rawReturnedPool = itemReturnedImeis.length > 0
+                ? itemReturnedImeis
+                : (Array.isArray(item?.returnedImeis) ? item.returnedImeis : []);
+            const returnedCounts = new Map();
+            for (const ri of rawReturnedPool) {
+                const k = (typeof ri === "object" && ri !== null
+                    ? String(ri.imei1 || ri.imei || "")
+                    : String(ri || "")
+                ).trim().toLowerCase();
+                if (k) returnedCounts.set(k, (returnedCounts.get(k) || 0) + 1);
+            }
 
-            const imeis = Array.isArray(item?.imeis) ? item.imeis : [];
-            imeis.forEach((im, imIdx) => {
+            const rawOrigImeis = Array.isArray(item?.imeis) ? item.imeis : [];
+            const rawRepImeis = itemReplacementImeis.length > 0
+                ? itemReplacementImeis
+                : (Array.isArray(item?.replacementImeis) ? item.replacementImeis : []);
+
+            const combinedImeis = [
+                ...rawOrigImeis.map((im) => ({ raw: im, isReplacement: false, repRound: 0 })),
+                ...rawRepImeis.map((im, rIdx) => ({ raw: im, isReplacement: true, repRound: rIdx + 1 })),
+            ];
+
+            combinedImeis.forEach(({ raw: im, isReplacement, repRound }, imIdx) => {
                 const imei1 =
                     typeof im === "object" && im !== null
                         ? String(im.imei1 || im.imei || "").trim()
@@ -318,10 +371,13 @@ export default function SaleDetailsPage() {
                     typeof im === "object" && im !== null ? String(im.imei2 || "").trim() : "";
 
                 if (!imei1 && !imei2) return;
-                const isReturned = imei1 ? returnedSet.has(imei1.toLowerCase()) : false;
+                const key = imei1.toLowerCase();
+                const rem = key ? (returnedCounts.get(key) || 0) : 0;
+                const isReturned = rem > 0;
+                if (isReturned) returnedCounts.set(key, rem - 1);
 
                 allImeiRows.push({
-                    id: `${idx}-${imIdx}-${imei1 || imei2}`,
+                    id: `${idx}-${imIdx}-${repRound}-${imei1 || imei2}`,
                     productName: item?.name || "Item",
                     variantTitle: item?.variantTitle || "Standard",
                     imei1: imei1 || "—",
@@ -330,6 +386,8 @@ export default function SaleDetailsPage() {
                     warrantyExpiry,
                     warrantyActive,
                     isReturned,
+                    isReplacement,
+                    repRound,
                 });
             });
         });
@@ -384,6 +442,7 @@ export default function SaleDetailsPage() {
             items,
             totalUnits,
             returnedUnits,
+            replacedUnits,
             activeUnits,
             totalPayable,
             paidAmount,
@@ -489,7 +548,13 @@ export default function SaleDetailsPage() {
 
     const paymentMeta = getPaymentStatusMeta(sale.paymentStatus, analytics.dueAmount);
     const PaymentIcon = paymentMeta.Icon;
-    const returnMeta = getReturnStatusMeta(sale.returnStatus);
+    const effectiveReturnStatus =
+        analytics.activeUnits > 0 &&
+        (String(sale.returnStatus || "").toLowerCase() === "fully_returned" ||
+            String(sale.returnStatus || "").toLowerCase() === "full")
+            ? "replaced"
+            : sale.returnStatus;
+    const returnMeta = getReturnStatusMeta(effectiveReturnStatus);
     const hasReturns =
         Boolean(returnMeta) || analytics.returns.length > 0 || analytics.refundAmount > 0;
 
@@ -579,7 +644,6 @@ export default function SaleDetailsPage() {
 
                     {!analytics.isExchange &&
                         String(sale.orderStatus || "").toLowerCase() !== "cancelled" &&
-                        String(sale.returnStatus || "none").toLowerCase() !== "fully_returned" &&
                         analytics.activeUnits > 0 && (
                             <button
                                 type="button"
@@ -1547,8 +1611,15 @@ export default function SaleDetailsPage() {
                                                 {idx + 1}
                                             </td>
                                             <td className="py-3 px-4">
-                                                <div className="font-semibold text-slate-900">
-                                                    {row.productName}
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <span className="font-semibold text-slate-900">
+                                                        {row.productName}
+                                                    </span>
+                                                    {row.isReplacement && (
+                                                        <span className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold">
+                                                            Replacement #{row.repRound}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div className="text-[11px] text-slate-500">
                                                     {row.variantTitle}
