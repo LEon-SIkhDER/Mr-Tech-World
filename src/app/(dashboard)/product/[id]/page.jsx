@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
@@ -13,11 +13,13 @@ import EditProductModal from '../EditProductModal';
 import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 import InfoTooltip from '@/Components/InfoTooltip';
+import ProductQuickSearch from '@/Components/Product/ProductQuickSearch';
 
 const ProductDetails = () => {
     const { id } = useParams();
     const router = useRouter();
     const queryClient = useQueryClient();
+    const imeiSectionRef = useRef(null);
 
     // Local UI states
     const [isEditOpen, setIsEditOpen] = useState(false);
@@ -104,6 +106,32 @@ const ProductDetails = () => {
         setCopiedImei(imeiStr);
         toast.success(`IMEI ${imeiStr} copied to clipboard!`, { id: "imei-copy" });
         setTimeout(() => setCopiedImei(null), 2000);
+    };
+
+    // When quick search selects the currently viewed product, highlight matching IMEI if applicable
+    const handleMatchCurrentProduct = (rawQuery) => {
+        const trimmed = (rawQuery || "").trim();
+        const lower = trimmed.toLowerCase();
+        const hasMatchingImei = Boolean(
+            lower &&
+            product?.hasImei &&
+            Array.isArray(allImeis) &&
+            allImeis.some(
+                (im) =>
+                    (im.imei1 && im.imei1.toLowerCase().includes(lower)) ||
+                    (im.imei2 && im.imei2.toLowerCase().includes(lower)) ||
+                    (im.variantBarcode && im.variantBarcode.toLowerCase().includes(lower))
+            )
+        );
+
+        if (hasMatchingImei) {
+            setSelectedVariantFilter("all");
+            setImeiSearchQuery(trimmed);
+            imeiSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            toast.success(`Filtered matching IMEI "${trimmed}" below`, { id: "quick-search-current" });
+        } else {
+            toast(`Already viewing "${product?.name || "this product"}"`, { id: "quick-search-current" });
+        }
     };
 
 
@@ -204,18 +232,25 @@ const ProductDetails = () => {
     return (
         <div className="p-2 sm:p-4 lg:p-5  space-y-6">
 
-            {/* ── TOP BREADCRUMBS & ACTION TOOLBAR (Hidden when printing) ── */}
+            {/* ── TOP UTILITY ROW: BREADCRUMBS & QUICK PRODUCT SWITCHER (Hidden when printing) ── */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
+                <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
+                    <Link href="/" className="hover:text-blue-600 transition-colors">Dashboard</Link>
+                    <span>/</span>
+                    <Link href="/product" className="hover:text-blue-600 transition-colors">Products</Link>
+                    <span>/</span>
+                    <span className="text-slate-700 font-semibold">{product.name}</span>
+                </div>
+
+                <ProductQuickSearch
+                    currentProductId={product._id}
+                    onMatchCurrentProduct={handleMatchCurrentProduct}
+                />
+            </div>
+
+            {/* ── TOP TITLE & ACTION TOOLBAR (Hidden when printing) ── */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200 print:hidden">
                 <div>
-                    {/* Breadcrumbs */}
-                    <div className="flex items-center gap-2 text-xs text-slate-400 font-medium mb-1.5">
-                        <Link href="/" className="hover:text-blue-600 transition-colors">Dashboard</Link>
-                        <span>/</span>
-                        <Link href="/product" className="hover:text-blue-600 transition-colors">Products</Link>
-                        <span>/</span>
-                        <span className="text-slate-700 font-semibold">{product.name}</span>
-                    </div>
-
                     {/* Product Title & Badges */}
                     <div className="flex flex-wrap items-center gap-2.5">
                         <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -830,7 +865,7 @@ const ProductDetails = () => {
 
                     {/* CARD 3: ACTIVE SERIAL / IMEI REGISTER (READY FOR POS SCANNER) */}
                     {product.hasImei && (
-                        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+                        <div ref={imeiSectionRef} className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs shrink-0">
