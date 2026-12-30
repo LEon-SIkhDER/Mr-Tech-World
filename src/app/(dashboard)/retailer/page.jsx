@@ -433,6 +433,11 @@ const RetailersPage = () => {
                                                     <div className="min-w-0">
                                                         <div className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 leading-tight flex flex-wrap items-center gap-1.5 transition-colors">
                                                             <span className="truncate">{retailer.name}</span>
+                                                            {retailer.retailerCode && (
+                                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                                    {retailer.retailerCode}
+                                                                </span>
+                                                            )}
                                                             {totalDue > 0 && (
                                                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 font-mono tabular-nums">
                                                                     {retailer.dueOrdersCount || 1} Due

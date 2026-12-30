@@ -11,6 +11,7 @@ import {
     CheckCircle2,
     Edit,
     ExternalLink,
+    FileText,
     MapPin,
     Phone,
     RefreshCw,
@@ -23,8 +24,10 @@ import {
     X,
 } from "lucide-react";
 import axiosInstance from "@/app/lib/axiosInstance";
+import { useSession } from "@/app/lib/auth-client";
 import { getDhakaPresetRange } from "@/utils/dhakaDate";
 import CollectRetailerDueModal from "@/Components/Modals/CollectRetailerDueModal";
+import RetailerLedgerPdfModal from "@/Components/Modals/RetailerLedgerPdfModal";
 import RetailerFormModal from "../RetailerFormModal";
 
 const DATE_PRESETS = [
@@ -61,6 +64,7 @@ export default function RetailerLedgerPage() {
     const { id } = useParams();
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { data: session } = useSession();
 
     const [datePreset, setDatePreset] = useState("all");
     const [startDate, setStartDate] = useState("");
@@ -70,6 +74,7 @@ export default function RetailerLedgerPage() {
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [ledgerNewestFirst, setLedgerNewestFirst] = useState(true);
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isLedgerPdfOpen, setIsLedgerPdfOpen] = useState(false);
     const [collectDueTarget, setCollectDueTarget] = useState(null); // { mode: 'retailer' } | { mode: 'sale', sale }
     const debounceRef = useRef(null);
 
@@ -244,6 +249,13 @@ export default function RetailerLedgerPage() {
                     </button>
                     <button
                         type="button"
+                        onClick={() => setIsLedgerPdfOpen(true)}
+                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none rounded-xl gap-1.5 font-semibold cursor-pointer"
+                    >
+                        <FileText size={14} /> Ledger
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => setIsEditOpen(true)}
                         className="btn btn-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl gap-1.5 cursor-pointer"
                     >
@@ -277,6 +289,11 @@ export default function RetailerLedgerPage() {
                                 <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">
                                     {retailer.name}
                                 </h1>
+                                {retailer.retailerCode && (
+                                    <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                        {retailer.retailerCode}
+                                    </span>
+                                )}
                                 {hasLiveDue ? (
                                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 tabular-nums">
                                         <AlertCircle size={13} />
@@ -690,6 +707,17 @@ export default function RetailerLedgerPage() {
                     onCollected={invalidateAll}
                 />
             )}
+
+            <RetailerLedgerPdfModal
+                isOpen={isLedgerPdfOpen}
+                onClose={() => setIsLedgerPdfOpen(false)}
+                retailer={retailer}
+                ledger={data?.ledger || []}
+                sales={data?.sales || []}
+                startDate={startDate}
+                endDate={endDate}
+                printedBy={session?.user?.name || "Admin"}
+            />
         </div>
     );
 }
