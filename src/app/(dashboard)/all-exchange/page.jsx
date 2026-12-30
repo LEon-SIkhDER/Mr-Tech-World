@@ -41,6 +41,7 @@ import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditExchangeModal from "./EditExchangeModal";
 import CompleteRepairModal from "./CompleteRepairModal";
 import SettleDueModal from "./SettleDueModal";
+import InfoTooltip from "@/Components/InfoTooltip";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -566,9 +567,11 @@ export default function AllExchangePage() {
                     {/* 2. Exchange Valuation */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                Exchange Value
-                            </span>
+                            <InfoTooltip text="Total agreed trade-in valuation of customer devices taken in.">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    Exchange Value
+                                </span>
+                            </InfoTooltip>
                             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                                 <Smartphone size={16} />
                             </div>
@@ -586,9 +589,11 @@ export default function AllExchangePage() {
                     {/* 3. Total Investment */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                Investment
-                            </span>
+                            <InfoTooltip text="Total cost invested in taken-in devices, including any repair or refurbishment expenses.">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    Investment
+                                </span>
+                            </InfoTooltip>
                             <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
                                 <TrendingUp size={16} />
                             </div>
@@ -606,9 +611,11 @@ export default function AllExchangePage() {
                     {/* 4. Net Cash Flow */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                Net Cash Flow
-                            </span>
+                            <InfoTooltip text="Cash received from customers minus cash paid out to customers across exchange deals.">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    Net Cash Flow
+                                </span>
+                            </InfoTooltip>
                             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                                 <Wallet size={16} />
                             </div>
@@ -632,9 +639,11 @@ export default function AllExchangePage() {
                     {/* 5. Total Due */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                Unsettled Due
-                            </span>
+                            <InfoTooltip text="Combined unpaid balances: money customers owe the shop (Cust) and money the shop owes customers (Shop).">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    Unsettled Due
+                                </span>
+                            </InfoTooltip>
                             <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                                 <DollarSign size={16} />
                             </div>
@@ -657,9 +666,11 @@ export default function AllExchangePage() {
                     {/* 6. Inbound Device Lifecycle */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-shadow">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                Device Queue
-                            </span>
+                            <InfoTooltip text="Current lifecycle status of taken-in exchange devices: Active in stock, Pending Repair, or Resold.">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    Device Queue
+                                </span>
+                            </InfoTooltip>
                             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                                 <Wrench size={16} />
                             </div>

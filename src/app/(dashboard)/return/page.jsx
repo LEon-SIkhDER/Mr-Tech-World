@@ -28,6 +28,7 @@ import axiosInstance from "@/app/lib/axiosInstance";
 import ActionDropdown from "@/Components/ActionDropdown";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
+import InfoTooltip from "@/Components/InfoTooltip";
 
 const STATUS_TABS = [
     { id: "all", label: "All Returns" },
@@ -267,9 +268,11 @@ export default function ReturnsPage() {
                 </div>
 
                 <div className="bg-white rounded-2xl p-4 border border-rose-200 shadow-2xs">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600 flex items-center gap-1">
-                        <DollarSign size={12} /> Cash Refunded
-                    </span>
+                    <InfoTooltip text="Actual money paid back to customers. Total credit also includes amounts adjusted against unpaid customer dues.">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600 inline-flex items-center gap-1">
+                            <DollarSign size={12} /> Cash Refunded
+                        </span>
+                    </InfoTooltip>
                     <h3 className="text-2xl font-black text-rose-600 mt-1 tabular-nums">
                         {fmt(stats.totalCashRefunded)}
                     </h3>
@@ -279,9 +282,11 @@ export default function ReturnsPage() {
                 </div>
 
                 <div className="bg-amber-50/60 rounded-2xl p-4 border border-amber-300 shadow-2xs">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1">
-                        <Truck size={13} /> Pending Supplier
-                    </span>
+                    <InfoTooltip text="Damaged returned units waiting to be sent back or settled with their original supplier.">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 inline-flex items-center gap-1">
+                            <Truck size={13} /> Pending Supplier
+                        </span>
+                    </InfoTooltip>
                     <h3 className="text-2xl font-black text-amber-900 mt-1">
                         {stats.pendingSupplierUnits} Units
                     </h3>
@@ -291,9 +296,11 @@ export default function ReturnsPage() {
                 </div>
 
                 <div className="bg-white rounded-2xl p-4 border border-rose-100 shadow-2xs">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1">
-                        <ShieldAlert size={13} /> Damaged Loss
-                    </span>
+                    <InfoTooltip text="Defective returned units written off as shop loss (not claimable from the supplier).">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-rose-500 inline-flex items-center gap-1">
+                            <ShieldAlert size={13} /> Damaged Loss
+                        </span>
+                    </InfoTooltip>
                     <h3 className="text-2xl font-black text-slate-900 mt-1">
                         {stats.damagedLossUnits} Units
                     </h3>
@@ -303,9 +310,11 @@ export default function ReturnsPage() {
                 </div>
 
                 <div className="bg-white rounded-2xl p-4 border border-emerald-200 shadow-2xs">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
-                        <PackageCheck size={13} /> Restocked / Settled
-                    </span>
+                    <InfoTooltip text="Good returned units put back into sellable stock plus damaged units already settled by suppliers.">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1">
+                            <PackageCheck size={13} /> Restocked / Settled
+                        </span>
+                    </InfoTooltip>
                     <h3 className="text-2xl font-black text-emerald-700 mt-1">
                         {stats.restockedUnits + stats.settledSupplierUnits} Units
                     </h3>
@@ -454,7 +463,11 @@ export default function ReturnsPage() {
                                 <th>Product &amp; Variant</th>
                                 <th>IMEI / Barcode</th>
                                 <th className="text-center">Qty</th>
-                                <th>Customer Settlement</th>
+                                <th>
+                                    <InfoTooltip text="How the customer was compensated: cash refund, due balance reduction, or replacement item.">
+                                        Customer Settlement
+                                    </InfoTooltip>
+                                </th>
                                 <th>Supplier</th>
                                 <th>Condition Status</th>
                                 <th>Reason</th>

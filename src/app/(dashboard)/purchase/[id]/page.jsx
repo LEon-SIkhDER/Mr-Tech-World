@@ -49,6 +49,7 @@ import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditPurchaseModal from "../EditPurchaseModal";
 import ReturnToSupplierModal from "../ReturnToSupplierModal";
 import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
+import InfoTooltip, { TooltipWrapper } from "@/Components/InfoTooltip";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
@@ -865,22 +866,26 @@ export default function PurchaseDetailsPage() {
                                 </button>
                             )}
 
-                            <button
-                                type="button"
-                                onClick={() => setIsEditOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                            >
-                                <Edit size={14} aria-hidden="true" />
-                                Quick Edit
-                            </button>
+                            <TooltipWrapper text="Quickly update invoice number, purchase date, shipping/extra fees, and notes.">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsEditOpen(true)}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                                >
+                                    <Edit size={14} aria-hidden="true" />
+                                    Quick Edit
+                                </button>
+                            </TooltipWrapper>
 
-                            <Link
-                                href={`/purchase/${purchase._id}/edit`}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                            >
-                                <SlidersHorizontal size={14} aria-hidden="true" />
-                                Advanced Edit
-                            </Link>
+                            <TooltipWrapper text="Edit product variants, quantities, buy/sell prices, and IMEIs.">
+                                <Link
+                                    href={`/purchase/${purchase._id}/edit`}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                                >
+                                    <SlidersHorizontal size={14} aria-hidden="true" />
+                                    Advanced Edit
+                                </Link>
+                            </TooltipWrapper>
 
                             <button
                                 type="button"
@@ -1216,9 +1221,11 @@ export default function PurchaseDetailsPage() {
                 {/* KPI 3: Stock & Live Telemetry */}
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs print:shadow-none print:border-slate-300">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Units &amp; Live Stock
-                        </p>
+                        <InfoTooltip text="Total units bought on this invoice vs how many from this exact batch are still in stock, sold, or returned.">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 w-fit">
+                                Units &amp; Live Stock
+                            </p>
+                        </InfoTooltip>
                         <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
                             <Boxes size={16} aria-hidden="true" />
                         </div>
@@ -1259,9 +1266,11 @@ export default function PurchaseDetailsPage() {
                 {/* KPI 4: Est. Resale Valuation */}
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs print:shadow-none print:border-slate-300">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Est. Resale Value
-                        </p>
+                        <InfoTooltip text="Projected total revenue and profit margin if all units from this purchase sell at their set Retail/MRP price.">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 w-fit">
+                                Est. Resale Value
+                            </p>
+                        </InfoTooltip>
                         <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <TrendingUp size={16} aria-hidden="true" />
                         </div>
@@ -1380,9 +1389,11 @@ export default function PurchaseDetailsPage() {
                                         </span>
                                     </div>
                                     <div>
-                                        <span className="text-slate-400 block">
-                                            Store Total Stock
-                                        </span>
+                                        <InfoTooltip text="Total current stock of this product across the entire store (including units from other purchases or suppliers).">
+                                            <span className="text-slate-400 block w-fit">
+                                                Store Total Stock
+                                            </span>
+                                        </InfoTooltip>
                                         <span className="font-semibold text-slate-900 font-mono tabular-nums">
                                             {analytics.productInfo?.quantity !== undefined
                                                 ? `${analytics.productInfo.quantity} pcs`

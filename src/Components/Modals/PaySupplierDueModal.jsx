@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { CheckCircle2, CreditCard, Layers, Receipt, Wallet, X } from "lucide-react";
 import axiosInstance from "@/app/lib/axiosInstance";
 import { useSession } from "@/app/lib/auth-client";
+import InfoTooltip from "@/Components/InfoTooltip";
 
 const subscribe = () => () => {};
 
@@ -457,9 +458,11 @@ const PaySupplierDueModal = ({
                                     <span className="text-slate-500 dark:text-slate-400">
                                         Allocation Method
                                     </span>
-                                    <span className="font-semibold text-slate-800 dark:text-slate-100">
-                                        Oldest Invoice First (FIFO)
-                                    </span>
+                                    <InfoTooltip text="FIFO (First-In, First-Out): Automatically pays off the oldest unpaid purchase invoices first before moving to newer ones.">
+                                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                            Oldest Invoice First (FIFO)
+                                        </span>
+                                    </InfoTooltip>
                                 </div>
                             )}
 

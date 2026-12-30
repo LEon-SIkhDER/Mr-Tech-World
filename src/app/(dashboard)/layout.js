@@ -13,6 +13,7 @@ import Authenticating from '@/Components/Loading/Authenticating';
 import DataContext from '@/Context/DataContext';
 import ProfileModal from '@/Components/Modals/ProfileModal';
 import SettingsModal from '@/Components/Modals/SettingsModal';
+import { TooltipProvider } from '@/Components/InfoTooltip';
 
 const NAV_LINKS = [
     { icon: LayoutDashboard, label: "Overview", to: "/" },
@@ -199,7 +200,7 @@ const DashboardLayout = ({ children }) => {
             <div className="drawer-content flex flex-col dark:bg-[#0b1120]">
                 {/* Page content */}
                 <main className="flex-1 space-y-8">
-                    {children}
+                    <TooltipProvider>{children}</TooltipProvider>
                 </main>
             </div>
 

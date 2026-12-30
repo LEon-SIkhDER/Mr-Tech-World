@@ -5,6 +5,7 @@ import axiosInstance from "@/app/lib/axiosInstance";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import ActionDropdown from "@/Components/ActionDropdown";
+import InfoTooltip from "@/Components/InfoTooltip";
 import CollectDueModal from "./CollectDueModal";
 import EditSaleModal from "./EditSaleModal";
 import ReturnSaleModal from "./ReturnSaleModal";
@@ -739,9 +740,11 @@ export default function SalesReportPage() {
                         <div className="absolute inset-0 bg-gradient-to-br from-slate-50/80 to-transparent pointer-events-none" />
                         <div className="flex items-start justify-between relative">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                    {isFiltered ? "Filtered Cost (COGS)" : "Total Cost (COGS)"}
-                                </p>
+                                <InfoTooltip text="Cost of Goods Sold — total purchase cost of the items sold in these invoices.">
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 w-fit">
+                                        {isFiltered ? "Filtered Cost (COGS)" : "Total Cost (COGS)"}
+                                    </p>
+                                </InfoTooltip>
                                 <h3 className="text-2xl font-black text-slate-900 mt-1 tracking-tight">
                                     {fmt(filteredStats.totalCost)}
                                 </h3>
@@ -760,9 +763,11 @@ export default function SalesReportPage() {
                         <div className="absolute inset-0 bg-gradient-to-br from-teal-50/60 to-transparent pointer-events-none" />
                         <div className="flex items-start justify-between relative">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-600">
-                                    {isFiltered ? "Filtered Net Profit" : "Total Net Profit"}
-                                </p>
+                                <InfoTooltip text="Net revenue (excluding delivery fees & returns) minus Cost of Goods Sold (COGS).">
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-teal-600 w-fit">
+                                        {isFiltered ? "Filtered Net Profit" : "Total Net Profit"}
+                                    </p>
+                                </InfoTooltip>
                                 <h3
                                     className={`text-2xl font-black mt-1 tracking-tight ${
                                         (Number(filteredStats.totalProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
@@ -787,9 +792,11 @@ export default function SalesReportPage() {
                         <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 to-transparent pointer-events-none" />
                         <div className="flex items-start justify-between relative">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
-                                    {isFiltered ? "Filtered Collection" : "Total Collection"}
-                                </p>
+                                <InfoTooltip text="Actual net cash & digital payments collected after subtracting cash refunds.">
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 w-fit">
+                                        {isFiltered ? "Filtered Collection" : "Total Collection"}
+                                    </p>
+                                </InfoTooltip>
                                 <h3
                                     className={`text-2xl font-black mt-1 tracking-tight ${
                                         (Number(filteredStats.totalCollection) || 0) < 0 ? "text-rose-600" : "text-slate-900"

@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import axiosInstance from "@/app/lib/axiosInstance";
+import InfoTooltip from "@/Components/InfoTooltip";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -487,9 +488,11 @@ export default function OverviewPage() {
                         <div className="relative flex flex-col justify-between h-full">
                             <div className="flex items-start justify-between">
                                 <div>
-                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200/60">
-                                        Net Profit
-                                    </span>
+                                    <InfoTooltip text="Realized profit from today's sales minus item purchase cost, plus any return or supplier settlement adjustments booked today.">
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-widest text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200/60">
+                                            Net Profit
+                                        </span>
+                                    </InfoTooltip>
                                     <h3
                                         className={`text-2xl lg:text-3xl font-black mt-2 tracking-tight ${(Number(todayStats.todayProfit) || 0) < 0 ? "text-rose-600" : "text-teal-700"
                                             }`}
@@ -523,9 +526,11 @@ export default function OverviewPage() {
                         <div className="relative flex flex-col justify-between h-full">
                             <div className="flex items-start justify-between">
                                 <div>
-                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                                        Collection
-                                    </span>
+                                    <InfoTooltip text="Actual net cash & digital payments received today (today's sales + old due recovered minus cash refunds paid out).">
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                                            Collection
+                                        </span>
+                                    </InfoTooltip>
                                     <h3
                                         className={`text-2xl lg:text-3xl font-black mt-2 tracking-tight ${(Number(todayStats.todayCollection) || 0) < 0 ? "text-rose-600" : "text-slate-900"}`}
                                     >
@@ -558,9 +563,11 @@ export default function OverviewPage() {
                         <div className="relative flex flex-col justify-between h-full">
                             <div className="flex items-start justify-between">
                                 <div>
-                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
-                                        Due Recovery
-                                    </span>
+                                    <InfoTooltip text="Payments collected today toward older unpaid customer invoices (already counted inside Collection).">
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+                                            Due Recovery
+                                        </span>
+                                    </InfoTooltip>
                                     <h3 className="text-2xl lg:text-3xl font-black text-slate-900 mt-2 tracking-tight">
                                         {isLoading ? (
                                             <span className="loading loading-spinner loading-sm text-amber-600" />

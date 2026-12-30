@@ -12,6 +12,7 @@ import ToggleStatus from './ToggleStatus';
 import EditProductModal from './EditProductModal';
 import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
+import InfoTooltip from '@/Components/InfoTooltip';
 
 const limit = 10;
 
@@ -330,9 +331,21 @@ const Products = () => {
                                 <th>Product</th>
                                 <th>Category</th>
                                 <th>Variants</th>
-                                <th>Live Stock</th>
-                                <th>Retail Price</th>
-                                <th>MRP</th>
+                                <th>
+                                    <InfoTooltip text="Real-time available units in store across all variants and active stock batches.">
+                                        Live Stock
+                                    </InfoTooltip>
+                                </th>
+                                <th>
+                                    <InfoTooltip text="Dealer / wholesale tier selling price used in POS.">
+                                        Retail Price
+                                    </InfoTooltip>
+                                </th>
+                                <th>
+                                    <InfoTooltip text="Maximum Retail Price — standard selling price for walk-in customers.">
+                                        MRP
+                                    </InfoTooltip>
+                                </th>
                                 <th className="text-center w-20">Actions</th>
                             </tr>
                         </thead>

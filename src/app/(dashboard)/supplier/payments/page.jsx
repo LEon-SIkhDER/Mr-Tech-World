@@ -26,6 +26,7 @@ import { getDhakaPresetRange } from "@/utils/dhakaDate";
 import SupplierPaymentVoucherModal, {
     getPaymentTypeMeta,
 } from "@/Components/Modals/SupplierPaymentVoucherModal";
+import InfoTooltip from "@/Components/InfoTooltip";
 
 const DATE_PRESETS = [
     { id: "all", label: "All Time" },
@@ -220,7 +221,7 @@ export default function SupplierPaymentsPage() {
     const topMethod = filteredStats.byMethod?.[0] || null;
 
     return (
-        <div className="space-y-6 p-4 max-w-7xl mx-auto">
+        <div className="space-y-6 p-4">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-base-200">
                 <div>
@@ -333,157 +334,162 @@ export default function SupplierPaymentsPage() {
                 </div>
             </div>
 
-            {/* Filters Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3.5">
-                {/* Date Presets */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {DATE_PRESETS.map((preset) => (
-                        <button
-                            key={preset.id}
-                            type="button"
-                            onClick={() => handleDatePresetChange(preset.id)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                                datePreset === preset.id
-                                    ? "bg-blue-600 text-white shadow-2xs"
-                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
-                        >
-                            {preset.label}
-                        </button>
-                    ))}
-                </div>
+            {/* Unified Filters & Vouchers Table Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                {/* Compact Filters & Search Toolbar */}
+                <div className="p-3.5 sm:p-4 border-b border-slate-200 space-y-2.5">
+                    {/* Date Presets */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {DATE_PRESETS.map((preset) => (
+                            <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => handleDatePresetChange(preset.id)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                    datePreset === preset.id
+                                        ? "bg-blue-600 text-white shadow-2xs"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                }`}
+                            >
+                                {preset.label}
+                            </button>
+                        ))}
+                    </div>
 
-                {/* Search & Selectors */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-                    <div className="relative lg:col-span-2">
-                        <input
-                            type="text"
-                            value={searchInput}
-                            onChange={handleSearchChange}
-                            placeholder="Search voucher #, invoice #, supplier, note..."
-                            className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-xl text-xs"
-                        />
-                        <Search
-                            size={14}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                        />
-                        {searchInput && (
+                    {/* Search & Selectors */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+                        <div className="relative lg:col-span-2">
+                            <input
+                                type="text"
+                                value={searchInput}
+                                onChange={handleSearchChange}
+                                placeholder="Search voucher #, invoice #, supplier, note..."
+                                className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-xl text-xs"
+                            />
+                            <Search
+                                size={14}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                            />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    onClick={clearSearch}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                >
+                                    <X size={13} />
+                                </button>
+                            )}
+                        </div>
+
+                        <select
+                            value={selectedSupplier}
+                            onChange={(e) => {
+                                setSelectedSupplier(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
+                        >
+                            <option value="all">All Suppliers</option>
+                            {suppliers.map((s) => (
+                                <option key={s._id} value={s._id}>
+                                    {s.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={selectedType}
+                            onChange={(e) => {
+                                setSelectedType(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
+                        >
+                            {TYPE_OPTIONS.map((t) => (
+                                <option key={t.value} value={t.value}>
+                                    {t.label}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={selectedMethod}
+                            onChange={(e) => {
+                                setSelectedMethod(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
+                        >
+                            <option value="all">All Methods</option>
+                            {PAYMENT_METHODS.map((m) => (
+                                <option key={m} value={m}>
+                                    {m}
+                                </option>
+                            ))}
+                        </select>
+
+                        <div className="flex items-center gap-1.5">
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => {
+                                    setStartDate(e.target.value);
+                                    setDatePreset("custom");
+                                    setCurrentPage(1);
+                                }}
+                                title="Start date"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-[11px]"
+                            />
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => {
+                                    setEndDate(e.target.value);
+                                    setDatePreset("custom");
+                                    setCurrentPage(1);
+                                }}
+                                title="End date"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-[11px]"
+                            />
+                        </div>
+                    </div>
+
+                    {isFiltered && (
+                        <div className="flex items-center justify-between pt-0.5 text-xs">
+                            <span className="text-slate-500">
+                                Showing <strong className="text-slate-800">{pagination.totalCount}</strong> matching vouchers
+                            </span>
                             <button
                                 type="button"
-                                onClick={clearSearch}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                onClick={handleResetFilters}
+                                className="inline-flex items-center gap-1 text-rose-600 hover:underline font-semibold cursor-pointer"
                             >
-                                <X size={13} />
+                                <RotateCcw size={12} />
+                                Reset Filters
                             </button>
-                        )}
-                    </div>
-
-                    <select
-                        value={selectedSupplier}
-                        onChange={(e) => {
-                            setSelectedSupplier(e.target.value);
-                            setCurrentPage(1);
-                        }}
-                        className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
-                    >
-                        <option value="all">All Suppliers</option>
-                        {suppliers.map((s) => (
-                            <option key={s._id} value={s._id}>
-                                {s.name}
-                            </option>
-                        ))}
-                    </select>
-
-                    <select
-                        value={selectedType}
-                        onChange={(e) => {
-                            setSelectedType(e.target.value);
-                            setCurrentPage(1);
-                        }}
-                        className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
-                    >
-                        {TYPE_OPTIONS.map((t) => (
-                            <option key={t.value} value={t.value}>
-                                {t.label}
-                            </option>
-                        ))}
-                    </select>
-
-                    <select
-                        value={selectedMethod}
-                        onChange={(e) => {
-                            setSelectedMethod(e.target.value);
-                            setCurrentPage(1);
-                        }}
-                        className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
-                    >
-                        <option value="all">All Methods</option>
-                        {PAYMENT_METHODS.map((m) => (
-                            <option key={m} value={m}>
-                                {m}
-                            </option>
-                        ))}
-                    </select>
-
-                    <div className="flex items-center gap-1.5">
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => {
-                                setStartDate(e.target.value);
-                                setDatePreset("custom");
-                                setCurrentPage(1);
-                            }}
-                            title="Start date"
-                            className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-[11px]"
-                        />
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => {
-                                setEndDate(e.target.value);
-                                setDatePreset("custom");
-                                setCurrentPage(1);
-                            }}
-                            title="End date"
-                            className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-[11px]"
-                        />
-                    </div>
+                        </div>
+                    )}
                 </div>
 
-                {isFiltered && (
-                    <div className="flex items-center justify-between pt-1 text-xs">
-                        <span className="text-slate-500">
-                            Showing <strong className="text-slate-800">{pagination.totalCount}</strong> matching vouchers
-                        </span>
-                        <button
-                            type="button"
-                            onClick={handleResetFilters}
-                            className="inline-flex items-center gap-1 text-rose-600 hover:underline font-semibold cursor-pointer"
-                        >
-                            <RotateCcw size={12} />
-                            Reset Filters
-                        </button>
-                    </div>
-                )}
-            </div>
-
-            {/* Vouchers Table */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                {/* Vouchers Table */}
                 <div className="overflow-x-auto">
                     <table className="table table-sm w-full text-xs">
                         <thead>
-                            <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px]">
-                                <th>Voucher #</th>
-                                <th>Date</th>
-                                <th>Supplier</th>
-                                <th>Type</th>
-                                <th>Invoices</th>
-                                <th>Method</th>
-                                <th>Due Snapshot</th>
-                                <th>Recorded By</th>
-                                <th className="text-right">Amount</th>
-                                <th className="text-right">Action</th>
+                            <tr className="bg-slate-50/90 text-slate-600 border-b border-slate-200 uppercase text-[11px] font-semibold tracking-wider whitespace-nowrap">
+                                <th className="py-2.5 px-3">Voucher #</th>
+                                <th className="py-2.5 px-3">Date</th>
+                                <th className="py-2.5 px-3">Supplier</th>
+                                <th className="py-2.5 px-3">Type</th>
+                                <th className="py-2.5 px-3">Invoices</th>
+                                <th className="py-2.5 px-3">Method</th>
+                                <th className="py-2.5 px-3">
+                                    <InfoTooltip text="Supplier's total unpaid balance immediately before and after this payment voucher.">
+                                        Due Snapshot
+                                    </InfoTooltip>
+                                </th>
+                                <th className="py-2.5 px-3">Recorded By</th>
+                                <th className="py-2.5 px-3 text-right">Amount</th>
+                                <th className="py-2.5 px-3 text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -682,48 +688,67 @@ export default function SupplierPaymentsPage() {
 
                 {/* Pagination */}
                 {pagination.totalCount > 0 && (
-                    <div className="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-                        <div className="flex items-center gap-2">
-                            <span>Rows per page:</span>
-                            <select
-                                value={limit}
-                                onChange={(e) => {
-                                    setLimit(Number(e.target.value));
-                                    setCurrentPage(1);
-                                }}
-                                className="select select-xs bg-slate-50 border-slate-300 rounded-lg"
-                            >
-                                {PAGE_SIZE_OPTIONS.map((sz) => (
-                                    <option key={sz} value={sz}>
-                                        {sz}
-                                    </option>
-                                ))}
-                            </select>
-                            <span>
-                                Page <strong>{pagination.currentPage}</strong> of{" "}
-                                <strong>{pagination.totalPages}</strong> ({pagination.totalCount} total)
-                            </span>
+                    <div className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+                        <div className="whitespace-nowrap">
+                            Showing{" "}
+                            <span className="font-semibold text-slate-800">
+                                {(pagination.currentPage - 1) * pagination.limit + 1}
+                            </span>{" "}
+                            to{" "}
+                            <span className="font-semibold text-slate-800">
+                                {Math.min(pagination.totalCount, pagination.currentPage * pagination.limit)}
+                            </span>{" "}
+                            of{" "}
+                            <span className="font-semibold text-slate-800">
+                                {pagination.totalCount}
+                            </span>{" "}
+                            vouchers
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                disabled={!pagination.hasPrevPage}
-                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                className="btn btn-xs h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer"
-                            >
-                                <ChevronLeft size={14} />
-                                <span>Prev</span>
-                            </button>
-                            <button
-                                type="button"
-                                disabled={!pagination.hasNextPage}
-                                onClick={() => setCurrentPage((p) => p + 1)}
-                                className="btn btn-xs h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer"
-                            >
-                                <span>Next</span>
-                                <ChevronRight size={14} />
-                            </button>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex items-center gap-1.5 whitespace-nowrap">
+                                <span className="text-slate-500">Rows:</span>
+                                <select
+                                    value={limit}
+                                    onChange={(e) => {
+                                        setLimit(Number(e.target.value));
+                                        setCurrentPage(1);
+                                    }}
+                                    className="select select-xs w-auto min-w-[64px] bg-white border-slate-300 rounded-lg font-medium text-slate-700"
+                                >
+                                    {PAGE_SIZE_OPTIONS.map((sz) => (
+                                        <option key={sz} value={sz}>
+                                            {sz}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <span className="whitespace-nowrap text-slate-500">
+                                Page <strong className="text-slate-800">{pagination.currentPage}</strong> of{" "}
+                                <strong className="text-slate-800">{pagination.totalPages}</strong>
+                            </span>
+
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={!pagination.hasPrevPage}
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    className="btn btn-xs h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                                >
+                                    <ChevronLeft size={14} />
+                                    <span>Prev</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!pagination.hasNextPage}
+                                    onClick={() => setCurrentPage((p) => p + 1)}
+                                    className="btn btn-xs h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                                >
+                                    <span>Next</span>
+                                    <ChevronRight size={14} />
+                                </button>
+                            </div>
                         </div>
                     </div>
                 )}

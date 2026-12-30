@@ -45,6 +45,7 @@ import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnM
 import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
 import SupplierPaymentVoucherModal, { getPaymentTypeMeta } from "@/Components/Modals/SupplierPaymentVoucherModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
+import InfoTooltip from "@/Components/InfoTooltip";
 
 const fmt = (num) => {
     const val = Number(num) || 0;
@@ -362,9 +363,11 @@ export default function SupplierDetailsPage() {
                 </div>
 
                 <div className="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">
-                        Current Stock
-                    </span>
+                    <InfoTooltip text="Units currently left in store that were purchased from this supplier only.">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block w-fit">
+                            Current Stock
+                        </span>
+                    </InfoTooltip>
                     <p className="text-xl font-black text-emerald-700 mt-1">
                         {stats.liveStockFromSupplier} Units
                     </p>
@@ -424,9 +427,11 @@ export default function SupplierDetailsPage() {
                             : "bg-white border-slate-200"
                     }`}
                 >
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">
-                        Pending Return
-                    </span>
+                    <InfoTooltip text="Damaged or defective customer-returned units waiting to be returned or claimed from this supplier.">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block w-fit">
+                            Pending Return
+                        </span>
+                    </InfoTooltip>
                     <p className="text-xl font-black text-amber-800 mt-1 tabular-nums">
                         {stats.pendingReturnUnits} Units
                     </p>
@@ -702,8 +707,16 @@ export default function SupplierDetailsPage() {
                                 <thead>
                                     <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px]">
                                         <th>Product</th>
-                                        <th className="text-center">Supplier Stock</th>
-                                        <th className="text-center">Total Stock</th>
+                                        <th className="text-center">
+                                            <InfoTooltip text="Remaining stock units bought from this supplier only.">
+                                                Supplier Stock
+                                            </InfoTooltip>
+                                        </th>
+                                        <th className="text-center">
+                                            <InfoTooltip text="Total store stock for this product across all suppliers combined.">
+                                                Total Stock
+                                            </InfoTooltip>
+                                        </th>
                                         <th className="text-right">Retail / MRP</th>
                                         <th>Return / Damage Status</th>
                                         <th className="text-right">Actions</th>
@@ -1152,7 +1165,11 @@ export default function SupplierDetailsPage() {
                                         <th>Type</th>
                                         <th>Invoices</th>
                                         <th>Method</th>
-                                        <th>Due Snapshot</th>
+                                        <th>
+                                            <InfoTooltip text="This supplier's total unpaid balance immediately before and after this payment.">
+                                                Due Snapshot
+                                            </InfoTooltip>
+                                        </th>
                                         <th>Recorded By</th>
                                         <th className="text-right">Amount</th>
                                         <th className="text-right">Voucher</th>
