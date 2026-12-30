@@ -12,6 +12,7 @@ import { ArrowLeft, Package, Boxes, Tag, Barcode, Layers, ShieldCheck, Printer, 
 import EditProductModal from '../EditProductModal';
 import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
+import InfoTooltip from '@/Components/InfoTooltip';
 
 const ProductDetails = () => {
     const { id } = useParams();
@@ -385,7 +386,9 @@ const ProductDetails = () => {
                 {/* 4. Projected Gross Profit */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between">
                     <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Projected Gross Profit</p>
+                        <InfoTooltip text="Calculated using Retail Price (RP), not MRP: (Quantity × RP) − Total Cost.">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 w-fit">Projected Gross Profit</p>
+                        </InfoTooltip>
                         <div className="flex items-baseline gap-2 mt-1">
                             <span className="text-2xl font-black text-emerald-600 tracking-tight">
                                 {fmt(product.projectedGrossProfit)}

@@ -4,10 +4,11 @@ import NavLink from '@/Components/NavLink/NavLink';
 import { Boxes, ChevronDown, ChevronUp, LayoutDashboard, List, ListPlus, LogOut, Moon, Package, PackagePlus, PanelLeftClose, Plus, PlusCircle, Repeat, RotateCcw, ScanBarcode, Settings, ShoppingCart, ShoppingCartPlus, Timeline, TrendingUp, UserRound, Users, Wallet } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useContext, useEffect, useState, useRef } from 'react';
+import React, { useContext, useEffect, useMemo, useState, useRef } from 'react';
 import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
 import { authClient, useSession } from '../lib/auth-client';
+import { canAccessRoute, filterNavLinksByRole, normalizeRole } from '../lib/rbac';
 import userImage from "../../../public/user.png";
 import Authenticating from '@/Components/Loading/Authenticating';
 import DataContext from '@/Context/DataContext';
@@ -92,6 +93,13 @@ const DashboardLayout = ({ children }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const pathname = usePathname();
 
+    const userRole = normalizeRole(user?.user?.role);
+    const visibleNavLinks = useMemo(
+        () => filterNavLinksByRole(NAV_LINKS, userRole),
+        [userRole]
+    );
+    const isAuthorizedRoute = canAccessRoute(userRole, pathname);
+
     // Track open state for each dropdown menu independently
     const [openMenus, setOpenMenus] = useState({});
 
@@ -101,7 +109,7 @@ const DashboardLayout = ({ children }) => {
 
     // Auto-expand whichever menu contains the current active route
     useEffect(() => {
-        NAV_LINKS.forEach((link) => {
+        visibleNavLinks.forEach((link) => {
             if (link.subLinks) {
                 const isMatch = link.subLinks.some(
                     (sub) => pathname === sub.to || (sub.to !== '/' && pathname.startsWith(sub.to))
@@ -111,7 +119,13 @@ const DashboardLayout = ({ children }) => {
                 }
             }
         });
-    }, [pathname]);
+    }, [pathname, visibleNavLinks]);
+
+    useEffect(() => {
+        if (!isPending && user && !isAuthorizedRoute) {
+            router.replace('/');
+        }
+    }, [isPending, user, isAuthorizedRoute, router]);
 
     useEffect(() => {
         if (!isPending && !user && !error && !hasRedirectedRef.current) {
@@ -155,6 +169,10 @@ const DashboardLayout = ({ children }) => {
     }
 
     if (isPending || !user) {
+        return <Authenticating></Authenticating>;
+    }
+
+    if (!isAuthorizedRoute) {
         return <Authenticating></Authenticating>;
     }
     // logout
@@ -231,7 +249,7 @@ const DashboardLayout = ({ children }) => {
 
                     <li className="menu-title text-xs uppercase tracking-widest text-base-content/30 px-2 mb-1">Navigation</li>
 
-                    {NAV_LINKS.map((link, index) => {
+                    {visibleNavLinks.map((link, index) => {
                         const Icon = link.icon;
 
                         // Dropdown with sublinks (e.g. Categories, Products, Purchase)

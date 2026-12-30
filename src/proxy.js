@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { auth } from "@/app/lib/auth";
+import { canAccessRoute } from "@/app/lib/rbac";
 
 const AUTH_ROUTES = ["/sign-in", "/sign-up"];
 
-export function proxy(request) {
+export async function proxy(request) {
     const { pathname } = request.nextUrl;
     const sessionCookie = getSessionCookie(request);
 
@@ -25,6 +27,16 @@ export function proxy(request) {
 
     if (sessionCookie && isAuthRoute && !isExpiredRedirect) {
         return NextResponse.redirect(new URL("/", request.url));
+    }
+
+    if (sessionCookie && !isAuthRoute && !canAccessRoute("staff", pathname)) {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session?.user) {
+            return NextResponse.redirect(new URL("/sign-in?expired=1", request.url));
+        }
+        if (!canAccessRoute(session.user.role, pathname)) {
+            return NextResponse.redirect(new URL("/", request.url));
+        }
     }
 
     return NextResponse.next();
