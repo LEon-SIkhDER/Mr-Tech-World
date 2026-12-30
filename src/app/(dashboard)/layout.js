@@ -89,6 +89,7 @@ const DashboardLayout = ({ children }) => {
     const router = useRouter();
     const { data: user, isPending, error, refetch } = useSession();
     const hasRedirectedRef = useRef(false);
+    const lastHeartbeatRef = useRef(0);
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const pathname = usePathname();
@@ -126,6 +127,35 @@ const DashboardLayout = ({ children }) => {
             router.replace('/');
         }
     }, [isPending, user, isAuthorizedRoute, router]);
+
+    useEffect(() => {
+        const userId = user?.user?.id;
+        if (!userId) return undefined;
+
+        const sendHeartbeat = () => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+                return;
+            }
+            const now = Date.now();
+            if (now - lastHeartbeatRef.current < 30_000) return;
+            lastHeartbeatRef.current = now;
+            fetch('/api/users/heartbeat', { method: 'POST', keepalive: true }).catch(() => {});
+        };
+
+        sendHeartbeat();
+        const timer = setInterval(sendHeartbeat, 60_000);
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                sendHeartbeat();
+            }
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+    }, [user?.user?.id]);
 
     useEffect(() => {
         if (!isPending && !user && !error && !hasRedirectedRef.current) {

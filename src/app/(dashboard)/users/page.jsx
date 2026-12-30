@@ -26,6 +26,7 @@ import {
     X,
 } from 'lucide-react';
 import ActionDropdown from '@/Components/ActionDropdown';
+import InfoTooltip from '@/Components/InfoTooltip';
 import GenerateSignUpUrlModal from './GenerateSignUpUrlModal';
 import SignUpTokensModal from './SignUpTokensModal';
 
@@ -63,6 +64,44 @@ const getInitials = (name, email) => {
     return source.slice(0, 2).toUpperCase();
 };
 
+const ACTIVE_WINDOW_MS = 2 * 60 * 1000;
+
+const getActiveStatus = (user, nowMs) => {
+    if (!user?.lastActiveAt) {
+        return { isOnline: false, label: '—', exact: '' };
+    }
+    const parsed = new Date(user.lastActiveAt);
+    const activeMs = parsed.getTime();
+    if (Number.isNaN(activeMs)) {
+        return { isOnline: false, label: '—', exact: '' };
+    }
+
+    const exact = format(parsed, 'dd MMM yyyy, hh:mm a');
+    const diffMs = Math.max(0, nowMs - activeMs);
+    const isOnline = Boolean(user.hasActiveSession && !user.isBlock && diffMs <= ACTIVE_WINDOW_MS);
+
+    if (isOnline) {
+        return { isOnline: true, label: 'Active', exact };
+    }
+
+    const mins = Math.floor(diffMs / 60_000);
+    if (mins < 1) {
+        return { isOnline: false, label: 'Just now', exact };
+    }
+    if (mins < 60) {
+        return { isOnline: false, label: `${mins}m ago`, exact };
+    }
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) {
+        return { isOnline: false, label: `${hrs}h ago`, exact };
+    }
+    const days = Math.floor(hrs / 24);
+    if (days < 7) {
+        return { isOnline: false, label: `${days}d ago`, exact };
+    }
+    return { isOnline: false, label: exact, exact };
+};
+
 const UsersPage = () => {
     const queryClient = useQueryClient();
     const { data: session } = useSession();
@@ -74,6 +113,7 @@ const UsersPage = () => {
     const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
     const [isTokensModalOpen, setIsTokensModalOpen] = useState(false);
     const [updatingUserId, setUpdatingUserId] = useState(null);
+    const [nowMs, setNowMs] = useState(() => Date.now());
     const debounceTimer = useRef(null);
 
     const handleSearchChange = (e) => {
@@ -93,7 +133,9 @@ const UsersPage = () => {
     };
 
     useEffect(() => {
+        const ticker = setInterval(() => setNowMs(Date.now()), 30_000);
         return () => {
+            clearInterval(ticker);
             if (debounceTimer.current) clearTimeout(debounceTimer.current);
         };
     }, []);
@@ -114,6 +156,7 @@ const UsersPage = () => {
             const { data } = await axiosInstance.get(qs ? `/users?${qs}` : '/users');
             return Array.isArray(data) ? data : [];
         },
+        refetchInterval: 30_000,
     });
 
     const { data: tokens = [], refetch: refetchTokens } = useQuery({
@@ -395,7 +438,7 @@ const UsersPage = () => {
                                 <th>Email &amp; Verification</th>
                                 <th>Role</th>
                                 <th>Method</th>
-                                <th>Last Login</th>
+                                <th>Active</th>
                                 <th>Joined</th>
                                 <th className="text-center w-20">Actions</th>
                             </tr>
@@ -620,9 +663,29 @@ const UsersPage = () => {
                                                 )}
                                             </td>
 
-                                            {/* Last Login */}
+                                            {/* Active */}
                                             <td className="text-xs text-slate-500 font-medium whitespace-nowrap tabular-nums">
-                                                {formatDateSafe(user.lastActiveAt, 'dd MMM yyyy, hh:mm a')}
+                                                {(() => {
+                                                    const status = getActiveStatus(user, nowMs);
+                                                    if (status.isOnline) {
+                                                        return (
+                                                            <InfoTooltip text={`Active now • ${status.exact}`}>
+                                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                                                                    <span>Active</span>
+                                                                </span>
+                                                            </InfoTooltip>
+                                                        );
+                                                    }
+                                                    if (status.exact) {
+                                                        return (
+                                                            <InfoTooltip text={`Last active: ${status.exact}`}>
+                                                                <span>{status.label}</span>
+                                                            </InfoTooltip>
+                                                        );
+                                                    }
+                                                    return <span>—</span>;
+                                                })()}
                                             </td>
 
                                             {/* Joined */}

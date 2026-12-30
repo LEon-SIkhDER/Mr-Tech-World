@@ -208,6 +208,11 @@ const GenerateSignUpUrlModal = ({ isOpen, onClose, onTokenGenerated }) => {
                             </div>
                         </div>
 
+                        <div className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-medium text-amber-800">
+                            <Clock size={15} className="shrink-0 text-amber-600" aria-hidden="true" />
+                            <span>This URL will expire after 1 hour.</span>
+                        </div>
+
                         <div className="flex justify-end gap-2 pt-3 border-t border-base-200">
                             <button
                                 type="button"

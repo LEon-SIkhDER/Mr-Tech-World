@@ -9,7 +9,14 @@ if (!process.env.VERCEL) dns.setServers(["8.8.8.8", "8.8.4.4"]); // Fixes Window
 
 const client = new MongoClient(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017");
 const db = client.db("Mr_Tech_World");
-const { claimInviteTokenAndAssignRole, syncMissingProfileFromGoogle } = createAuthHooks(db);
+const {
+    claimInviteTokenAndAssignRole,
+    syncMissingProfileFromGoogle,
+    touchUserLastActive,
+    touchUserLastActiveFromSession,
+} = createAuthHooks(db);
+
+export { touchUserLastActive };
 
 export const auth = betterAuth({
     emailAndPassword: {
@@ -35,6 +42,11 @@ export const auth = betterAuth({
                 defaultValue: false,
                 input: false,
             },
+            lastActiveAt: {
+                type: "date",
+                required: false,
+                input: false,
+            },
         },
     },
     account: {
@@ -48,6 +60,17 @@ export const auth = betterAuth({
         user: {
             create: {
                 before: claimInviteTokenAndAssignRole,
+            },
+        },
+        session: {
+            create: {
+                after: touchUserLastActiveFromSession,
+            },
+            update: {
+                after: touchUserLastActiveFromSession,
+            },
+            delete: {
+                before: touchUserLastActiveFromSession,
             },
         },
         account: {

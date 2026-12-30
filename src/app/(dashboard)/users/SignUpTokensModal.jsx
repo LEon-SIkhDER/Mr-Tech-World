@@ -2,12 +2,24 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { format } from 'date-fns';
 import { Check, Clock, Copy, KeyRound, ShieldCheck, Trash2, UserCog, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/app/lib/axiosInstance';
 import { useSession } from '@/app/lib/auth-client';
 
 const subscribe = () => () => {};
+
+const formatUsedAt = (val) => {
+    if (!val) return '';
+    try {
+        const dt = new Date(val);
+        if (Number.isNaN(dt.getTime())) return '';
+        return format(dt, 'dd MMM yyyy, hh:mm a');
+    } catch {
+        return '';
+    }
+};
 
 const getRemainingInfo = (item, nowMs) => {
     const rawStatus = String(item?.status || '').toLowerCase();
@@ -213,6 +225,12 @@ const SignUpTokensModal = ({ isOpen, onClose, tokens = [], onTokenDeleted }) => 
                                 const remaining = getRemainingInfo(item, nowMs);
                                 const creatorLabel =
                                     item.creator?.name || item.creator?.email || 'Admin';
+                                const isUsed = Boolean(
+                                    item.used || String(item.status || '').toLowerCase() === 'used'
+                                );
+                                const usedByLabel =
+                                    item.usedBy?.name || item.usedBy?.email || '';
+                                const usedAtLabel = formatUsedAt(item.usedAt);
 
                                 return (
                                     <motion.div
@@ -264,6 +282,21 @@ const SignUpTokensModal = ({ isOpen, onClose, tokens = [], onTokenDeleted }) => 
                                                         {creatorLabel}
                                                     </span>
                                                 </p>
+                                                {isUsed && (usedByLabel || usedAtLabel) && (
+                                                    <p className="text-[11px] text-slate-500">
+                                                        {usedByLabel ? (
+                                                            <>
+                                                                Used by{' '}
+                                                                <span className="font-semibold text-slate-700">
+                                                                    {usedByLabel}
+                                                                </span>
+                                                            </>
+                                                        ) : (
+                                                            'Used'
+                                                        )}
+                                                        {usedAtLabel ? ` • ${usedAtLabel}` : ''}
+                                                    </p>
+                                                )}
                                             </div>
 
                                             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">

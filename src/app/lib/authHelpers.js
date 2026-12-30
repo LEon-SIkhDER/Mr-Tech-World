@@ -124,8 +124,32 @@ export function createAuthHooks(db) {
         }
     };
 
+    const touchUserLastActive = async (userId) => {
+        if (!userId) return;
+        try {
+            const rawId = String(userId).trim();
+            if (!rawId) return;
+            const userFilter = ObjectId.isValid(rawId)
+                ? { $or: [{ _id: new ObjectId(rawId) }, { _id: rawId }] }
+                : { _id: rawId };
+            await db.collection("user").updateOne(userFilter, {
+                $set: { lastActiveAt: new Date() },
+            });
+        } catch (error) {
+            console.error("Failed to update user lastActiveAt:", error);
+        }
+    };
+
+    const touchUserLastActiveFromSession = async (session) => {
+        if (session?.userId) {
+            await touchUserLastActive(session.userId);
+        }
+    };
+
     return {
         claimInviteTokenAndAssignRole,
         syncMissingProfileFromGoogle,
+        touchUserLastActive,
+        touchUserLastActiveFromSession,
     };
 }
