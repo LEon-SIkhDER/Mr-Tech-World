@@ -458,10 +458,12 @@ export default function PurchaseDetailsPage() {
             const orderedQty = Number(v.quantity) || 0;
             const returnedQty = Number(v.returnedQuantity) || 0;
             const unitCost = Number(v.purchasePrice) || 0;
-            const allocatedExtraCost =
+            const baseAllocatedExtraCost =
                 !isExchange && v.allocatedExtraCost !== undefined && v.allocatedExtraCost !== null
                     ? Math.round(Math.max(0, Number(v.allocatedExtraCost) || 0))
                     : (computedVariantExtraShares[idx] || 0);
+            const returnSendingExtraCost = Math.round(Math.max(0, Number(v.returnSendingExtraCost) || 0));
+            const allocatedExtraCost = baseAllocatedExtraCost + returnSendingExtraCost;
             const unitExtraCost = isExchange
                 ? (orderedQty > 0 ? Math.round(extraCost / orderedQty) : 0)
                 : (orderedQty > 0 ? Math.round(allocatedExtraCost / orderedQty) : 0);
@@ -2171,18 +2173,61 @@ export default function PurchaseDetailsPage() {
 
                 {/* Cost & Settlement Summary */}
                 <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs print:shadow-none print:border-slate-300 space-y-4">
-                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        <FileText
-                            size={16}
-                            aria-hidden="true"
-                            className="text-blue-600"
-                        />
-                        Cost &amp; Settlement Summary
+                    <h2 className="text-sm font-bold text-slate-900 flex items-center justify-between gap-2 flex-wrap">
+                        <span className="flex items-center gap-2">
+                            <FileText
+                                size={16}
+                                aria-hidden="true"
+                                className="text-blue-600"
+                            />
+                            Cost &amp; Settlement Summary
+                        </span>
+                        {purchase.hasSupplierReplacement && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                Warranty Replacement ({purchase.replacementUnitsCount || 0} pcs)
+                            </span>
+                        )}
                     </h2>
 
                     <dl className="space-y-2.5 text-xs">
+                        {purchase.hasSupplierReplacement && Number(purchase.grossGoodsValue) > 0 && (
+                            <>
+                                <div className="flex items-center justify-between text-slate-600">
+                                    <dt>Gross Stock Value ({analytics.totalUnits} units)</dt>
+                                    <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                                        {formatCurrency(purchase.grossGoodsValue)}
+                                    </dd>
+                                </div>
+                                <div className="flex items-center justify-between text-emerald-700 font-semibold">
+                                    <dt>Already Paid (Replacement Credit)</dt>
+                                    <dd className="font-mono tabular-nums">
+                                        -{formatCurrency(purchase.replacementCreditApplied || 0)}
+                                    </dd>
+                                </div>
+                                {Number(purchase.replacementSendingExtraCost) > 0 && (
+                                    <div className="flex items-center justify-between text-amber-800 font-semibold">
+                                        <dt>Return Sending Extra Cost (On Product Batch)</dt>
+                                        <dd className="font-mono tabular-nums">
+                                            +{formatCurrency(purchase.replacementSendingExtraCost)}
+                                        </dd>
+                                    </div>
+                                )}
+                                {Number(purchase.supplierCreditAppliedToDues) > 0 && (
+                                    <div className="flex items-center justify-between text-emerald-700 font-semibold">
+                                        <dt>Price Drop Credit Applied to Supplier Dues</dt>
+                                        <dd className="font-mono tabular-nums">
+                                            +{formatCurrency(purchase.supplierCreditAppliedToDues)}
+                                        </dd>
+                                    </div>
+                                )}
+                            </>
+                        )}
                         <div className="flex items-center justify-between text-slate-600">
-                            <dt>Goods Subtotal ({analytics.totalUnits} units)</dt>
+                            <dt>
+                                {purchase.hasSupplierReplacement
+                                    ? "Net Payable Goods Subtotal"
+                                    : `Goods Subtotal (${analytics.totalUnits} units)`}
+                            </dt>
                             <dd className="font-mono font-semibold text-slate-900 tabular-nums">
                                 {formatCurrency(analytics.subtotal)}
                             </dd>

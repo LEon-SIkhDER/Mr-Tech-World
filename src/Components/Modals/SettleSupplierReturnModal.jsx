@@ -1,10 +1,12 @@
 "use client";
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
     AlertCircle,
+    ArrowRight,
     Barcode,
     Building2,
     CheckCircle2,
@@ -13,6 +15,7 @@ import {
     RotateCcw,
     ShieldAlert,
     Smartphone,
+    Truck,
     X,
 } from "lucide-react";
 import axiosInstance from "@/app/lib/axiosInstance";
@@ -41,6 +44,7 @@ export default function SettleSupplierReturnModal({
     onClose,
     returnRecord = null,
     returnRecords = null,
+    allowReplace = false,
     onSettled,
 }) {
     const isClient = useSyncExternalStore(subscribe, () => true, () => false);
@@ -48,7 +52,9 @@ export default function SettleSupplierReturnModal({
 
     const recordsList = useMemo(() => {
         if (Array.isArray(returnRecords) && returnRecords.length > 0) {
-            return returnRecords.filter((r) => r && r.status === "pending_supplier_return");
+            return returnRecords.filter(
+                (r) => r && (r.status === "sent_to_supplier" || r.status === "pending_supplier_return")
+            );
         }
         if (returnRecord) return [returnRecord];
         return [];
@@ -69,12 +75,16 @@ export default function SettleSupplierReturnModal({
         () => Math.round(unitCost * pendingQty * 100) / 100,
         [unitCost, pendingQty]
     );
+    const sendingCost = useMemo(
+        () => Math.round(Math.max(0, Number(activeRecord?.remainingSendingCost ?? activeRecord?.sendingCost) || 0)),
+        [activeRecord]
+    );
     const needsImei = Boolean(
         activeRecord?.hasImei ||
             (Array.isArray(activeRecord?.imeis) && activeRecord.imeis.length > 0)
     );
 
-    const [resolutionType, setResolutionType] = useState("replace"); // 'replace' | 'refund' | 'refused'
+    const [resolutionType, setResolutionType] = useState(allowReplace ? "replace" : "refund"); // 'refund' | 'refused' | ('replace' if allowReplace)
     const [refundAmount, setRefundAmount] = useState(() => String(defaultRefundTotal));
     const [settlementMethod, setSettlementMethod] = useState("Cash");
     const [reason, setReason] = useState("");
@@ -239,7 +249,7 @@ export default function SettleSupplierReturnModal({
                                     id="settle-supplier-return-title"
                                     className="text-base font-bold text-slate-900 dark:text-slate-100 leading-tight"
                                 >
-                                    Return Damaged Item to Supplier
+                                    {allowReplace ? "Settle Supplier Return" : "Settle Supplier Refund / Refused"}
                                 </h3>
                                 <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                     {activeRecord.returnNo}
@@ -335,6 +345,19 @@ export default function SettleSupplierReturnModal({
                                 )
                             )}
 
+                            {sendingCost > 0 && (
+                                <div className="flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1">
+                                    <Truck size={12} className="text-amber-700 shrink-0" />
+                                    <span>
+                                        Sending Cost recorded: <strong className="font-mono">{fmt(sendingCost)}</strong>
+                                        {activeRecord.supplierDispatch?.dispatchNo
+                                            ? ` (${activeRecord.supplierDispatch.dispatchNo})`
+                                            : ""}
+                                        {" — "}deducted from profit on refund/refusal.
+                                    </span>
+                                </div>
+                            )}
+
                             {activeRecord.reason && (
                                 <p className="text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
                                     Customer Return Reason: <strong className="text-slate-700">{activeRecord.reason}</strong>
@@ -343,33 +366,59 @@ export default function SettleSupplierReturnModal({
                             )}
                         </div>
 
-                        {/* Resolution Type Selection (Replace vs Return/Refund vs Refused) */}
+                        {/* Shortcut to Step 3 New Purchase when supplier gave a physical replacement product */}
+                        {!allowReplace && activeRecord.productIdStr && (
+                            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="text-indigo-900">
+                                    <span className="font-bold">Received replacement product instead?</span>
+                                    <span className="text-[11px] text-indigo-700 block">
+                                        Take back physical replacements on the New Purchase page (Paid / locked price).
+                                    </span>
+                                </div>
+                                <Link
+                                    href={`/new-purchase?productId=${encodeURIComponent(activeRecord.productIdStr)}${
+                                        activeRecord.supplierIdStr
+                                            ? `&supplierId=${encodeURIComponent(activeRecord.supplierIdStr)}`
+                                            : ""
+                                    }`}
+                                    onClick={() => onClose?.()}
+                                    className="btn btn-xs h-7 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold gap-1 shrink-0"
+                                >
+                                    <span>Take Back on Purchase</span>
+                                    <ArrowRight size={12} />
+                                </Link>
+                            </div>
+                        )}
+
+                        {/* Resolution Type Selection */}
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-                                Supplier Return Type
+                                Supplier Settlement Type
                             </label>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <button
-                                    type="button"
-                                    disabled={submitting}
-                                    onClick={() => {
-                                        setResolutionType("replace");
-                                        setErrorMsg("");
-                                    }}
-                                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                        resolutionType === "replace"
-                                            ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400 text-emerald-900"
-                                            : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
-                                    }`}
-                                >
-                                    <div className="flex items-center gap-1.5 font-bold text-xs">
-                                        <RefreshCw size={14} className="text-emerald-600 shrink-0" />
-                                        <span>Replace Product</span>
-                                    </div>
-                                    <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                                        Supplier gave fresh unit (+{pendingQty} back to live stock)
-                                    </p>
-                                </button>
+                            <div className={`grid grid-cols-1 ${allowReplace ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-2.5`}>
+                                {allowReplace && (
+                                    <button
+                                        type="button"
+                                        disabled={submitting}
+                                        onClick={() => {
+                                            setResolutionType("replace");
+                                            setErrorMsg("");
+                                        }}
+                                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                                            resolutionType === "replace"
+                                                ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400 text-emerald-900"
+                                                : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-1.5 font-bold text-xs">
+                                            <RefreshCw size={14} className="text-emerald-600 shrink-0" />
+                                            <span>Replace Product</span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                                            Supplier gave fresh unit (+{pendingQty} back to live stock)
+                                        </p>
+                                    </button>
+                                )}
 
                                 <button
                                     type="button"
@@ -504,7 +553,8 @@ export default function SettleSupplierReturnModal({
                                 <div>
                                     <p className="font-bold">Mark as Non-Returnable Damaged Loss</p>
                                     <p className="text-[11px] mt-0.5 text-rose-700">
-                                        The unrecovered purchase cost ({fmt(defaultRefundTotal)}) will be recorded as a loss in Net Profit and removed from pending supplier claims.
+                                        The unrecovered purchase cost ({fmt(defaultRefundTotal)}
+                                        {sendingCost > 0 ? ` + ${fmt(sendingCost)} sending cost` : ""}) will be recorded as a loss in Net Profit and removed from active supplier claims.
                                     </p>
                                 </div>
                             </div>

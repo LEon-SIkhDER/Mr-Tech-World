@@ -27,8 +27,10 @@ import {
     RefreshCw,
     RotateCcw,
     Search,
+    Send,
     ShieldCheck,
     ShoppingBag,
+    ShoppingCart,
     Smartphone,
     Tag,
     Trash2,
@@ -43,6 +45,7 @@ import CollectDueModal from "../CollectDueModal";
 import EditSaleModal from "../EditSaleModal";
 import ReturnSaleModal from "../ReturnSaleModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
+import SendToSupplierModal from "@/Components/Modals/SendToSupplierModal";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
 import showSwal from "@/utils/showSwal";
 
@@ -127,6 +130,7 @@ export default function SaleDetailsPage() {
     const [isCollectDueOpen, setIsCollectDueOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+    const [sendSupplierTarget, setSendSupplierTarget] = useState(null);
     const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -1869,15 +1873,42 @@ export default function SaleDetailsPage() {
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2.5 self-end sm:self-center">
-                                        {ret.status === "pending_supplier_return" && ret._id && (
+                                        {ret.status === "pending_supplier_return" && (ret._id || ret.returnNo) && (
                                             <button
                                                 type="button"
-                                                onClick={() => setSettleSupplierTarget(ret)}
-                                                className="btn btn-xs h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer print:hidden"
+                                                onClick={() => setSendSupplierTarget(ret)}
+                                                className="btn btn-xs h-7 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold gap-1 cursor-pointer print:hidden"
                                             >
-                                                <RotateCcw size={11} />
-                                                Return to Supplier
+                                                <Send size={11} />
+                                                Send to Supplier
                                             </button>
+                                        )}
+                                        {ret.status === "sent_to_supplier" && (ret._id || ret.returnNo) && (
+                                            <div className="flex items-center gap-1.5 print:hidden">
+                                                {(ret.productIdStr || ret.items?.[0]?.productId) && (
+                                                    <Link
+                                                        href={`/new-purchase?productId=${encodeURIComponent(
+                                                            ret.productIdStr || ret.items?.[0]?.productId
+                                                        )}${
+                                                            ret.supplierIdStr || ret.supplierId
+                                                                ? `&supplierId=${encodeURIComponent(ret.supplierIdStr || ret.supplierId)}`
+                                                                : ""
+                                                        }`}
+                                                        className="btn btn-xs h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1"
+                                                    >
+                                                        <ShoppingCart size={11} />
+                                                        Take Back
+                                                    </Link>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSettleSupplierTarget(ret)}
+                                                    className="btn btn-xs h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer"
+                                                >
+                                                    <RotateCcw size={11} />
+                                                    Refund/Loss
+                                                </button>
+                                            </div>
                                         )}
                                         <span className="font-mono font-bold text-rose-600 tabular-nums">
                                             {ret.customerAction === "replace"
@@ -1949,8 +1980,15 @@ export default function SaleDetailsPage() {
                     ]);
                 }}
             />
+            <SendToSupplierModal
+                key={sendSupplierTarget ? `sale-send-${sendSupplierTarget._id || sendSupplierTarget.returnNo}` : "sale-send-closed"}
+                isOpen={Boolean(sendSupplierTarget)}
+                onClose={() => setSendSupplierTarget(null)}
+                initialRecord={sendSupplierTarget}
+                onSent={() => refetch()}
+            />
             <SettleSupplierReturnModal
-                key={settleSupplierTarget ? `sale-det-${settleSupplierTarget._id}` : "sale-det-closed"}
+                key={settleSupplierTarget ? `sale-det-${settleSupplierTarget._id || settleSupplierTarget.returnNo}` : "sale-det-closed"}
                 isOpen={Boolean(settleSupplierTarget)}
                 onClose={() => setSettleSupplierTarget(null)}
                 returnRecord={settleSupplierTarget}

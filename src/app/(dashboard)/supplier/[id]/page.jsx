@@ -31,6 +31,7 @@ import {
     RefreshCw,
     RotateCcw,
     Search,
+    Send,
     ShoppingCart,
     Smartphone,
     Truck,
@@ -41,6 +42,7 @@ import {
 import axiosInstance from "@/app/lib/axiosInstance";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditSupplier from "../EditSupplier";
+import SendToSupplierModal from "@/Components/Modals/SendToSupplierModal";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
 import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
 import SupplierPaymentVoucherModal, { getPaymentTypeMeta } from "@/Components/Modals/SupplierPaymentVoucherModal";
@@ -76,6 +78,7 @@ export default function SupplierDetailsPage() {
     const [productSearch, setProductSearch] = useState("");
     const [purchaseSearch, setPurchaseSearch] = useState("");
     const [expandedPurchases, setExpandedPurchases] = useState({});
+    const [sendModalTarget, setSendModalTarget] = useState(null);
     const [settleModalTarget, setSettleModalTarget] = useState(null);
     const [payDueTarget, setPayDueTarget] = useState(null);
     const [paymentTypeFilter, setPaymentTypeFilter] = useState("all"); // 'all' | 'due_payments' | 'initial_purchase_payment'
@@ -100,13 +103,27 @@ export default function SupplierDetailsPage() {
         totalInvestment: 0,
         totalPaid: 0,
         totalDue: 0,
+        pendingInShopUnits: 0,
+        sentToSupplierUnits: 0,
         pendingReturnUnits: 0,
         pendingReturnValue: 0,
+        totalSendingCost: 0,
         settledReturnUnits: 0,
     };
     const pendingReturns = useMemo(
         () => (Array.isArray(data?.pendingReturns) ? data.pendingReturns : []),
         [data]
+    );
+    const sentReturns = useMemo(
+        () => (Array.isArray(data?.sentReturns) ? data.sentReturns : []),
+        [data]
+    );
+    const activeSupplierReturns = useMemo(
+        () =>
+            Array.isArray(data?.activeSupplierReturns)
+                ? data.activeSupplierReturns
+                : [...pendingReturns, ...sentReturns],
+        [data, pendingReturns, sentReturns]
     );
     const returnHistory = useMemo(
         () => (Array.isArray(data?.returnHistory) ? data.returnHistory : []),
@@ -447,7 +464,7 @@ export default function SupplierDetailsPage() {
                     { id: "all", label: "All Overview" },
                     {
                         id: "returns",
-                        label: `Supplier Returns (${pendingReturns.length} Pending)`,
+                        label: `Supplier Returns (${activeSupplierReturns.length} Active)`,
                     },
                     { id: "products", label: `Current Products (${products.length})` },
                     { id: "purchases", label: `Purchase History (${purchases.length})` },
@@ -471,9 +488,9 @@ export default function SupplierDetailsPage() {
                 })}
             </div>
 
-            {/* SECTION 1: Pending Supplier Returns & Settled History */}
+            {/* SECTION 1: Pending Send & Sent to Supplier Returns & History */}
             {(activeSectionTab === "all" || activeSectionTab === "returns") &&
-                (pendingReturns.length > 0 ||
+                (activeSupplierReturns.length > 0 ||
                     returnHistory.length > 0 ||
                     activeSectionTab === "returns") && (
                     <section className="bg-white border border-amber-200 rounded-2xl shadow-2xs overflow-hidden">
@@ -484,23 +501,44 @@ export default function SupplierDetailsPage() {
                                 </div>
                                 <div>
                                     <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                                        Damaged Products Pending Return to {supplier.name}
+                                        Damaged Products — {supplier.name}
                                     </h2>
                                     <p className="text-xs text-slate-600">
-                                        Total have to return:{" "}
-                                        <strong className="text-amber-800">
-                                            {stats.pendingReturnUnits}{" "}
-                                            {stats.pendingReturnUnits === 1 ? "unit" : "units"}
-                                        </strong>{" "}
-                                        ({fmt(stats.pendingReturnValue)} purchase value)
+                                        In shop (Pending Send):{" "}
+                                        <strong className="text-amber-800">{stats.pendingInShopUnits ?? pendingReturns.length}</strong>
+                                        {" • "}Sent to supplier:{" "}
+                                        <strong className="text-indigo-700">{stats.sentToSupplierUnits ?? sentReturns.length}</strong>
+                                        {" • "}Claim value:{" "}
+                                        <strong className="text-slate-900">{fmt(stats.pendingReturnValue)}</strong>
+                                        {Number(stats.totalSendingCost) > 0 && (
+                                            <span className="text-amber-800 font-semibold">
+                                                {" "}• Sending Cost: {fmt(stats.totalSendingCost)}
+                                            </span>
+                                        )}
                                     </p>
                                 </div>
                             </div>
+
+                            {pendingReturns.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setSendModalTarget({
+                                            initialRecords: pendingReturns,
+                                            defaultSupplierId: supplier._id,
+                                        })
+                                    }
+                                    className="btn btn-xs h-8 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold gap-1.5 cursor-pointer"
+                                >
+                                    <Send size={13} />
+                                    Send to Supplier ({pendingReturns.length})
+                                </button>
+                            )}
                         </div>
 
-                        {pendingReturns.length === 0 ? (
+                        {activeSupplierReturns.length === 0 ? (
                             <div className="p-6 text-center text-xs text-slate-500">
-                                No pending damaged returns waiting for this supplier right now.
+                                No pending or sent damaged returns for this supplier right now.
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
@@ -518,7 +556,7 @@ export default function SupplierDetailsPage() {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
-                                        {pendingReturns.map((ret) => {
+                                        {activeSupplierReturns.map((ret) => {
                                             const qty = Math.max(
                                                 1,
                                                 Number(ret.pendingQuantity ?? ret.quantity) || 1
@@ -527,11 +565,21 @@ export default function SupplierDetailsPage() {
                                                 Number(ret.unitPurchasePrice || ret.unitCostPrice) ||
                                                 0;
                                             const imeis = Array.isArray(ret.imeis) ? ret.imeis : [];
+                                            const isPendingSend = ret.status === "pending_supplier_return";
+                                            const isSent = ret.status === "sent_to_supplier";
+                                            const sendCost = Number(ret.sendingCost) || 0;
+                                            const takeBackHref = ret.productIdStr
+                                                ? `/new-purchase?productId=${encodeURIComponent(ret.productIdStr)}&supplierId=${encodeURIComponent(supplier._id)}`
+                                                : `/new-purchase?supplierId=${encodeURIComponent(supplier._id)}`;
 
                                             return (
                                                 <tr
                                                     key={ret._id || ret.returnNo}
-                                                    className="bg-amber-50/25 hover:bg-amber-50/60 transition-colors"
+                                                    className={`transition-colors ${
+                                                        isSent
+                                                            ? "bg-indigo-50/25 hover:bg-indigo-50/60"
+                                                            : "bg-amber-50/25 hover:bg-amber-50/60"
+                                                    }`}
                                                 >
                                                     <td className="font-mono font-bold text-slate-800">
                                                         {ret.returnNo}
@@ -580,6 +628,11 @@ export default function SupplierDetailsPage() {
                                                                 {fmt(uCost)}/pc
                                                             </div>
                                                         )}
+                                                        {sendCost > 0 && (
+                                                            <div className="text-[10px] text-amber-700 font-semibold">
+                                                                +{fmt(sendCost)} sending
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="max-w-[200px]">
                                                         <div className="truncate font-medium text-slate-700">
@@ -595,17 +648,49 @@ export default function SupplierDetailsPage() {
                                                         )}
                                                     </td>
                                                     <td>
-                                                        <ReturnStatusBadge status={ret.status} />
+                                                        <div className="space-y-0.5">
+                                                            <ReturnStatusBadge status={ret.status} />
+                                                            {ret.supplierDispatch?.dispatchNo && (
+                                                                <div className="font-mono text-[10px] text-indigo-600">
+                                                                    {ret.supplierDispatch.dispatchNo}
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </td>
                                                     <td className="text-right">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSettleModalTarget(ret)}
-                                                            className="btn btn-xs h-7 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer"
-                                                        >
-                                                            <RotateCcw size={12} />
-                                                            Return
-                                                        </button>
+                                                        {isPendingSend ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setSendModalTarget({
+                                                                        initialRecord: ret,
+                                                                        defaultSupplierId: supplier._id,
+                                                                    })
+                                                                }
+                                                                className="btn btn-xs h-7 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold gap-1 cursor-pointer"
+                                                            >
+                                                                <Send size={12} />
+                                                                Send
+                                                            </button>
+                                                        ) : isSent ? (
+                                                            <div className="inline-flex items-center gap-1.5">
+                                                                <Link
+                                                                    href={takeBackHref}
+                                                                    className="btn btn-xs h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1"
+                                                                >
+                                                                    <ShoppingCart size={11} />
+                                                                    Take Back
+                                                                </Link>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setSettleModalTarget(ret)}
+                                                                    className="btn btn-xs h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer"
+                                                                >
+                                                                    <RotateCcw size={11} />
+                                                                    Refund/Loss
+                                                                </button>
+                                                            </div>
+                                                        ) : null}
                                                     </td>
                                                 </tr>
                                             );
@@ -1336,6 +1421,21 @@ export default function SupplierDetailsPage() {
                     refetch={refetch}
                 />
             )}
+
+            {/* Send to Supplier Modal (Step 2) */}
+            <SendToSupplierModal
+                key={
+                    sendModalTarget
+                        ? `sup-send-${sendModalTarget.initialRecord?._id || sendModalTarget.initialRecords?.[0]?._id || supplier._id}`
+                        : "sup-send-closed"
+                }
+                isOpen={Boolean(sendModalTarget)}
+                onClose={() => setSendModalTarget(null)}
+                initialRecord={sendModalTarget?.initialRecord || null}
+                initialRecords={sendModalTarget?.initialRecords || null}
+                defaultSupplierId={sendModalTarget?.defaultSupplierId || supplier._id}
+                onSent={() => refetch()}
+            />
 
             {/* Settle Pending Supplier Return Modal */}
             <SettleSupplierReturnModal

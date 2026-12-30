@@ -1,8 +1,8 @@
 'use client'
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
 import { useSession } from '@/app/lib/auth-client';
-import { ArrowLeft, Check, ChevronDown, Plus, RefreshCw, RotateCcw, Save, Scan, Search, Smartphone, Barcode, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, ChevronDown, Lock, Plus, RefreshCw, RotateCcw, Save, Scan, Search, Smartphone, Barcode, Truck, Unlock, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +11,8 @@ import showSwal from '@/utils/showSwal';
 import { getDhakaDateStr } from '@/utils/dhakaDate';
 import AddSupplier from '../supplier/AddSupplier';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
+
+const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
 const NewPurchaseContent = () => {
     // -------------------------------------------------------------
@@ -21,16 +23,24 @@ const NewPurchaseContent = () => {
     const [includeShippingInTotal, setIncludeShippingInTotal] = useState(false);
     const [includeExtraInTotal, setIncludeExtraInTotal] = useState(false);
     const [rowPrices, setRowPrices] = useState({});       // { [comboKey]: price }
+    const [rowRetailPrices, setRowRetailPrices] = useState({}); // { [comboKey]: retailPrice }
+    const [rowMrps, setRowMrps] = useState({});               // { [comboKey]: mrp }
     const [rowQuantities, setRowQuantities] = useState({}); // { [comboKey]: qty }
+    const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
+    const [bulkPrices, setBulkPrices] = useState({ purchasePrice: "", retailPrice: "", mrp: "" });
+    const selectAllRef = useRef(null);
     const [paidAmount, setPaidAmount] = useState("");      // user-entered paid amount
     const [paymentMethod, setPaymentMethod] = useState("Cash");
     const [paymentNote, setPaymentNote] = useState("");
 
     const router = useRouter();
+    const queryClient = useQueryClient();
     const { data: session } = useSession();
     const searchParams = useSearchParams();
     const urlProductId = searchParams.get("productId");
+    const urlSupplierId = searchParams.get("supplierId");
     const appliedUrlProductIdRef = useRef(null);
+    const appliedUrlSupplierIdRef = useRef(null);
     const handleSelectProductRef = useRef(null);
     const [submitting, setSubmitting] = useState(false);
 
@@ -78,15 +88,19 @@ const NewPurchaseContent = () => {
     const [activeComboModal, setActiveComboModal] = useState("");
     const [IMEIs, setIMEIs] = useState([]);
     const [settlePendingTarget, setSettlePendingTarget] = useState(null);
+    const [takeBackOverrides, setTakeBackOverrides] = useState({});   // { [comboKey]: boolean }
+    const [unlockedPriceRows, setUnlockedPriceRows] = useState({});   // { [comboKey]: boolean }
+    const [unlockModalComboKey, setUnlockModalComboKey] = useState(null);
 
-    // Fetch pending damaged supplier returns when BOTH Target Product & Supplier are selected
+    // Fetch strictly `sent_to_supplier` items when BOTH Target Product & Supplier are selected (Step 3)
     const { data: pendingReturnData, refetch: refetchPendingReturns } = useQuery({
-        queryKey: ["pending-returns-by-product", selectedProduct?._id || "", selectedSupplierId || ""],
+        queryKey: ["pending-returns-by-product", selectedProduct?._id || "", selectedSupplierId || "", "sent_to_supplier"],
         queryFn: async () => {
             const { data } = await axiosInstance.get("/returns/pending-by-product", {
                 params: {
                     productId: selectedProduct._id,
                     supplierId: selectedSupplierId,
+                    status: "sent_to_supplier",
                 },
             });
             return data;
@@ -94,7 +108,7 @@ const NewPurchaseContent = () => {
         enabled: Boolean(selectedProduct?._id && selectedSupplierId),
     });
 
-    // Map pending supplier return info by variant combination key / title
+    // Map `sent_to_supplier` return info by variant combination key / title
     const pendingByComboMap = useMemo(() => {
         const map = new Map();
         for (const v of pendingReturnData?.variants || []) {
@@ -105,43 +119,231 @@ const NewPurchaseContent = () => {
         return map;
     }, [pendingReturnData, isSimpleProduct]);
 
+    const findPendingInfo = (comboKey) => (
+        pendingByComboMap.get(comboKey.toLowerCase()) ||
+        pendingByComboMap.get(comboKey.split(",").join(" / ").toLowerCase()) ||
+        null
+    );
+
+    const isRowTakingBack = (comboKey) => {
+        const info = findPendingInfo(comboKey);
+        return Boolean(info && info.pendingQty > 0 && takeBackOverrides[comboKey] !== false);
+    };
+
+    const isRowPriceLocked = (comboKey) => (
+        isRowTakingBack(comboKey) && !unlockedPriceRows[comboKey]
+    );
+
     const getEffectiveRowPrice = (comboKey) => {
+        if (isRowPriceLocked(comboKey)) {
+            const info = findPendingInfo(comboKey);
+            return info && Number(info.prevPurchasePrice) > 0 ? String(info.prevPurchasePrice) : "0";
+        }
         if (rowPrices[comboKey] !== undefined) return rowPrices[comboKey];
-        const pendingInfo =
-            pendingByComboMap.get(comboKey.toLowerCase()) ||
-            pendingByComboMap.get(comboKey.split(",").join(" / ").toLowerCase());
+        const pendingInfo = findPendingInfo(comboKey);
         if (pendingInfo && Number(pendingInfo.prevPurchasePrice) > 0) {
             return String(pendingInfo.prevPurchasePrice);
         }
         return "";
     };
 
-    // Live Subtotal (sum of purchasePrice * quantity across all combinations)
-    const subtotal = combinations.reduce((sum, combo) => {
-        const key = combo.join(",");
-        const price = Number(getEffectiveRowPrice(key)) || 0;
-        const qty = hasIMEI
-            ? (IMEIs.find(obj => obj[key])?.[key]?.length || 0)
-            : (Number(rowQuantities[key]) || 0);
-        return sum + (price * qty);
-    }, 0);
+    const getEffectiveRetailPrice = (comboKey) => {
+        if (rowRetailPrices[comboKey] !== undefined) return rowRetailPrices[comboKey];
+        const pendingInfo = findPendingInfo(comboKey);
+        if (pendingInfo && Number(pendingInfo.retailPrice) > 0) {
+            return String(pendingInfo.retailPrice);
+        }
+        return "";
+    };
 
-    // Grand Total (Goods + optionally included Shipping & Extra Cost)
+    const getEffectiveMrp = (comboKey) => {
+        if (rowMrps[comboKey] !== undefined) return rowMrps[comboKey];
+        const pendingInfo = findPendingInfo(comboKey);
+        if (pendingInfo && Number(pendingInfo.mrp) > 0) {
+            return String(pendingInfo.mrp);
+        }
+        return "";
+    };
+
+    const getEffectiveRowQtyInput = (comboKey) => {
+        if (rowQuantities[comboKey] !== undefined) return rowQuantities[comboKey];
+        if (isRowTakingBack(comboKey)) {
+            const info = findPendingInfo(comboKey);
+            if (info && info.pendingQty > 0) return String(info.pendingQty);
+        }
+        return "";
+    };
+
+    const getNumericRowQty = (comboKey) => {
+        if (hasIMEI) {
+            return IMEIs.find((obj) => obj[comboKey])?.[comboKey]?.length || 0;
+        }
+        const raw = getEffectiveRowQtyInput(comboKey);
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+    };
+
+    // Compute exact FIFO already-paid replacement credit, sending extra cost, and price diff for a variant row
+    const computeRowMetrics = (comboKey) => {
+        const info = findPendingInfo(comboKey);
+        const hasSentReturn = Boolean(info && info.pendingQty > 0);
+        const takingBack = hasSentReturn && takeBackOverrides[comboKey] !== false;
+        const locked = takingBack && !unlockedPriceRows[comboKey];
+        const qty = getNumericRowQty(comboKey);
+        const sentQty = hasSentReturn ? Number(info.pendingQty) || 0 : 0;
+        const repQty = takingBack ? Math.min(qty, sentQty) : 0;
+        const newBuyQty = Math.max(0, qty - repQty);
+
+        let alreadyPaidForRep = 0;
+        let sendingExtraForRep = 0;
+        if (repQty > 0 && Array.isArray(info?.records)) {
+            let need = repQty;
+            for (const rec of info.records) {
+                if (need <= 0) break;
+                const recPending = Math.max(1, Number(rec.pendingQuantity ?? rec.quantity) || 1);
+                const take = Math.min(need, recPending);
+                const uPrice = Number(rec.unitPurchasePrice || rec.unitCostPrice) || 0;
+                const remSend = Math.round(Math.max(0, Number(rec.remainingSendingCost ?? rec.sendingCost) || 0));
+                const shareSend = take >= recPending ? remSend : Math.round((remSend * take) / recPending);
+                alreadyPaidForRep = round2(alreadyPaidForRep + take * uPrice);
+                sendingExtraForRep += shareSend;
+                need -= take;
+            }
+        }
+
+        const prevUnitPrice = repQty > 0
+            ? round2(alreadyPaidForRep / repQty)
+            : (Number(info?.prevPurchasePrice) || 0);
+        const effectiveUnitPrice = locked
+            ? prevUnitPrice
+            : (Number(getEffectiveRowPrice(comboKey)) || 0);
+
+        const grossRowCost = round2(qty * effectiveUnitPrice);
+        const priceDiffPerUnit = locked ? 0 : round2(effectiveUnitPrice - prevUnitPrice);
+        const priceDiffTotal = locked ? 0 : round2(repQty * effectiveUnitPrice - alreadyPaidForRep);
+        const rowPayable = round2(grossRowCost - alreadyPaidForRep);
+
+        return {
+            info,
+            hasSentReturn,
+            takingBack,
+            locked,
+            qty,
+            sentQty,
+            repQty,
+            newBuyQty,
+            prevUnitPrice,
+            effectiveUnitPrice,
+            alreadyPaidForRep,
+            sendingExtraForRep,
+            grossRowCost,
+            priceDiffPerUnit,
+            priceDiffTotal,
+            rowPayable,
+        };
+    };
+
+    // Row selection & bulk pricing derived state
+    const allComboKeys = combinations.map((c) => c.join(","));
+    const showBulkControls = !isSimpleProduct && combinations.length > 1;
+    const activeSelectedKeys = allComboKeys.filter((k) => selectedRowKeys.has(k));
+    const selectedCount = activeSelectedKeys.length;
+    const allSelected = showBulkControls && selectedCount === allComboKeys.length;
+    const someSelected = showBulkControls && selectedCount > 0 && !allSelected;
+
+    useEffect(() => {
+        if (selectAllRef.current) {
+            selectAllRef.current.indeterminate = someSelected;
+        }
+    }, [someSelected]);
+
+    const toggleSelectAllRows = () => {
+        setSelectedRowKeys(allSelected ? new Set() : new Set(allComboKeys));
+    };
+
+    const toggleRowSelection = (comboKey) => {
+        setSelectedRowKeys((prev) => {
+            const next = new Set(prev);
+            if (next.has(comboKey)) next.delete(comboKey);
+            else next.add(comboKey);
+            return next;
+        });
+    };
+
+    const clearRowSelection = () => setSelectedRowKeys(new Set());
+
+    const handleApplyBulkPrice = (field) => {
+        const raw = String(bulkPrices[field] ?? "").trim();
+        if (activeSelectedKeys.length === 0 || raw === "") return;
+        const num = Number(raw);
+        if (!Number.isFinite(num) || num < 0) return;
+
+        const setterMap = {
+            purchasePrice: setRowPrices,
+            retailPrice: setRowRetailPrices,
+            mrp: setRowMrps,
+        };
+        const setter = setterMap[field];
+        if (!setter) return;
+
+        let skippedLocked = 0;
+        setter((prev) => {
+            const next = { ...prev };
+            for (const key of activeSelectedKeys) {
+                if (field === "purchasePrice" && isRowPriceLocked(key)) {
+                    skippedLocked += 1;
+                    continue;
+                }
+                next[key] = raw;
+            }
+            return next;
+        });
+        if (skippedLocked > 0) {
+            toast("Skipped locked Paid replacement row(s). Double-click a row to unlock its price.");
+        }
+        setBulkPrices((prev) => ({ ...prev, [field]: "" }));
+    };
+
+    // Live Totals (Gross Goods Value vs Already Paid Replacement Credit vs Net Payable)
+    const liveTotals = combinations.reduce(
+        (acc, combo) => {
+            const m = computeRowMetrics(combo.join(","));
+            acc.grossGoodsSubtotal = round2(acc.grossGoodsSubtotal + m.grossRowCost);
+            acc.totalReplacementCredit = round2(acc.totalReplacementCredit + m.alreadyPaidForRep);
+            acc.totalReplacementUnits += m.repQty;
+            acc.totalReplacementPriceDiff = round2(acc.totalReplacementPriceDiff + m.priceDiffTotal);
+            acc.totalReturnSendingExtra += m.sendingExtraForRep;
+            acc.totalEnteredUnits += m.qty;
+            return acc;
+        },
+        {
+            grossGoodsSubtotal: 0,
+            totalReplacementCredit: 0,
+            totalReplacementUnits: 0,
+            totalReplacementPriceDiff: 0,
+            totalReturnSendingExtra: 0,
+            totalEnteredUnits: 0,
+        }
+    );
+
+    const hasAnyReplacementTakeBack = liveTotals.totalReplacementUnits > 0;
+    const rawPayableSubtotal = round2(liveTotals.grossGoodsSubtotal - liveTotals.totalReplacementCredit);
+    const subtotal = Math.max(0, rawPayableSubtotal);
+
+    // Grand Total (Payable Goods + optionally included Shipping & Extra Cost)
     const effectiveShippingInTotal = includeShippingInTotal ? (Number(shippingCost) || 0) : 0;
     const effectiveExtraInTotal = includeExtraInTotal ? (Number(extraCost) || 0) : 0;
-    const grandTotal = subtotal + effectiveShippingInTotal + effectiveExtraInTotal;
-    const totalEnteredUnits = combinations.reduce((sum, combo) => {
-        const key = combo.join(",");
-        const qty = hasIMEI
-            ? (IMEIs.find(obj => obj[key])?.[key]?.length || 0)
-            : (Number(rowQuantities[key]) || 0);
-        return sum + qty;
-    }, 0);
+    const rawGrandTotal = round2(rawPayableSubtotal + effectiveShippingInTotal + effectiveExtraInTotal);
+    const grandTotal = Math.max(0, rawGrandTotal);
+    const leftoverSupplierCredit = rawGrandTotal < 0 ? round2(Math.abs(rawGrandTotal)) : 0;
+    const totalEnteredUnits = liveTotals.totalEnteredUnits;
     const totalExtraFeesForProfit = Math.round(Math.max(0, (Number(shippingCost) || 0) + (Number(extraCost) || 0)));
 
     // Live Paid & Due Calculation
-    const currentPaid = paidAmount === "" ? 0 : (Number(paidAmount) || 0);
-    const dueAmount = Math.max(0, grandTotal - currentPaid);
+    const currentPaid = grandTotal === 0
+        ? 0
+        : (paidAmount === "" ? 0 : (Number(paidAmount) || 0));
+    const dueAmount = Math.max(0, round2(grandTotal - currentPaid));
 
     // Dynamic Payment Status
     const paymentStatus = grandTotal === 0 ? "paid" : (currentPaid >= grandTotal ? "paid" : (currentPaid > 0 ? "partial" : "due"));
@@ -200,7 +402,14 @@ const NewPurchaseContent = () => {
         setCombinations([]);
         setIMEIs([]);
         setRowPrices({});
+        setRowRetailPrices({});
+        setRowMrps({});
         setRowQuantities({});
+        setSelectedRowKeys(new Set());
+        setBulkPrices({ purchasePrice: "", retailPrice: "", mrp: "" });
+        setTakeBackOverrides({});
+        setUnlockedPriceRows({});
+        setUnlockModalComboKey(null);
         setPaidAmount("");
 
         if (!prod?._id) return;
@@ -249,6 +458,21 @@ const NewPurchaseContent = () => {
         return () => clearTimeout(timer);
     }, [urlProductId, productsName]);
 
+    // Pre-select supplier when navigated with ?supplierId=...
+    useEffect(() => {
+        if (!urlSupplierId || appliedUrlSupplierIdRef.current === urlSupplierId) return;
+        if (!Array.isArray(suppliersName) || suppliersName.length === 0) return;
+
+        const matchedSup = suppliersName.find((s) => String(s._id) === String(urlSupplierId));
+        if (!matchedSup) return;
+
+        const timer = setTimeout(() => {
+            appliedUrlSupplierIdRef.current = urlSupplierId;
+            setSelectedSupplierId(String(matchedSup._id));
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [urlSupplierId, suppliersName]);
+
     const handleClearProduct = () => {
         setSelectedProduct(null);
         setSearchQuery("");
@@ -256,7 +480,14 @@ const NewPurchaseContent = () => {
         setCombinations([]);
         setIMEIs([]);
         setRowPrices({});
+        setRowRetailPrices({});
+        setRowMrps({});
         setRowQuantities({});
+        setSelectedRowKeys(new Set());
+        setBulkPrices({ purchasePrice: "", retailPrice: "", mrp: "" });
+        setTakeBackOverrides({});
+        setUnlockedPriceRows({});
+        setUnlockModalComboKey(null);
         setPaidAmount("");
         setIsSimpleProduct(false);
         removedCombination.current = [];
@@ -274,10 +505,26 @@ const NewPurchaseContent = () => {
             delete copy[key];
             return copy;
         });
+        setRowRetailPrices(prev => {
+            const copy = { ...prev };
+            delete copy[key];
+            return copy;
+        });
+        setRowMrps(prev => {
+            const copy = { ...prev };
+            delete copy[key];
+            return copy;
+        });
         setRowQuantities(prev => {
             const copy = { ...prev };
             delete copy[key];
             return copy;
+        });
+        setSelectedRowKeys(prev => {
+            if (!prev.has(key)) return prev;
+            const next = new Set(prev);
+            next.delete(key);
+            return next;
         });
     };
 
@@ -437,7 +684,14 @@ const NewPurchaseContent = () => {
         setSelectedSupplierId("");
         setPurchaseDate(getDhakaDateStr());
         setRowPrices({});
+        setRowRetailPrices({});
+        setRowMrps({});
         setRowQuantities({});
+        setSelectedRowKeys(new Set());
+        setBulkPrices({ purchasePrice: "", retailPrice: "", mrp: "" });
+        setTakeBackOverrides({});
+        setUnlockedPriceRows({});
+        setUnlockModalComboKey(null);
         setPaidAmount("");
         setShippingCost(0);
         setExtraCost(0);
@@ -473,17 +727,17 @@ const NewPurchaseContent = () => {
             return;
         }
 
-        if (paidAmount === "" || paidAmount === null || paidAmount === undefined) {
+        if (grandTotal > 0 && (paidAmount === "" || paidAmount === null || paidAmount === undefined)) {
             toast.error("Paid amount is required and cannot be empty! (Enter 0 if unpaid)");
             return;
         }
 
-        if (Number(paidAmount) < 0) {
+        if (currentPaid < 0) {
             toast.error("Paid amount cannot be negative!");
             return;
         }
 
-        if (Number(paidAmount) > grandTotal) {
+        if (currentPaid > grandTotal) {
             toast.error(`Paid amount cannot exceed Grand Total (৳${grandTotal.toLocaleString()})!`);
             return;
         }
@@ -505,11 +759,13 @@ const NewPurchaseContent = () => {
         formData.productName = selectedProduct.name;
 
         const activeVariants = isSimpleProduct ? [] : variantAttributes.filter(v => getAttributeValues(v).length > 0);
+        const allowSkippingZeroRows = !isSimpleProduct && combinations.length > 1 && Number(pendingReturnData?.totalPendingUnits) > 0;
 
         const variants = [];
         for (let index = 0; index < combinations.length; index++) {
             const combination = combinations[index];
             const comboKey = combination.join(",");
+            const rowMetrics = computeRowMetrics(comboKey);
             const attributes = isSimpleProduct
                 ? []
                 : combination.map((val, i) => ({
@@ -520,50 +776,64 @@ const NewPurchaseContent = () => {
             const rowNum = index + 1;
             const title = isSimpleProduct ? "Standard Item" : combination.join(" / ");
 
-            const rawBarcode = (formData[`barcode${rowNum}`] || "").trim();
-            if (!rawBarcode) {
-                toast.error(`Barcode is required for ${title} (Row ${rowNum})!`);
-                return;
-            }
-
-            const rawPurchasePrice = rowPrices[comboKey] !== undefined && rowPrices[comboKey] !== ""
-                ? rowPrices[comboKey]
-                : formData[`purchasePrice${rowNum}`];
-            if (rawPurchasePrice === undefined || rawPurchasePrice === "" || isNaN(Number(rawPurchasePrice)) || Number(rawPurchasePrice) < 0) {
-                toast.error(`Purchase Price is required for ${title} (Row ${rowNum})!`);
-                return;
-            }
-
-            const rawRetailPrice = formData[`retailPrice${rowNum}`];
-            if (rawRetailPrice === undefined || rawRetailPrice === "" || isNaN(Number(rawRetailPrice)) || Number(rawRetailPrice) < 0) {
-                toast.error(`Retail Price is required for ${title} (Row ${rowNum})!`);
-                return;
-            }
-
-            const rawMrp = formData[`mrp${rowNum}`];
-            if (rawMrp === undefined || rawMrp === "" || isNaN(Number(rawMrp)) || Number(rawMrp) < 0) {
-                toast.error(`MRP is required for ${title} (Row ${rowNum})!`);
-                return;
-            }
-
             const imeiList = IMEIs.find(obj => obj[comboKey])?.[comboKey] || [];
             let quantity = 0;
 
             if (hasIMEI) {
-                if (imeiList.length === 0) {
+                quantity = imeiList.length;
+                if (quantity === 0) {
+                    if (allowSkippingZeroRows) {
+                        delete formData[`barcode${rowNum}`];
+                        delete formData[`purchasePrice${rowNum}`];
+                        delete formData[`retailPrice${rowNum}`];
+                        delete formData[`mrp${rowNum}`];
+                        delete formData[`quantity${rowNum}`];
+                        continue;
+                    }
                     toast.error(`Please add at least one IMEI for ${title} (Row ${rowNum})!`);
                     return;
                 }
-                quantity = imeiList.length;
             } else {
-                const rawQty = rowQuantities[comboKey] !== undefined && rowQuantities[comboKey] !== ""
-                    ? rowQuantities[comboKey]
-                    : formData[`quantity${rowNum}`];
+                const rawQty = getEffectiveRowQtyInput(comboKey) || formData[`quantity${rowNum}`];
+                if (allowSkippingZeroRows && (rawQty === undefined || rawQty === "" || Number(rawQty) === 0)) {
+                    delete formData[`barcode${rowNum}`];
+                    delete formData[`purchasePrice${rowNum}`];
+                    delete formData[`retailPrice${rowNum}`];
+                    delete formData[`mrp${rowNum}`];
+                    delete formData[`quantity${rowNum}`];
+                    continue;
+                }
                 if (rawQty === undefined || rawQty === "" || isNaN(Number(rawQty)) || Number(rawQty) <= 0) {
                     toast.error(`Quantity must be at least 1 for ${title} (Row ${rowNum})!`);
                     return;
                 }
                 quantity = Number(rawQty);
+            }
+
+            const rawBarcode = (formData[`barcode${rowNum}`] || rowMetrics.info?.barcode || "").trim();
+            if (!rawBarcode) {
+                toast.error(`Barcode is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const rawPurchasePrice = rowMetrics.locked
+                ? String(rowMetrics.prevUnitPrice)
+                : (getEffectiveRowPrice(comboKey) || formData[`purchasePrice${rowNum}`]);
+            if (rawPurchasePrice === undefined || rawPurchasePrice === "" || isNaN(Number(rawPurchasePrice)) || Number(rawPurchasePrice) < 0) {
+                toast.error(`Purchase Price is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const rawRetailPrice = getEffectiveRetailPrice(comboKey) || formData[`retailPrice${rowNum}`];
+            if (rawRetailPrice === undefined || rawRetailPrice === "" || isNaN(Number(rawRetailPrice)) || Number(rawRetailPrice) < 0) {
+                toast.error(`Retail Price is required for ${title} (Row ${rowNum})!`);
+                return;
+            }
+
+            const rawMrp = getEffectiveMrp(comboKey) || formData[`mrp${rowNum}`];
+            if (rawMrp === undefined || rawMrp === "" || isNaN(Number(rawMrp)) || Number(rawMrp) < 0) {
+                toast.error(`MRP is required for ${title} (Row ${rowNum})!`);
+                return;
             }
 
             delete formData[`barcode${rowNum}`];
@@ -582,6 +852,13 @@ const NewPurchaseContent = () => {
                 mrp: Number(rawMrp),
                 imeis: imeiList,
                 quantity,
+                ...(rowMetrics.takingBack && rowMetrics.repQty > 0
+                    ? {
+                        takeBackReplacement: true,
+                        requestedReplacementQty: rowMetrics.repQty,
+                        isPriceUnlocked: !rowMetrics.locked,
+                    }
+                    : {}),
             });
         }
 
@@ -635,6 +912,17 @@ const NewPurchaseContent = () => {
             if (!result.insertedId && !result.acknowledged) {
                 throw new Error("Failed to save purchase");
             }
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["returns-list"] }),
+                queryClient.invalidateQueries({ queryKey: ["pending-returns-by-product"] }),
+                queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+                queryClient.invalidateQueries({ queryKey: ["supplier-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["products"] }),
+                queryClient.invalidateQueries({ queryKey: ["product-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["products-for-pos"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
+            ]);
             toast.dismiss(toastId);
             resetFormPage(form);
             successSwal(result?.insertedId || result?._id);
@@ -732,7 +1020,18 @@ const NewPurchaseContent = () => {
                                 Supplier / Vendor <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex gap-2 items-center">
-                                <select required name="supplierId" value={selectedSupplierId} onChange={(e) => setSelectedSupplierId(e.target.value)} className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm">
+                                <select
+                                    required
+                                    name="supplierId"
+                                    value={selectedSupplierId}
+                                    onChange={(e) => {
+                                        setSelectedSupplierId(e.target.value);
+                                        setTakeBackOverrides({});
+                                        setUnlockedPriceRows({});
+                                        setUnlockModalComboKey(null);
+                                    }}
+                                    className="select w-full border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm"
+                                >
                                     <option value="">Select Supplier</option>
                                     {suppliersName?.map((sup) => (
                                         <option key={sup._id} value={sup._id}>{sup.name}</option>
@@ -827,7 +1126,19 @@ const NewPurchaseContent = () => {
                             </div>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {showBulkControls && selectedCount > 0 && (
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-700">
+                                    <span>{selectedCount} selected</span>
+                                    <button
+                                        type="button"
+                                        onClick={clearRowSelection}
+                                        className="text-blue-600 hover:text-blue-800 underline underline-offset-2 cursor-pointer"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            )}
                             <label className="btn btn-sm border-slate-300 text-slate-700 bg-white hover:bg-slate-100 gap-2 cursor-pointer">
                                 <input onChange={(e) => setHasIMEI(e.target.checked)} checked={hasIMEI} type="checkbox" name="hasImei" className="checkbox checkbox-sm" />
                                 <span className="text-xs font-semibold tracking-wide">TRACK IMEI</span>
@@ -863,25 +1174,32 @@ const NewPurchaseContent = () => {
                         </div>
                     )}
 
-                    {/* Pending Damaged Supplier Return Alert Banner */}
+                    {/* Step 3: Sent to Supplier Replacement Banner */}
                     {Number(pendingReturnData?.totalPendingUnits) > 0 && (
-                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950">
+                        <div className="rounded-xl border border-indigo-300 bg-indigo-50/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-indigo-950">
                             <div className="flex items-start sm:items-center gap-2">
-                                <RotateCcw size={15} className="text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+                                <Truck size={16} className="text-indigo-700 shrink-0 mt-0.5 sm:mt-0" />
                                 <span>
                                     <strong>{pendingReturnData.totalPendingUnits}</strong> damaged{" "}
-                                    {pendingReturnData.totalPendingUnits === 1 ? "unit is" : "units are"} pending return to this supplier for{" "}
-                                    <strong>{selectedProduct?.name}</strong>. Matching variant row(s) are highlighted in amber with previous purchase price auto-filled.
+                                    {pendingReturnData.totalPendingUnits === 1 ? "unit sent" : "units sent"} to this supplier for{" "}
+                                    <strong>{selectedProduct?.name}</strong>{" "}
+                                    {pendingReturnData.totalPendingUnits === 1 ? "is" : "are"} ready to take back!
+                                    {" "}Purchase price is locked as <strong>Paid (৳0 payable)</strong> — double-click the locked price to unlock if price changed.
+                                    {Number(pendingReturnData?.totalSendingCost) > 0 && (
+                                        <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px]">
+                                            Sending Extra Cost: +৳{Number(pendingReturnData.totalSendingCost).toLocaleString()}
+                                        </span>
+                                    )}
                                 </span>
                             </div>
                             {Array.isArray(pendingReturnData?.records) && pendingReturnData.records.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => setSettlePendingTarget(pendingReturnData.records)}
-                                    className="btn btn-xs h-7 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-bold gap-1 shrink-0 cursor-pointer"
+                                    className="btn btn-xs h-7 px-3 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 font-bold gap-1 shrink-0 cursor-pointer"
                                 >
                                     <RotateCcw size={11} />
-                                    Settle Return ({pendingReturnData.totalPendingUnits})
+                                    Refund / Refused Instead
                                 </button>
                             )}
                         </div>
@@ -890,13 +1208,61 @@ const NewPurchaseContent = () => {
                     <div className="overflow-x-auto">
                         <table className="table">
                             <thead>
-                                <tr className="text-xs text-slate-600 uppercase tracking-wide border-b border-slate-200 *:px-3">
+                                <tr className="text-xs text-slate-600 uppercase tracking-wide border-b border-slate-200 *:px-3 *:align-top">
+                                    {showBulkControls && (
+                                        <th className="w-10 text-center">
+                                            <input
+                                                ref={selectAllRef}
+                                                type="checkbox"
+                                                checked={allSelected}
+                                                onChange={toggleSelectAllRows}
+                                                aria-label="Select all variants"
+                                                className="checkbox checkbox-xs checkbox-primary mt-0.5"
+                                            />
+                                        </th>
+                                    )}
                                     <th>S/N</th>
                                     <th>Variant Combination</th>
                                     <th>Barcode <span className="text-rose-500">*</span></th>
-                                    <th>Purchase Price <span className="text-rose-500">*</span></th>
-                                    <th>Retail Price <span className="text-rose-500">*</span></th>
-                                    <th>MRP <span className="text-rose-500">*</span></th>
+                                    {[
+                                        { field: "purchasePrice", label: "Purchase Price" },
+                                        { field: "retailPrice", label: "Retail Price" },
+                                        { field: "mrp", label: "MRP" },
+                                    ].map(({ field, label }) => {
+                                        const rawVal = bulkPrices[field];
+                                        const isInvalid = rawVal === "" || Number.isNaN(Number(rawVal)) || Number(rawVal) < 0;
+                                        return (
+                                            <th key={field}>
+                                                <div className="flex flex-col gap-1.5">
+                                                    <span>{label} <span className="text-rose-500">*</span></span>
+                                                    {showBulkControls && (
+                                                        <div className="flex items-center gap-1 normal-case font-normal">
+                                                            <input
+                                                                type="number"
+                                                                step="0.01"
+                                                                min="0"
+                                                                placeholder="Bulk"
+                                                                value={rawVal}
+                                                                onChange={(e) => setBulkPrices((prev) => ({ ...prev, [field]: e.target.value }))}
+                                                                onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+                                                                aria-label={`Bulk ${label}`}
+                                                                className="input input-xs input-bordered border-slate-300 bg-white w-20 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleApplyBulkPrice(field)}
+                                                                disabled={selectedCount === 0 || isInvalid}
+                                                                title={selectedCount === 0 ? "Select at least one row first" : `Apply to ${selectedCount} selected row(s)`}
+                                                                className="btn btn-xs px-2 bg-blue-600 hover:bg-blue-700 text-white border-none disabled:bg-slate-200 disabled:text-slate-400 font-semibold"
+                                                            >
+                                                                Apply
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </th>
+                                        );
+                                    })}
                                     <th>QTY <span className="text-rose-500">*</span></th>
                                     {hasIMEI && <th>IMEI <span className="text-rose-500">*</span></th>}
                                     <th className="text-center">Action</th>
@@ -905,14 +1271,14 @@ const NewPurchaseContent = () => {
                             <tbody>
                                 {loadingVariants ? (
                                     <tr>
-                                        <td colSpan={hasIMEI ? 9 : 8} className="text-center py-8 text-slate-500">
+                                        <td colSpan={(hasIMEI ? 9 : 8) + (showBulkControls ? 1 : 0)} className="text-center py-8 text-slate-500">
                                             <span className="loading loading-spinner loading-md text-blue-600"></span>
                                             <p className="text-xs text-slate-400 mt-2">Fetching variant combinations for {selectedProduct?.name}...</p>
                                         </td>
                                     </tr>
                                 ) : combinations.length === 0 ? (
                                     <tr>
-                                        <td colSpan={hasIMEI ? 9 : 8} className="text-center py-6 text-xs text-slate-400">
+                                        <td colSpan={(hasIMEI ? 9 : 8) + (showBulkControls ? 1 : 0)} className="text-center py-6 text-xs text-slate-400">
                                             {selectedProduct
                                                 ? "This product has no variant combinations defined in the catalog."
                                                 : "Please select a target catalog product above to load combinations."}
@@ -922,22 +1288,43 @@ const NewPurchaseContent = () => {
                                     combinations.map((combination, index) => {
                                         const comboKey = combination.join(",");
                                         const IMEI = IMEIs.find(obj => obj[comboKey])?.[comboKey] || [];
-                                        const pendingInfo =
-                                            pendingByComboMap.get(comboKey.toLowerCase()) ||
-                                            pendingByComboMap.get(combination.join(" / ").toLowerCase()) ||
-                                            null;
-                                        const hasPendingReturn = Boolean(pendingInfo && pendingInfo.pendingQty > 0);
+                                        const rowMetrics = computeRowMetrics(comboKey);
+                                        const pendingInfo = rowMetrics.info;
+                                        const hasPendingReturn = rowMetrics.hasSentReturn;
+                                        const isTakingBack = rowMetrics.takingBack;
+                                        const isLocked = rowMetrics.locked;
                                         const effectivePriceValue = getEffectiveRowPrice(comboKey);
+                                        const isSelected = showBulkControls && selectedRowKeys.has(comboKey);
+                                        const allowZeroSkip = !isSimpleProduct && combinations.length > 1 && Number(pendingReturnData?.totalPendingUnits) > 0;
+                                        const rowHasQty = rowMetrics.qty > 0;
+                                        const requireRowFields = !allowZeroSkip || rowHasQty;
+                                        const diffUnits = Math.max(1, rowMetrics.repQty || rowMetrics.sentQty);
+                                        const displayDiffTotal = round2(rowMetrics.priceDiffPerUnit * diffUnits);
 
                                         return (
                                             <tr
                                                 key={comboKey}
                                                 className={`*:px-3 border-b transition-colors ${
-                                                    hasPendingReturn
-                                                        ? "bg-amber-50/85 hover:bg-amber-100/70 border-amber-200 border-l-4 border-l-amber-500"
-                                                        : "hover:bg-slate-50 border-slate-100"
+                                                    hasPendingReturn && isSelected
+                                                        ? "bg-indigo-100/80 hover:bg-indigo-100 border-indigo-300 border-l-4 border-l-blue-600"
+                                                        : hasPendingReturn
+                                                            ? "bg-indigo-50/75 hover:bg-indigo-50 border-indigo-200 border-l-4 border-l-indigo-500"
+                                                            : isSelected
+                                                                ? "bg-blue-50/70 hover:bg-blue-50 border-blue-200"
+                                                                : "hover:bg-slate-50 border-slate-100"
                                                 }`}
                                             >
+                                                {showBulkControls && (
+                                                    <td className="w-10 text-center">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={isSelected}
+                                                            onChange={() => toggleRowSelection(comboKey)}
+                                                            aria-label={`Select variant ${index + 1}`}
+                                                            className="checkbox checkbox-xs checkbox-primary"
+                                                        />
+                                                    </td>
+                                                )}
                                                 <th className="text-slate-500 font-normal">{index + 1}</th>
                                                 <td className="min-w-44">
                                                     <div className="space-y-1.5">
@@ -956,32 +1343,63 @@ const NewPurchaseContent = () => {
                                                         )}
 
                                                         {hasPendingReturn && (
-                                                            <div className="space-y-1">
+                                                            <div className="space-y-1.5">
                                                                 <div className="flex flex-wrap items-center gap-1.5">
-                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-950 border border-amber-400">
-                                                                        <RotateCcw size={10} />
-                                                                        {pendingInfo.pendingQty} Pending Supplier Return
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-300">
+                                                                        <Truck size={10} />
+                                                                        {pendingInfo.pendingQty} Sent to Supplier
                                                                     </span>
+                                                                    {Number(pendingInfo.totalSendingCost) > 0 && (
+                                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px]">
+                                                                            +৳{Number(pendingInfo.totalSendingCost).toLocaleString()} Extra
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-900 cursor-pointer select-none">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={isTakingBack}
+                                                                            onChange={(e) => {
+                                                                                const checked = e.target.checked;
+                                                                                setTakeBackOverrides((prev) => ({
+                                                                                    ...prev,
+                                                                                    [comboKey]: checked,
+                                                                                }));
+                                                                                if (!checked) {
+                                                                                    setUnlockedPriceRows((prev) => {
+                                                                                        const next = { ...prev };
+                                                                                        delete next[comboKey];
+                                                                                        return next;
+                                                                                    });
+                                                                                }
+                                                                            }}
+                                                                            className="checkbox checkbox-xs checkbox-primary rounded"
+                                                                        />
+                                                                        <span>Take back replacement</span>
+                                                                    </label>
                                                                     {Array.isArray(pendingInfo.records) && pendingInfo.records.length > 0 && (
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => setSettlePendingTarget(pendingInfo.records)}
-                                                                            className="px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold cursor-pointer"
+                                                                            className="text-[10px] font-semibold text-indigo-700 hover:underline cursor-pointer"
                                                                         >
-                                                                            Return Now
+                                                                            Refund/Refused?
                                                                         </button>
                                                                     )}
                                                                 </div>
+
                                                                 {Array.isArray(pendingInfo.pendingImeis) && pendingInfo.pendingImeis.length > 0 ? (
                                                                     <div className="flex flex-wrap gap-1">
                                                                         {pendingInfo.pendingImeis.map((im, i) => (
-                                                                            <span key={im.imei1 || i} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono text-[10px] text-amber-900">
+                                                                            <span key={im.imei1 || i} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-indigo-200 font-mono text-[10px] text-indigo-900">
                                                                                 <Smartphone size={9} /> {im.imei1}
                                                                             </span>
                                                                         ))}
                                                                     </div>
                                                                 ) : pendingInfo.barcode ? (
-                                                                    <div className="inline-flex items-center gap-1 font-mono text-[10px] text-amber-900">
+                                                                    <div className="inline-flex items-center gap-1 font-mono text-[10px] text-indigo-900">
                                                                         <Barcode size={10} /> {pendingInfo.barcode}
                                                                     </div>
                                                                 ) : null}
@@ -992,7 +1410,7 @@ const NewPurchaseContent = () => {
                                                 <td>
                                                     <input
                                                         key={`bar-${comboKey}-${pendingInfo?.barcode || "std"}`}
-                                                        required
+                                                        required={requireRowFields}
                                                         name={`barcode${index + 1}`}
                                                         defaultValue={pendingInfo?.barcode || ""}
                                                         type="text"
@@ -1000,27 +1418,113 @@ const NewPurchaseContent = () => {
                                                         className="input input-sm input-bordered border-slate-300 bg-white w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
                                                     />
                                                 </td>
-                                                <td>
-                                                    <input
-                                                        required
-                                                        name={`purchasePrice${index + 1}`}
-                                                        type="number"
-                                                        step="0.01"
-                                                        min="0"
-                                                        placeholder="0.00"
-                                                        value={effectivePriceValue}
-                                                        onChange={(e) => setRowPrices(prev => ({ ...prev, [comboKey]: e.target.value }))}
-                                                        className={`input input-sm input-bordered w-32 text-slate-800 focus:border-blue-400 focus:outline-none ${
-                                                            hasPendingReturn ? "bg-white border-amber-400 font-bold" : "border-slate-300"
-                                                        }`}
-                                                    />
+                                                <td className="min-w-44">
+                                                    {isTakingBack && isLocked ? (
+                                                        <div className="space-y-1">
+                                                            <input
+                                                                type="hidden"
+                                                                name={`purchasePrice${index + 1}`}
+                                                                value={String(rowMetrics.prevUnitPrice)}
+                                                            />
+                                                            <div
+                                                                onDoubleClick={() => setUnlockModalComboKey(comboKey)}
+                                                                title="Double-click to unlock and adjust replacement price"
+                                                                className="h-8 px-2.5 rounded-lg bg-emerald-50/90 border border-emerald-300 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-emerald-100/70 transition-colors"
+                                                            >
+                                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                                    <Lock size={12} className="text-emerald-700 shrink-0" />
+                                                                    <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wide shrink-0">
+                                                                        Paid
+                                                                    </span>
+                                                                    <span className="font-mono text-xs font-bold text-emerald-900 truncate">
+                                                                        ৳{rowMetrics.prevUnitPrice.toLocaleString()}
+                                                                    </span>
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setUnlockModalComboKey(comboKey)}
+                                                                    title="Unlock price"
+                                                                    className="text-emerald-700 hover:text-emerald-900 p-0.5 cursor-pointer shrink-0"
+                                                                >
+                                                                    <Unlock size={12} />
+                                                                </button>
+                                                            </div>
+                                                            <p className="text-[10px] text-slate-500 leading-tight">
+                                                                Payable: <strong className="text-emerald-700">৳0</strong> • Double-click to unlock
+                                                            </p>
+                                                        </div>
+                                                    ) : isTakingBack && !isLocked ? (
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-1">
+                                                                <input
+                                                                    required={requireRowFields}
+                                                                    name={`purchasePrice${index + 1}`}
+                                                                    type="number"
+                                                                    step="0.01"
+                                                                    min="0"
+                                                                    placeholder="0.00"
+                                                                    value={effectivePriceValue}
+                                                                    onChange={(e) => setRowPrices(prev => ({ ...prev, [comboKey]: e.target.value }))}
+                                                                    className="input input-sm input-bordered w-28 bg-white border-indigo-400 font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    title="Reset to past price & lock"
+                                                                    onClick={() => {
+                                                                        setUnlockedPriceRows((prev) => {
+                                                                            const next = { ...prev };
+                                                                            delete next[comboKey];
+                                                                            return next;
+                                                                        });
+                                                                        setRowPrices((prev) => {
+                                                                            const next = { ...prev };
+                                                                            delete next[comboKey];
+                                                                            return next;
+                                                                        });
+                                                                    }}
+                                                                    className="btn btn-xs h-8 px-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer"
+                                                                >
+                                                                    <Lock size={12} />
+                                                                </button>
+                                                            </div>
+                                                            {rowMetrics.priceDiffPerUnit > 0 ? (
+                                                                <p className="text-[10px] font-bold text-rose-600 leading-tight tabular-nums">
+                                                                    Extra Cost: +৳{Math.abs(displayDiffTotal).toLocaleString()}
+                                                                    {diffUnits > 1 ? ` (+৳${rowMetrics.priceDiffPerUnit.toLocaleString()}/pc)` : ""}
+                                                                    {" "}vs ৳{rowMetrics.prevUnitPrice.toLocaleString()}
+                                                                </p>
+                                                            ) : rowMetrics.priceDiffPerUnit < 0 ? (
+                                                                <p className="text-[10px] font-bold text-emerald-700 leading-tight tabular-nums">
+                                                                    Profit / Credit: +৳{Math.abs(displayDiffTotal).toLocaleString()}
+                                                                    {diffUnits > 1 ? ` (-৳${Math.abs(rowMetrics.priceDiffPerUnit).toLocaleString()}/pc)` : ""}
+                                                                    {" "}vs ৳{rowMetrics.prevUnitPrice.toLocaleString()}
+                                                                </p>
+                                                            ) : (
+                                                                <p className="text-[10px] text-slate-500 leading-tight">
+                                                                    Same as past price (৳{rowMetrics.prevUnitPrice.toLocaleString()}) • Payable: ৳0
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <input
+                                                            required={requireRowFields}
+                                                            name={`purchasePrice${index + 1}`}
+                                                            type="number"
+                                                            step="0.01"
+                                                            min="0"
+                                                            placeholder="0.00"
+                                                            value={effectivePriceValue}
+                                                            onChange={(e) => setRowPrices(prev => ({ ...prev, [comboKey]: e.target.value }))}
+                                                            className="input input-sm input-bordered w-32 border-slate-300 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                        />
+                                                    )}
                                                 </td>
                                                 <td>
                                                     <input
-                                                        key={`ret-${comboKey}-${pendingInfo?.retailPrice || "std"}`}
-                                                        required
+                                                        required={requireRowFields}
                                                         name={`retailPrice${index + 1}`}
-                                                        defaultValue={pendingInfo?.retailPrice > 0 ? pendingInfo.retailPrice : ""}
+                                                        value={getEffectiveRetailPrice(comboKey)}
+                                                        onChange={(e) => setRowRetailPrices(prev => ({ ...prev, [comboKey]: e.target.value }))}
                                                         type="number"
                                                         step="0.01"
                                                         min="0"
@@ -1030,10 +1534,10 @@ const NewPurchaseContent = () => {
                                                 </td>
                                                 <td>
                                                     <input
-                                                        key={`mrp-${comboKey}-${pendingInfo?.mrp || "std"}`}
-                                                        required
+                                                        required={requireRowFields}
                                                         name={`mrp${index + 1}`}
-                                                        defaultValue={pendingInfo?.mrp > 0 ? pendingInfo.mrp : ""}
+                                                        value={getEffectiveMrp(comboKey)}
+                                                        onChange={(e) => setRowMrps(prev => ({ ...prev, [comboKey]: e.target.value }))}
                                                         type="number"
                                                         step="0.01"
                                                         min="0"
@@ -1046,13 +1550,13 @@ const NewPurchaseContent = () => {
                                                         <input key="imei-qty" name={`quantity${index + 1}`} value={IMEI.length} type="number" min="0" readOnly className="input input-sm input-bordered w-20 bg-blue-50 font-bold text-blue-700 border-blue-200 cursor-not-allowed focus:outline-none" />
                                                     ) : (
                                                         <input
-                                                            required
+                                                            required={requireRowFields}
                                                             key="manual-qty"
                                                             name={`quantity${index + 1}`}
-                                                            value={rowQuantities[combination.join(",")] ?? ""}
-                                                            onChange={(e) => setRowQuantities(prev => ({ ...prev, [combination.join(",")]: e.target.value }))}
+                                                            value={getEffectiveRowQtyInput(comboKey)}
+                                                            onChange={(e) => setRowQuantities(prev => ({ ...prev, [comboKey]: e.target.value }))}
                                                             type="number"
-                                                            min="1"
+                                                            min={allowZeroSkip ? "0" : "1"}
                                                             placeholder="0"
                                                             className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-blue-400 focus:outline-none"
                                                         />
@@ -1210,15 +1714,18 @@ const NewPurchaseContent = () => {
                                     <div className="relative flex items-center">
                                         <span className="absolute left-3.5 text-sm font-bold text-slate-400 select-none">৳</span>
                                         <input
-                                            required
+                                            required={grandTotal > 0}
                                             name="paidAmount"
                                             type="number"
                                             step="0.01"
                                             min="0"
-                                            placeholder="0.00"
-                                            value={paidAmount}
+                                            disabled={grandTotal === 0}
+                                            placeholder={grandTotal === 0 ? "0 (Already Paid)" : "0.00"}
+                                            value={grandTotal === 0 ? "0" : paidAmount}
                                             onChange={(e) => setPaidAmount(e.target.value)}
-                                            className="w-full input pl-8 border-slate-300 focus:border-blue-400 focus:outline-none text-slate-900 text-sm font-bold"
+                                            className={`w-full input pl-8 border-slate-300 focus:border-blue-400 focus:outline-none text-sm font-bold ${
+                                                grandTotal === 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "text-slate-900"
+                                            }`}
                                         />
                                     </div>
                                 </div>
@@ -1252,9 +1759,59 @@ const NewPurchaseContent = () => {
                         {/* Right Side: Line-by-Line Breakdown Summary Card */}
                         <div className="bg-slate-50/90 rounded-2xl border border-slate-200 p-5 space-y-3.5">
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-slate-500 font-medium">Subtotal (Goods)</span>
-                                <span className="font-semibold text-slate-800">৳{subtotal.toLocaleString()}</span>
+                                <span className="text-slate-500 font-medium">
+                                    {hasAnyReplacementTakeBack ? "Goods Stock Value" : "Subtotal (Goods)"}
+                                </span>
+                                <span className="font-semibold text-slate-800">
+                                    ৳{liveTotals.grossGoodsSubtotal.toLocaleString()}
+                                </span>
                             </div>
+
+                            {hasAnyReplacementTakeBack && (
+                                <>
+                                    <div className="flex items-center justify-between text-sm">
+                                        <span className="text-emerald-700 font-medium">
+                                            Already Paid ({liveTotals.totalReplacementUnits} Replacement{" "}
+                                            {liveTotals.totalReplacementUnits === 1 ? "Unit" : "Units"})
+                                        </span>
+                                        <span className="font-bold text-emerald-700">
+                                            -৳{liveTotals.totalReplacementCredit.toLocaleString()}
+                                        </span>
+                                    </div>
+
+                                    {liveTotals.totalReplacementPriceDiff !== 0 && (
+                                        <div className="flex items-center justify-between text-xs">
+                                            <span
+                                                className={
+                                                    liveTotals.totalReplacementPriceDiff > 0
+                                                        ? "text-rose-600 font-semibold"
+                                                        : "text-emerald-700 font-semibold"
+                                                }
+                                            >
+                                                {liveTotals.totalReplacementPriceDiff > 0
+                                                    ? "Replacement Extra Cost (Price Increase)"
+                                                    : "Replacement Price Credit / Profit"}
+                                            </span>
+                                            <span
+                                                className={`font-mono font-bold ${
+                                                    liveTotals.totalReplacementPriceDiff > 0
+                                                        ? "text-rose-600"
+                                                        : "text-emerald-700"
+                                                }`}
+                                            >
+                                                {liveTotals.totalReplacementPriceDiff > 0 ? "+" : "-"}৳
+                                                {Math.abs(liveTotals.totalReplacementPriceDiff).toLocaleString()}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {liveTotals.totalReturnSendingExtra > 0 && (
+                                        <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                            Return sending extra cost (<strong>+৳{liveTotals.totalReturnSendingExtra.toLocaleString()}</strong>) will be attached <strong>only to the replacement product&apos;s batch extra cost</strong> for accurate profit.
+                                        </div>
+                                    )}
+                                </>
+                            )}
 
                             <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-500 font-medium flex items-center gap-1.5">
@@ -1279,10 +1836,21 @@ const NewPurchaseContent = () => {
                             <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
                                 <div>
                                     <span className="text-sm font-bold text-slate-900 block">Grand Total</span>
-                                    <span className="text-[11px] text-slate-400 block">Payable to supplier</span>
+                                    <span className="text-[11px] text-slate-400 block">
+                                        {hasAnyReplacementTakeBack && grandTotal === 0
+                                            ? "Already paid via replacement"
+                                            : "Payable to supplier"}
+                                    </span>
                                 </div>
                                 <span className="text-xl font-black ">৳{grandTotal.toLocaleString()}</span>
                             </div>
+
+                            {leftoverSupplierCredit > 0 && (
+                                <div className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 flex items-center justify-between">
+                                    <span>Supplier Credit / Profit (Auto-applied to dues)</span>
+                                    <span className="font-mono font-bold">+৳{leftoverSupplierCredit.toLocaleString()}</span>
+                                </div>
+                            )}
 
                             <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-500 font-medium">Paid Upfront</span>
@@ -1493,6 +2061,75 @@ const NewPurchaseContent = () => {
                 returnRecords={settlePendingTarget}
                 onSettled={() => refetchPendingReturns()}
             />
+
+            {/* Unlock Replacement Purchase Price Confirmation Modal */}
+            {unlockModalComboKey && (() => {
+                const unlockMetrics = computeRowMetrics(unlockModalComboKey);
+                const variantLabel = isSimpleProduct
+                    ? "Standard Item"
+                    : unlockModalComboKey.split(",").join(" / ");
+                return (
+                    <dialog className="modal modal-open modal-middle z-50" aria-modal="true">
+                        <div className="modal-box max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 space-y-4 text-left">
+                            <div className="flex items-start gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                                    <Unlock size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-slate-900">
+                                        Unlock Replacement Purchase Price?
+                                    </h3>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        {selectedProduct?.name} ({variantLabel})
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700 space-y-1.5">
+                                <div className="flex items-center gap-1.5 text-slate-900 font-semibold">
+                                    <AlertCircle size={14} className="text-amber-600 shrink-0" />
+                                    <span>Past Paid Cost: ৳{unlockMetrics.prevUnitPrice.toLocaleString()}/pc</span>
+                                </div>
+                                <p className="text-[11px] text-slate-600 leading-relaxed">
+                                    Unlocking lets you enter a new price from the supplier. Only the <strong>difference</strong> against the past paid price will be applied as an <strong>Extra Cost</strong> (if higher) or <strong>Profit / Credit</strong> (if lower).
+                                </p>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2.5 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setUnlockModalComboKey(null)}
+                                    className="btn btn-sm h-9 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const key = unlockModalComboKey;
+                                        setUnlockedPriceRows((prev) => ({ ...prev, [key]: true }));
+                                        setRowPrices((prev) => ({
+                                            ...prev,
+                                            [key]: prev[key] !== undefined && prev[key] !== ""
+                                                ? prev[key]
+                                                : String(unlockMetrics.prevUnitPrice),
+                                        }));
+                                        setUnlockModalComboKey(null);
+                                    }}
+                                    className="btn btn-sm h-9 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1.5 cursor-pointer"
+                                >
+                                    <Unlock size={14} />
+                                    <span>Unlock Price</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div
+                            className="modal-backdrop bg-slate-900/40"
+                            onClick={() => setUnlockModalComboKey(null)}
+                        />
+                    </dialog>
+                );
+            })()}
         </div>
     );
 };

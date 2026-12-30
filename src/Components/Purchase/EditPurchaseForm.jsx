@@ -263,6 +263,9 @@ const EditPurchaseForm = ({ initialPurchase }) => {
     const [variantAttributes, setVariantAttributes] = useState(() => defaults.variantAttributes);
     const [variantRows, setVariantRows] = useState(() => defaults.variantRows);
     const [loadingVariants, setLoadingVariants] = useState(false);
+    const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
+    const [bulkPrices, setBulkPrices] = useState({ purchasePrice: "", retailPrice: "", mrp: "" });
+    const selectAllRef = useRef(null);
 
     // IMEI modal state
     const modalRef = useRef(null);
@@ -347,6 +350,8 @@ const EditPurchaseForm = ({ initialPurchase }) => {
         setSelectedProduct(prod);
         setSearchQuery("");
         setIsDropdownOpen(false);
+        setSelectedRowKeys(new Set());
+        setBulkPrices({ purchasePrice: "", retailPrice: "", mrp: "" });
         if (!prod?._id) return;
 
         setLoadingVariants(true);
@@ -467,6 +472,54 @@ const EditPurchaseForm = ({ initialPurchase }) => {
             return;
         }
         setVariantRows((prev) => prev.filter((r) => r.rowKey !== row.rowKey));
+        setSelectedRowKeys((prev) => {
+            if (!prev.has(row.rowKey)) return prev;
+            const next = new Set(prev);
+            next.delete(row.rowKey);
+            return next;
+        });
+    };
+
+    // Row selection & bulk pricing helpers
+    const allRowKeys = variantRows.map((r) => r.rowKey);
+    const showBulkControls = !isSimpleProduct && variantRows.length > 1;
+    const activeSelectedKeys = allRowKeys.filter((k) => selectedRowKeys.has(k));
+    const selectedCount = activeSelectedKeys.length;
+    const allSelected = showBulkControls && selectedCount === allRowKeys.length;
+    const someSelected = showBulkControls && selectedCount > 0 && !allSelected;
+
+    useEffect(() => {
+        if (selectAllRef.current) {
+            selectAllRef.current.indeterminate = someSelected;
+        }
+    }, [someSelected]);
+
+    const toggleSelectAllRows = () => {
+        setSelectedRowKeys(allSelected ? new Set() : new Set(allRowKeys));
+    };
+
+    const toggleRowSelection = (rowKey) => {
+        setSelectedRowKeys((prev) => {
+            const next = new Set(prev);
+            if (next.has(rowKey)) next.delete(rowKey);
+            else next.add(rowKey);
+            return next;
+        });
+    };
+
+    const clearRowSelection = () => setSelectedRowKeys(new Set());
+
+    const handleApplyBulkPrice = (field) => {
+        const raw = String(bulkPrices[field] ?? "").trim();
+        if (activeSelectedKeys.length === 0 || raw === "") return;
+        const num = Number(raw);
+        if (!Number.isFinite(num) || num < 0) return;
+
+        const selectedSet = new Set(activeSelectedKeys);
+        setVariantRows((prev) =>
+            prev.map((r) => (selectedSet.has(r.rowKey) ? { ...r, [field]: raw } : r))
+        );
+        setBulkPrices((prev) => ({ ...prev, [field]: "" }));
     };
 
     // IMEI modal helpers
@@ -636,6 +689,8 @@ const EditPurchaseForm = ({ initialPurchase }) => {
         setIsSimpleProduct(fresh.isSimpleProduct);
         setVariantAttributes(fresh.variantAttributes);
         setVariantRows(fresh.variantRows);
+        setSelectedRowKeys(new Set());
+        setBulkPrices({ purchasePrice: "", retailPrice: "", mrp: "" });
         setIncludeShippingInTotal(fresh.includeShippingInTotal);
         setIncludeExtraInTotal(fresh.includeExtraInTotal);
         setPaymentsList(fresh.paymentsList);
@@ -1137,7 +1192,19 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                             </div>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {showBulkControls && selectedCount > 0 && (
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-700">
+                                    <span>{selectedCount} selected</span>
+                                    <button
+                                        type="button"
+                                        onClick={clearRowSelection}
+                                        className="text-blue-600 hover:text-blue-800 underline underline-offset-2 cursor-pointer"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            )}
                             <label className="btn btn-sm border-slate-300 text-slate-700 bg-white hover:bg-slate-100 gap-2 cursor-pointer">
                                 <input
                                     onChange={(e) => setHasIMEI(e.target.checked)}
@@ -1162,13 +1229,61 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                     <div className="overflow-x-auto">
                         <table className="table">
                             <thead>
-                                <tr className="text-xs text-slate-600 uppercase tracking-wide border-b border-slate-200 *:px-3">
+                                <tr className="text-xs text-slate-600 uppercase tracking-wide border-b border-slate-200 *:px-3 *:align-top">
+                                    {showBulkControls && (
+                                        <th className="w-10 text-center">
+                                            <input
+                                                ref={selectAllRef}
+                                                type="checkbox"
+                                                checked={allSelected}
+                                                onChange={toggleSelectAllRows}
+                                                aria-label="Select all variants"
+                                                className="checkbox checkbox-xs checkbox-primary mt-0.5"
+                                            />
+                                        </th>
+                                    )}
                                     <th>S/N</th>
                                     <th>Variant Combination</th>
                                     <th>Barcode <span className="text-rose-500">*</span></th>
-                                    <th>Purchase Price <span className="text-rose-500">*</span></th>
-                                    <th>Retail Price <span className="text-rose-500">*</span></th>
-                                    <th>MRP <span className="text-rose-500">*</span></th>
+                                    {[
+                                        { field: "purchasePrice", label: "Purchase Price" },
+                                        { field: "retailPrice", label: "Retail Price" },
+                                        { field: "mrp", label: "MRP" },
+                                    ].map(({ field, label }) => {
+                                        const rawVal = bulkPrices[field];
+                                        const isInvalid = rawVal === "" || Number.isNaN(Number(rawVal)) || Number(rawVal) < 0;
+                                        return (
+                                            <th key={field}>
+                                                <div className="flex flex-col gap-1.5">
+                                                    <span>{label} <span className="text-rose-500">*</span></span>
+                                                    {showBulkControls && (
+                                                        <div className="flex items-center gap-1 normal-case font-normal">
+                                                            <input
+                                                                type="number"
+                                                                step="0.01"
+                                                                min="0"
+                                                                placeholder="Bulk"
+                                                                value={rawVal}
+                                                                onChange={(e) => setBulkPrices((prev) => ({ ...prev, [field]: e.target.value }))}
+                                                                onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+                                                                aria-label={`Bulk ${label}`}
+                                                                className="input input-xs input-bordered border-slate-300 bg-white w-20 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleApplyBulkPrice(field)}
+                                                                disabled={selectedCount === 0 || isInvalid}
+                                                                title={selectedCount === 0 ? "Select at least one row first" : `Apply to ${selectedCount} selected row(s)`}
+                                                                className="btn btn-xs px-2 bg-blue-600 hover:bg-blue-700 text-white border-none disabled:bg-slate-200 disabled:text-slate-400 font-semibold"
+                                                            >
+                                                                Apply
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </th>
+                                        );
+                                    })}
                                     <th>QTY <span className="text-rose-500">*</span></th>
                                     {hasIMEI && <th>IMEI <span className="text-rose-500">*</span></th>}
                                     <th className="text-center">Action</th>
@@ -1177,20 +1292,40 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                             <tbody>
                                 {loadingVariants ? (
                                     <tr>
-                                        <td colSpan={hasIMEI ? 9 : 8} className="text-center py-8 text-slate-500">
+                                        <td colSpan={(hasIMEI ? 9 : 8) + (showBulkControls ? 1 : 0)} className="text-center py-8 text-slate-500">
                                             <span className="loading loading-spinner loading-md text-blue-600" />
                                             <p className="text-xs text-slate-400 mt-2">Loading variants...</p>
                                         </td>
                                     </tr>
                                 ) : variantRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={hasIMEI ? 9 : 8} className="text-center py-6 text-xs text-slate-400">
+                                        <td colSpan={(hasIMEI ? 9 : 8) + (showBulkControls ? 1 : 0)} className="text-center py-6 text-xs text-slate-400">
                                             No variant rows present.
                                         </td>
                                     </tr>
                                 ) : (
-                                    variantRows.map((row, index) => (
-                                        <tr key={row.rowKey} className="hover:bg-slate-50 *:px-3 border-b border-slate-100">
+                                    variantRows.map((row, index) => {
+                                        const isSelected = showBulkControls && selectedRowKeys.has(row.rowKey);
+                                        return (
+                                        <tr
+                                            key={row.rowKey}
+                                            className={`*:px-3 border-b transition-colors ${
+                                                isSelected
+                                                    ? "bg-blue-50/70 hover:bg-blue-50 border-blue-200"
+                                                    : "hover:bg-slate-50 border-slate-100"
+                                            }`}
+                                        >
+                                            {showBulkControls && (
+                                                <td className="w-10 text-center">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={isSelected}
+                                                        onChange={() => toggleRowSelection(row.rowKey)}
+                                                        aria-label={`Select variant ${index + 1}`}
+                                                        className="checkbox checkbox-xs checkbox-primary"
+                                                    />
+                                                </td>
+                                            )}
                                             <th className="text-slate-500 font-normal">{index + 1}</th>
                                             <td className="min-w-40">
                                                 {isSimpleProduct ? (
@@ -1316,7 +1451,8 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                                 )}
                                             </td>
                                         </tr>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>

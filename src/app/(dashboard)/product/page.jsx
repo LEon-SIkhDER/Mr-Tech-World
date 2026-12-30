@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
-import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Trash, Power, ShoppingCart } from 'lucide-react';
+import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Send, Trash, Power, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
@@ -11,6 +11,7 @@ import DeleteProduct from './DeleteProduct';
 import ToggleStatus from './ToggleStatus';
 import EditProductModal from './EditProductModal';
 import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
+import SendToSupplierModal from '@/Components/Modals/SendToSupplierModal';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 import InfoTooltip from '@/Components/InfoTooltip';
 
@@ -19,6 +20,7 @@ const limit = 10;
 const Products = () => {
     const queryClient = useQueryClient();
     const [editingProduct, setEditingProduct] = useState(null);
+    const [sendSupplierRecords, setSendSupplierRecords] = useState(null);
     const [settleSupplierRecords, setSettleSupplierRecords] = useState(null);
     // Search & Filter State
     const [searchInput, setSearchInput] = useState("");
@@ -399,10 +401,18 @@ const Products = () => {
                                     const serialNumber = startIndex + index;
                                     const stock = Number(product.totalStock) || 0;
                                     const pendingSupplierQty = Number(product.pendingSupplierReturnQty) || 0;
+                                    const sentToSupplierQty = Number(product.sentToSupplierQty) || 0;
                                     const damagedLossQty = Number(product.damagedLossQty) || 0;
                                     const pendingRecords = Array.isArray(product.pendingSupplierReturns)
                                         ? product.pendingSupplierReturns
                                         : [];
+                                    const sentRecords = Array.isArray(product.sentSupplierReturns)
+                                        ? product.sentSupplierReturns
+                                        : [];
+                                    const firstSentSupId = sentRecords[0]?.supplierIdStr || "";
+                                    const takeBackHref = `/new-purchase?productId=${product._id}${
+                                        firstSentSupId ? `&supplierId=${encodeURIComponent(firstSentSupId)}` : ""
+                                    }`;
                                     const variantsCount = Number(product.variantsCount) || 0;
                                     const retailPrice = product.retailPriceRange?.formatted && product.retailPriceRange.formatted !== "N/A"
                                         ? product.retailPriceRange.formatted
@@ -477,12 +487,27 @@ const Products = () => {
                                                             {pendingRecords.length > 0 && (
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => setSettleSupplierRecords(pendingRecords)}
-                                                                    className="btn btn-xs h-5 min-h-0 px-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white border-none text-[10px] font-bold gap-1 cursor-pointer"
+                                                                    onClick={() => setSendSupplierRecords(pendingRecords)}
+                                                                    className="btn btn-xs h-5 min-h-0 px-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white border-none text-[10px] font-bold gap-1 cursor-pointer"
                                                                 >
-                                                                    <RotateCcw size={10} /> Return
+                                                                    <Send size={10} /> Send
                                                                 </button>
                                                             )}
+                                                        </div>
+                                                    )}
+
+                                                    {sentToSupplierQty > 0 && (
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <ReturnStatusBadge
+                                                                status="sent_to_supplier"
+                                                                count={sentToSupplierQty}
+                                                            />
+                                                            <Link
+                                                                href={takeBackHref}
+                                                                className="btn btn-xs h-5 min-h-0 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border-none text-[10px] font-bold gap-1"
+                                                            >
+                                                                <ShoppingCart size={10} /> Take Back
+                                                            </Link>
                                                         </div>
                                                     )}
 
@@ -514,12 +539,33 @@ const Products = () => {
                                                         <li>
                                                             <button
                                                                 type="button"
-                                                                onClick={() => setSettleSupplierRecords(pendingRecords)}
-                                                                className="flex items-center gap-2 py-2 w-full text-amber-700 hover:bg-amber-50 rounded-lg cursor-pointer text-left font-semibold"
+                                                                onClick={() => setSendSupplierRecords(pendingRecords)}
+                                                                className="flex items-center gap-2 py-2 w-full text-indigo-700 hover:bg-indigo-50 rounded-lg cursor-pointer text-left font-semibold"
                                                             >
-                                                                <RotateCcw size={15} /> Return to Supplier ({pendingSupplierQty})
+                                                                <Send size={15} /> Send to Supplier ({pendingSupplierQty})
                                                             </button>
                                                         </li>
+                                                    )}
+                                                    {sentToSupplierQty > 0 && sentRecords.length > 0 && (
+                                                        <>
+                                                            <li>
+                                                                <Link
+                                                                    href={takeBackHref}
+                                                                    className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg font-semibold"
+                                                                >
+                                                                    <ShoppingCart size={15} /> Take Back ({sentToSupplierQty})
+                                                                </Link>
+                                                            </li>
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setSettleSupplierRecords(sentRecords)}
+                                                                    className="flex items-center gap-2 py-2 w-full text-amber-700 hover:bg-amber-50 rounded-lg cursor-pointer text-left font-semibold"
+                                                                >
+                                                                    <RotateCcw size={15} /> Refund / Refused
+                                                                </button>
+                                                            </li>
+                                                        </>
                                                     )}
                                                     {product.isExchange !== true && (
                                                         <li>
@@ -653,6 +699,17 @@ const Products = () => {
                     queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
                     await refetch();
                 }}
+            />
+            <SendToSupplierModal
+                key={
+                    sendSupplierRecords
+                        ? `prod-send-${sendSupplierRecords[0]?._id}`
+                        : "prod-send-closed"
+                }
+                isOpen={Boolean(sendSupplierRecords)}
+                onClose={() => setSendSupplierRecords(null)}
+                initialRecords={sendSupplierRecords}
+                onSent={() => refetch()}
             />
             <SettleSupplierReturnModal
                 key={

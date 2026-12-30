@@ -4,8 +4,13 @@ import { AlertTriangle, CheckCircle2, PackageCheck, ShieldAlert, Truck } from "l
 
 const STATUS_CONFIG = {
     pending_supplier_return: {
-        label: "Damaged • Pending Supplier",
+        label: "Damaged • Pending Send",
         cls: "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+        Icon: Truck,
+    },
+    sent_to_supplier: {
+        label: "Sent to Supplier",
+        cls: "bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800",
         Icon: Truck,
     },
     damaged_loss: {

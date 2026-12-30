@@ -8,9 +8,10 @@ import Image from 'next/image';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
-import { ArrowLeft, Package, Boxes, Tag, Barcode, Layers, ShieldCheck, Printer, Edit, Plus, RotateCcw, AlertCircle, Copy, Check, Search, DollarSign, Calendar, Truck, TrendingUp, CheckCircle2, Info, ExternalLink, Clock, X, Filter } from 'lucide-react';
+import { ArrowLeft, Package, Boxes, Tag, Barcode, Layers, ShieldCheck, Printer, Edit, Plus, RotateCcw, Send, ShoppingCart, AlertCircle, Copy, Check, Search, DollarSign, Calendar, Truck, TrendingUp, CheckCircle2, Info, ExternalLink, Clock, X, Filter } from 'lucide-react';
 import EditProductModal from '../EditProductModal';
 import ReturnStatusBadge from '@/Components/Returns/ReturnStatusBadge';
+import SendToSupplierModal from '@/Components/Modals/SendToSupplierModal';
 import SettleSupplierReturnModal from '@/Components/Modals/SettleSupplierReturnModal';
 import InfoTooltip from '@/Components/InfoTooltip';
 import ProductQuickSearch from '@/Components/Product/ProductQuickSearch';
@@ -23,6 +24,7 @@ const ProductDetails = () => {
 
     // Local UI states
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [sendSupplierTarget, setSendSupplierTarget] = useState(null);
     const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [selectedVariantFilter, setSelectedVariantFilter] = useState("all");
@@ -295,6 +297,13 @@ const ProductDetails = () => {
                             />
                         )}
 
+                        {Number(product.sentToSupplierQty) > 0 && (
+                            <ReturnStatusBadge
+                                status="sent_to_supplier"
+                                count={Number(product.sentToSupplierQty)}
+                            />
+                        )}
+
                         {Number(product.damagedLossQty) > 0 && (
                             <ReturnStatusBadge
                                 status="damaged_loss"
@@ -342,12 +351,28 @@ const ProductDetails = () => {
                         product.pendingSupplierReturns.length > 0 && (
                             <button
                                 type="button"
-                                onClick={() => setSettleSupplierTarget(product.pendingSupplierReturns)}
-                                className="btn btn-sm bg-amber-600 hover:bg-amber-700 text-white border-none shadow-xs gap-1.5 cursor-pointer"
+                                onClick={() => setSendSupplierTarget(product.pendingSupplierReturns)}
+                                className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-xs gap-1.5 cursor-pointer"
                             >
-                                <RotateCcw size={15} />
-                                Return to Supplier ({product.pendingSupplierReturnQty})
+                                <Send size={15} />
+                                Send to Supplier ({product.pendingSupplierReturnQty})
                             </button>
+                        )}
+
+                    {Number(product.sentToSupplierQty) > 0 &&
+                        Array.isArray(product.sentSupplierReturns) &&
+                        product.sentSupplierReturns.length > 0 && (
+                            <Link
+                                href={`/new-purchase?productId=${product._id}${
+                                    product.sentSupplierReturns[0]?.supplierIdStr
+                                        ? `&supplierId=${encodeURIComponent(product.sentSupplierReturns[0].supplierIdStr)}`
+                                        : ""
+                                }`}
+                                className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white border-none shadow-xs gap-1.5"
+                            >
+                                <ShoppingCart size={15} />
+                                Take Back ({product.sentToSupplierQty})
+                            </Link>
                         )}
 
                     <Link
@@ -747,14 +772,28 @@ const ProductDetails = () => {
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
                                                                         if (Array.isArray(v.pendingSupplierReturns) && v.pendingSupplierReturns.length > 0) {
-                                                                            setSettleSupplierTarget(v.pendingSupplierReturns);
+                                                                            setSendSupplierTarget(v.pendingSupplierReturns);
                                                                         }
                                                                     }}
                                                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[10px] font-bold cursor-pointer"
                                                                 >
-                                                                    <RotateCcw size={10} />
-                                                                    {v.pendingSupplierReturnQty} Pending Return
+                                                                    <Send size={10} />
+                                                                    {v.pendingSupplierReturnQty} Pending Send
                                                                 </button>
+                                                            )}
+                                                            {Number(v.sentToSupplierQty) > 0 && (
+                                                                <Link
+                                                                    href={`/new-purchase?productId=${product._id}${
+                                                                        v.sentSupplierReturns?.[0]?.supplierIdStr
+                                                                            ? `&supplierId=${encodeURIComponent(v.sentSupplierReturns[0].supplierIdStr)}`
+                                                                            : ""
+                                                                    }`}
+                                                                    onClick={(e) => e.stopPropagation()}
+                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 text-[10px] font-bold"
+                                                                >
+                                                                    <Truck size={10} />
+                                                                    {v.sentToSupplierQty} Sent • Take Back
+                                                                </Link>
                                                             )}
                                                             {Number(v.damagedLossQty) > 0 && (
                                                                 <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
@@ -917,6 +956,7 @@ const ProductDetails = () => {
                                     {filteredImeis.map((im, imIdx) => {
                                         const isAvailable = !im.status || im.status === "available";
                                         const isPendingReturn = im.status === "pending_supplier_return";
+                                        const isSentToSupplier = im.status === "sent_to_supplier";
                                         const isDamagedLoss = im.status === "damaged_loss";
 
                                         return (
@@ -925,9 +965,11 @@ const ProductDetails = () => {
                                                 className={`p-3.5 rounded-xl border transition-all space-y-2 ${
                                                     isPendingReturn
                                                         ? "border-amber-300 bg-amber-50/50 hover:bg-amber-50"
-                                                        : isDamagedLoss
-                                                          ? "border-rose-200 bg-rose-50/40"
-                                                          : "border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-blue-300"
+                                                        : isSentToSupplier
+                                                          ? "border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50"
+                                                          : isDamagedLoss
+                                                            ? "border-rose-200 bg-rose-50/40"
+                                                            : "border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-blue-300"
                                                 }`}
                                             >
                                                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -995,17 +1037,42 @@ const ProductDetails = () => {
                                                         ) : (
                                                             im.supplierName || ""
                                                         )}
+                                                        {Number(im.sendingCost) > 0 && (
+                                                            <span className="ml-1.5 text-amber-800 font-semibold">
+                                                                • Sending: ৳{Number(im.sendingCost).toLocaleString()}
+                                                            </span>
+                                                        )}
                                                     </span>
                                                     {isAvailable ? (
                                                         <span className="text-emerald-600 font-semibold">POS Ready</span>
                                                     ) : isPendingReturn && im.returnRecord ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() => setSettleSupplierTarget(im.returnRecord)}
-                                                            className="btn btn-xs h-6 min-h-0 px-2.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white border-none text-[10px] font-bold gap-1 cursor-pointer"
+                                                            onClick={() => setSendSupplierTarget(im.returnRecord)}
+                                                            className="btn btn-xs h-6 min-h-0 px-2.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white border-none text-[10px] font-bold gap-1 cursor-pointer"
                                                         >
-                                                            <RotateCcw size={10} /> Return to Supplier
+                                                            <Send size={10} /> Send to Supplier
                                                         </button>
+                                                    ) : isSentToSupplier && im.returnRecord ? (
+                                                        <div className="flex items-center gap-1">
+                                                            <Link
+                                                                href={`/new-purchase?productId=${product._id}${
+                                                                    im.supplierIdStr
+                                                                        ? `&supplierId=${encodeURIComponent(im.supplierIdStr)}`
+                                                                        : ""
+                                                                }`}
+                                                                className="btn btn-xs h-6 min-h-0 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border-none text-[10px] font-bold gap-1"
+                                                            >
+                                                                <ShoppingCart size={10} /> Take Back
+                                                            </Link>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setSettleSupplierTarget(im.returnRecord)}
+                                                                className="btn btn-xs h-6 min-h-0 px-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white border-none text-[10px] font-bold cursor-pointer"
+                                                            >
+                                                                Refund/Loss
+                                                            </button>
+                                                        </div>
                                                     ) : (
                                                         <span className="font-mono text-slate-400">{im.returnNo || ""}</span>
                                                     )}
@@ -1071,6 +1138,7 @@ const ProductDetails = () => {
                                             <p className="text-[11px] text-slate-500">
                                                 Supplier: <strong>{br.supplierName || "Default"}</strong>
                                                 {br.unitPurchasePrice > 0 ? ` • Buy Cost: ${fmt(br.unitPurchasePrice)}/pc` : ""}
+                                                {Number(br.sendingCost) > 0 ? ` • Sending Cost: ${fmt(br.sendingCost)}` : ""}
                                                 {br.reason ? ` • Reason: ${br.reason}` : ""}
                                             </p>
                                         </div>
@@ -1078,11 +1146,33 @@ const ProductDetails = () => {
                                         {br.status === "pending_supplier_return" && br.returnRecord && (
                                             <button
                                                 type="button"
-                                                onClick={() => setSettleSupplierTarget(br.returnRecord)}
-                                                className="btn btn-xs h-7 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer self-end sm:self-center shrink-0"
+                                                onClick={() => setSendSupplierTarget(br.returnRecord)}
+                                                className="btn btn-xs h-7 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold gap-1 cursor-pointer self-end sm:self-center shrink-0"
                                             >
-                                                <RotateCcw size={12} /> Return to Supplier
+                                                <Send size={12} /> Send to Supplier
                                             </button>
+                                        )}
+
+                                        {br.status === "sent_to_supplier" && br.returnRecord && (
+                                            <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                                                <Link
+                                                    href={`/new-purchase?productId=${product._id}${
+                                                        br.supplierIdStr
+                                                            ? `&supplierId=${encodeURIComponent(br.supplierIdStr)}`
+                                                            : ""
+                                                    }`}
+                                                    className="btn btn-xs h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1"
+                                                >
+                                                    <ShoppingCart size={12} /> Take Back
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSettleSupplierTarget(br.returnRecord)}
+                                                    className="btn btn-xs h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer"
+                                                >
+                                                    <RotateCcw size={12} /> Refund / Loss
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 ))}
@@ -1093,6 +1183,21 @@ const ProductDetails = () => {
                 </div>
 
             </div>
+
+            <SendToSupplierModal
+                key={
+                    sendSupplierTarget
+                        ? Array.isArray(sendSupplierTarget)
+                            ? `pdet-send-multi-${sendSupplierTarget[0]?._id}`
+                            : `pdet-send-single-${sendSupplierTarget._id}`
+                        : "pdet-send-closed"
+                }
+                isOpen={Boolean(sendSupplierTarget)}
+                onClose={() => setSendSupplierTarget(null)}
+                initialRecord={Array.isArray(sendSupplierTarget) ? null : sendSupplierTarget}
+                initialRecords={Array.isArray(sendSupplierTarget) ? sendSupplierTarget : null}
+                onSent={() => refetch()}
+            />
 
             <SettleSupplierReturnModal
                 key={

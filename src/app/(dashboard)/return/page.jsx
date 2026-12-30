@@ -18,7 +18,9 @@ import {
     RefreshCw,
     RotateCcw,
     Search,
+    Send,
     ShieldAlert,
+    ShoppingCart,
     Smartphone,
     Trash2,
     Truck,
@@ -27,12 +29,14 @@ import {
 import axiosInstance from "@/app/lib/axiosInstance";
 import ActionDropdown from "@/Components/ActionDropdown";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
+import SendToSupplierModal from "@/Components/Modals/SendToSupplierModal";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
 import InfoTooltip from "@/Components/InfoTooltip";
 
 const STATUS_TABS = [
     { id: "all", label: "All Returns" },
-    { id: "pending_supplier_return", label: "Pending Supplier Return" },
+    { id: "pending_supplier_return", label: "Pending Send (In Shop)" },
+    { id: "sent_to_supplier", label: "Sent to Supplier" },
     { id: "damaged_loss", label: "Damaged (Non-Returnable)" },
     { id: "settled_with_supplier", label: "Settled with Supplier" },
     { id: "restocked", label: "Restocked to Inventory" },
@@ -67,6 +71,7 @@ export default function ReturnsPage() {
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [sendTarget, setSendTarget] = useState(null);
     const [settleTarget, setSettleTarget] = useState(null);
     const limit = 15;
 
@@ -132,6 +137,9 @@ export default function ReturnsPage() {
         totalReturnCredit: 0,
         pendingSupplierUnits: 0,
         pendingSupplierCostValue: 0,
+        sentToSupplierUnits: 0,
+        sentToSupplierCostValue: 0,
+        totalSendingCost: 0,
         damagedLossUnits: 0,
         damagedLossCostValue: 0,
         restockedUnits: 0,
@@ -244,13 +252,27 @@ export default function ReturnsPage() {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => refetch()}
-                    className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl gap-1.5 self-start sm:self-auto cursor-pointer"
-                >
-                    <RefreshCw size={14} /> Refresh
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setSendTarget({
+                                initialRecord: null,
+                                defaultSupplierId: supplierFilter !== "all" ? supplierFilter : null,
+                            })
+                        }
+                        className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white border-none rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+                    >
+                        <Send size={14} /> Send to Supplier
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => refetch()}
+                        className="btn btn-sm bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl gap-1.5 cursor-pointer"
+                    >
+                        <RefreshCw size={14} /> Refresh
+                    </button>
+                </div>
             </div>
 
             {/* 5 Summary KPI Cards */}
@@ -282,16 +304,20 @@ export default function ReturnsPage() {
                 </div>
 
                 <div className="bg-amber-50/60 rounded-2xl p-4 border border-amber-300 shadow-2xs">
-                    <InfoTooltip text="Damaged returned units waiting to be sent back or settled with their original supplier.">
+                    <InfoTooltip text="Damaged returned units waiting in shop to be sent or currently with their supplier awaiting take-back/settlement.">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 inline-flex items-center gap-1">
-                            <Truck size={13} /> Pending Supplier
+                            <Truck size={13} /> Supplier Claims
                         </span>
                     </InfoTooltip>
                     <h3 className="text-2xl font-black text-amber-900 mt-1">
-                        {stats.pendingSupplierUnits} Units
+                        {(Number(stats.pendingSupplierUnits) || 0) + (Number(stats.sentToSupplierUnits) || 0)} Units
                     </h3>
-                    <p className="text-[11px] text-amber-700 font-semibold mt-1 tabular-nums">
-                        Claim value: {fmt(stats.pendingSupplierCostValue)}
+                    <p className="text-[11px] text-amber-800 font-semibold mt-1 tabular-nums">
+                        In shop: {stats.pendingSupplierUnits || 0} • Sent: {stats.sentToSupplierUnits || 0}
+                    </p>
+                    <p className="text-[10px] text-amber-700 mt-0.5 tabular-nums">
+                        Claim: {fmt((Number(stats.pendingSupplierCostValue) || 0) + (Number(stats.sentToSupplierCostValue) || 0))}
+                        {Number(stats.totalSendingCost) > 0 ? ` • Sending: ${fmt(stats.totalSendingCost)}` : ""}
                     </p>
                 </div>
 
@@ -324,136 +350,137 @@ export default function ReturnsPage() {
                 </div>
             </div>
 
-            {/* Filter Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3.5 shadow-2xs">
-                {/* Status Tabs */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        {STATUS_TABS.map((tab) => {
-                            const active = statusFilter === tab.id;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    type="button"
-                                    onClick={() => {
-                                        setStatusFilter(tab.id);
-                                        setCurrentPage(1);
-                                    }}
-                                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                                        active
-                                            ? "bg-blue-600 text-white shadow-xs"
-                                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+            {/* Filter & Returns Table Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                {/* Filter Toolbar */}
+                <div className="p-4 space-y-3.5 border-b border-slate-200">
+                    {/* Status Tabs */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {STATUS_TABS.map((tab) => {
+                                const active = statusFilter === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter(tab.id);
+                                            setCurrentPage(1);
+                                        }}
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                                            active
+                                                ? "bg-blue-600 text-white shadow-xs"
+                                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
 
-                    {isFiltered && (
-                        <button
-                            type="button"
-                            onClick={resetFilters}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
-                        >
-                            <RotateCcw size={12} /> Clear Filters
-                        </button>
-                    )}
-                </div>
-
-                {/* Search + Dropdowns */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
-                    <div className="lg:col-span-5 relative">
-                        <Search
-                            size={15}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                        />
-                        <input
-                            type="text"
-                            value={searchInput}
-                            onChange={handleSearchChange}
-                            placeholder="Search Return #, Sale #, Product, IMEI, Barcode, Customer..."
-                            className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-xl text-xs"
-                        />
-                        {searchInput && (
+                        {isFiltered && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setSearchInput("");
-                                    setDebouncedSearch("");
-                                    setCurrentPage(1);
-                                }}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                onClick={resetFilters}
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
                             >
-                                <X size={14} />
+                                <RotateCcw size={12} /> Clear Filters
                             </button>
                         )}
                     </div>
 
-                    <div className="lg:col-span-2">
-                        <select
-                            value={actionFilter}
-                            onChange={(e) => {
-                                setActionFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs font-medium"
-                        >
-                            <option value="all">All Actions</option>
-                            <option value="refund">Refunded Money</option>
-                            <option value="replace">Replaced Product</option>
-                        </select>
-                    </div>
+                    {/* Search + Dropdowns */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-3 border-t border-slate-100">
+                        <div className="lg:col-span-5 relative">
+                            <Search
+                                size={15}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                                type="text"
+                                value={searchInput}
+                                onChange={handleSearchChange}
+                                placeholder="Search Return #, Sale #, Product, IMEI, Barcode, Customer..."
+                                className="input input-sm h-9 w-full pl-9 pr-8 bg-slate-50 border-slate-300 rounded-xl text-xs"
+                            />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchInput("");
+                                        setDebouncedSearch("");
+                                        setCurrentPage(1);
+                                    }}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </div>
 
-                    <div className="lg:col-span-3">
-                        <select
-                            value={supplierFilter}
-                            onChange={(e) => {
-                                setSupplierFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs font-medium"
-                        >
-                            <option value="all">All Suppliers</option>
-                            {suppliers.map((s) => (
-                                <option key={s._id} value={s._id}>
-                                    {s.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                        <div className="lg:col-span-2">
+                            <select
+                                value={actionFilter}
+                                onChange={(e) => {
+                                    setActionFilter(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs font-medium"
+                            >
+                                <option value="all">All Actions</option>
+                                <option value="refund">Refunded Money</option>
+                                <option value="replace">Replaced Product</option>
+                            </select>
+                        </div>
 
-                    <div className="lg:col-span-1">
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => {
-                                setStartDate(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            title="From Date"
-                            className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
-                        />
-                    </div>
+                        <div className="lg:col-span-3">
+                            <select
+                                value={supplierFilter}
+                                onChange={(e) => {
+                                    setSupplierFilter(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="select select-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs font-medium"
+                            >
+                                <option value="all">All Suppliers</option>
+                                {suppliers.map((s) => (
+                                    <option key={s._id} value={s._id}>
+                                        {s.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
-                    <div className="lg:col-span-1">
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => {
-                                setEndDate(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            title="To Date"
-                            className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
-                        />
+                        <div className="lg:col-span-1">
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => {
+                                    setStartDate(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                title="From Date"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
+                            />
+                        </div>
+
+                        <div className="lg:col-span-1">
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => {
+                                    setEndDate(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                title="To Date"
+                                className="input input-sm h-9 w-full bg-slate-50 border-slate-300 rounded-xl text-xs"
+                            />
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            {/* Returns Table */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                {/* Returns Table */}
                 <div className="overflow-x-auto">
                     <table className="table table-sm w-full text-xs">
                         <thead>
@@ -490,14 +517,26 @@ export default function ReturnsPage() {
                             ) : (
                                 returns.map((ret) => {
                                     const imeis = Array.isArray(ret.imeis) ? ret.imeis : [];
-                                    const isPendingSupplier =
-                                        ret.status === "pending_supplier_return";
+                                    const isPendingSend = ret.status === "pending_supplier_return";
+                                    const isSentToSupplier = ret.status === "sent_to_supplier";
+                                    const sendingCost = Number(ret.sendingCost) || 0;
+                                    const takeBackHref = ret.productIdStr
+                                        ? `/new-purchase?productId=${encodeURIComponent(ret.productIdStr)}${
+                                              ret.supplierIdStr
+                                                  ? `&supplierId=${encodeURIComponent(ret.supplierIdStr)}`
+                                                  : ""
+                                          }`
+                                        : "/new-purchase";
 
                                     return (
                                         <tr
                                             key={ret._id || ret.returnNo}
                                             className={`hover:bg-slate-50/70 transition-colors ${
-                                                isPendingSupplier ? "bg-amber-50/25" : ""
+                                                isPendingSend
+                                                    ? "bg-amber-50/25"
+                                                    : isSentToSupplier
+                                                      ? "bg-indigo-50/25"
+                                                      : ""
                                             }`}
                                         >
                                             <td>
@@ -600,12 +639,24 @@ export default function ReturnsPage() {
                                                 )}
                                             </td>
                                             <td>
-                                                <ReturnStatusBadge
-                                                    status={ret.status}
-                                                    resolutionType={
-                                                        ret.supplierResolution?.resolutionType
-                                                    }
-                                                />
+                                                <div className="space-y-1">
+                                                    <ReturnStatusBadge
+                                                        status={ret.status}
+                                                        resolutionType={
+                                                            ret.supplierResolution?.resolutionType
+                                                        }
+                                                    />
+                                                    {sendingCost > 0 && (
+                                                        <div className="text-[10px] font-semibold text-amber-800">
+                                                            Sending Cost: {fmt(sendingCost)}
+                                                        </div>
+                                                    )}
+                                                    {ret.supplierDispatch?.dispatchNo && (
+                                                        <div className="font-mono text-[10px] text-indigo-600">
+                                                            {ret.supplierDispatch.dispatchNo}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="max-w-[180px]">
                                                 <span
@@ -617,16 +668,42 @@ export default function ReturnsPage() {
                                             </td>
                                             <td className="text-center">
                                                 <ActionDropdown>
-                                                    {isPendingSupplier && (
+                                                    {isPendingSend && (
                                                         <li>
                                                             <button
                                                                 type="button"
-                                                                onClick={() => setSettleTarget(ret)}
-                                                                className="flex items-center gap-2 py-2 w-full text-amber-700 hover:bg-amber-50 rounded-lg cursor-pointer text-left font-semibold"
+                                                                onClick={() =>
+                                                                    setSendTarget({
+                                                                        initialRecord: ret,
+                                                                        defaultSupplierId: ret.supplierIdStr || null,
+                                                                    })
+                                                                }
+                                                                className="flex items-center gap-2 py-2 w-full text-indigo-700 hover:bg-indigo-50 rounded-lg cursor-pointer text-left font-semibold"
                                                             >
-                                                                <RotateCcw size={15} /> Return to Supplier
+                                                                <Send size={15} /> Send to Supplier
                                                             </button>
                                                         </li>
+                                                    )}
+                                                    {isSentToSupplier && (
+                                                        <>
+                                                            <li>
+                                                                <Link
+                                                                    href={takeBackHref}
+                                                                    className="flex items-center gap-2 py-2 text-emerald-700 hover:bg-emerald-50 rounded-lg font-semibold"
+                                                                >
+                                                                    <ShoppingCart size={15} /> Take Back (Purchase)
+                                                                </Link>
+                                                            </li>
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setSettleTarget(ret)}
+                                                                    className="flex items-center gap-2 py-2 w-full text-amber-700 hover:bg-amber-50 rounded-lg cursor-pointer text-left font-semibold"
+                                                                >
+                                                                    <RotateCcw size={15} /> Refund / Refused
+                                                                </button>
+                                                            </li>
+                                                        </>
                                                     )}
                                                     {ret.saleIdStr && (
                                                         <li>
@@ -694,6 +771,19 @@ export default function ReturnsPage() {
                     </div>
                 )}
             </div>
+
+            <SendToSupplierModal
+                key={
+                    sendTarget
+                        ? `ret-send-${sendTarget.initialRecord?._id || sendTarget.defaultSupplierId || "batch"}`
+                        : "ret-send-closed"
+                }
+                isOpen={Boolean(sendTarget)}
+                onClose={() => setSendTarget(null)}
+                initialRecord={sendTarget?.initialRecord || null}
+                defaultSupplierId={sendTarget?.defaultSupplierId || null}
+                onSent={() => refetch()}
+            />
 
             <SettleSupplierReturnModal
                 key={settleTarget ? `ret-page-${settleTarget._id}` : "ret-page-closed"}
