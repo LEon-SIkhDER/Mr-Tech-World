@@ -5,7 +5,8 @@ import axiosInstance from '@/app/lib/axiosInstance';
 import { format } from 'date-fns';
 import showSwal from '@/utils/showSwal';
 import toast from 'react-hot-toast';
-import { Plus, Edit, Trash2, FolderTree, Search, Boxes, Layers, X, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Edit, Eye, Trash2, FolderTree, Search, Boxes, Layers, X, ShieldAlert } from 'lucide-react';
 import AddCategory from './AddCategory';
 import EditCategory from './EditCategory';
 import ActionDropdown from '@/Components/ActionDropdown';
@@ -250,24 +251,19 @@ const Category = () => {
                                         <tr key={category._id || index} className="hover:bg-slate-50/70 border-b border-slate-200/80 transition-colors">
                                             <th className="w-12 text-center font-normal text-slate-500">{index + 1}</th>
                                             <td className="min-w-[200px]">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                                                <Link href={`/category/${category._id}`} className="flex items-center gap-3 group cursor-pointer">
+                                                    <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-blue-600 shrink-0 transition-colors">
                                                         <FolderTree size={18} />
                                                     </div>
                                                     <div>
-                                                        <div className="font-bold text-slate-900 leading-tight flex items-center gap-1.5">
+                                                        <div className="font-bold text-slate-900 group-hover:text-blue-600 leading-tight flex items-center gap-1.5 transition-colors">
                                                             <span>{category.name}</span>
-                                                            {/* {!isDeletable && (
-                                                                <span className="tooltip tooltip-right" data-tip="Active products linked (protected from deletion)">
-                                                                    <ShieldAlert size={14} className="text-amber-500 shrink-0" />
-                                                                </span>
-                                                            )} */}
                                                         </div>
                                                         <div className="text-[11px] text-slate-400 mt-0.5">
                                                             {category._id ? `ID: ${String(category._id).slice(-6)}` : ""}
                                                         </div>
                                                     </div>
-                                                </div>
+                                                </Link>
                                             </td>
                                             <td className="max-w-xs">
                                                 {category.description ? (
@@ -305,6 +301,14 @@ const Category = () => {
                                             </td>
                                             <th className="text-center">
                                                 <ActionDropdown>
+                                                    <li>
+                                                        <Link
+                                                            href={`/category/${category._id}`}
+                                                            className="flex items-center gap-2 py-2 text-blue-600 hover:bg-blue-50 rounded-lg w-full text-left cursor-pointer font-semibold"
+                                                        >
+                                                            <Eye size={15} /> View Details
+                                                        </Link>
+                                                    </li>
                                                     <li>
                                                         <button
                                                             type="button"
