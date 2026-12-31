@@ -225,6 +225,9 @@ export default function ReturnsPage() {
                 queryClient.invalidateQueries({ queryKey: ["products-for-pos"] }),
                 queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
                 queryClient.invalidateQueries({ queryKey: ["supplier-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] }),
             ]);
         } catch (err) {
             toast.error(
@@ -486,7 +489,7 @@ export default function ReturnsPage() {
                         <thead>
                             <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px]">
                                 <th>Return # &amp; Date</th>
-                                <th>Sale Invoice</th>
+                                <th>Invoice / Source</th>
                                 <th>Product &amp; Variant</th>
                                 <th>IMEI / Barcode</th>
                                 <th className="text-center">Qty</th>
@@ -549,21 +552,41 @@ export default function ReturnsPage() {
                                             </td>
                                             <td>
                                                 {ret.saleIdStr ? (
-                                                    <Link
-                                                        href={`/sales-report/${ret.saleIdStr}`}
-                                                        className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
-                                                    >
-                                                        <span>#{ret.invoiceNo || "Sale"}</span>
-                                                        <ExternalLink size={10} />
-                                                    </Link>
+                                                    <>
+                                                        <Link
+                                                            href={`/sales-report/${ret.saleIdStr}`}
+                                                            className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                                                        >
+                                                            <span>#{ret.invoiceNo || "Sale"}</span>
+                                                            <ExternalLink size={10} />
+                                                        </Link>
+                                                        <div className="text-[11px] text-slate-500">
+                                                            {ret.customer?.name || "Walk-In"}
+                                                        </div>
+                                                    </>
+                                                ) : ret.sourceType === "purchase_warranty" && ret.purchaseIdStr ? (
+                                                    <>
+                                                        <Link
+                                                            href={`/purchase/${ret.purchaseIdStr}`}
+                                                            className="font-mono font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+                                                        >
+                                                            <span>{ret.purchaseInvoiceNo ? `#${ret.purchaseInvoiceNo}` : "Purchase"}</span>
+                                                            <ExternalLink size={10} />
+                                                        </Link>
+                                                        <div className="text-[10px] font-semibold text-indigo-700">
+                                                            Pre-Sale Stock
+                                                        </div>
+                                                    </>
                                                 ) : (
-                                                    <span className="font-mono">
-                                                        {ret.invoiceNo || "—"}
-                                                    </span>
+                                                    <>
+                                                        <span className="font-mono">
+                                                            {ret.invoiceNo || "—"}
+                                                        </span>
+                                                        <div className="text-[11px] text-slate-500">
+                                                            {ret.customer?.name || "Walk-In"}
+                                                        </div>
+                                                    </>
                                                 )}
-                                                <div className="text-[11px] text-slate-500">
-                                                    {ret.customer?.name || "Walk-In"}
-                                                </div>
                                             </td>
                                             <td>
                                                 {ret.productIdStr ? (
@@ -606,7 +629,11 @@ export default function ReturnsPage() {
                                                 {ret.quantity}
                                             </td>
                                             <td>
-                                                {ret.customerAction === "replace" ? (
+                                                {ret.sourceType === "purchase_warranty" ? (
+                                                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px]">
+                                                        Pre-Sale Claim
+                                                    </span>
+                                                ) : ret.customerAction === "replace" ? (
                                                     <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200 font-semibold text-[11px]">
                                                         Replaced Unit
                                                     </span>
@@ -712,6 +739,16 @@ export default function ReturnsPage() {
                                                                 className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg"
                                                             >
                                                                 <Eye size={15} /> View Sale Invoice
+                                                            </Link>
+                                                        </li>
+                                                    )}
+                                                    {ret.sourceType === "purchase_warranty" && ret.purchaseIdStr && (
+                                                        <li>
+                                                            <Link
+                                                                href={`/purchase/${ret.purchaseIdStr}`}
+                                                                className="flex items-center gap-2 py-2 text-slate-700 hover:bg-slate-100 rounded-lg"
+                                                            >
+                                                                <Eye size={15} /> View Purchase Invoice
                                                             </Link>
                                                         </li>
                                                     )}

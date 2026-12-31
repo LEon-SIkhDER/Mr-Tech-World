@@ -21,8 +21,10 @@ import {
     QrCode,
     RotateCcw,
     Search,
+    Send,
     Smartphone,
     Square,
+    Truck,
     X,
 } from "lucide-react";
 import customizeImageWidth from "@/app/lib/customizeImageWidth";
@@ -108,6 +110,9 @@ export default function ReturnToSupplierModal({
     const [selectedQtyByRow, setSelectedQtyByRow] = useState({});
 
     const [returnDate, setReturnDate] = useState(() => getDhakaDateStr());
+    const [returnMode, setReturnMode] = useState("warranty_claim"); // 'warranty_claim' | 'immediate'
+    const [dispatchNow, setDispatchNow] = useState(false);
+    const [totalSendingCost, setTotalSendingCost] = useState("");
     const [settlementMethod, setSettlementMethod] = useState("Cash");
     const [reason, setReason] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -594,6 +599,11 @@ export default function ReturnToSupplierModal({
             return;
         }
 
+        const parsedSendingCost =
+            returnMode === "warranty_claim" && dispatchNow && totalSendingCost !== ""
+                ? Math.round(Math.max(0, Number(totalSendingCost) || 0))
+                : 0;
+
         try {
             setSubmitting(true);
             const { data } = await axiosInstance.post(
@@ -601,16 +611,29 @@ export default function ReturnToSupplierModal({
                 {
                     supplierId: effectiveSupplierId || undefined,
                     returnDate,
-                    settlementMethod,
+                    returnMode,
+                    ...(returnMode === "warranty_claim"
+                        ? {
+                              dispatchNow,
+                              sentDate: returnDate,
+                              totalSendingCost: parsedSendingCost,
+                          }
+                        : {
+                              settlementMethod,
+                          }),
                     reason: reason.trim(),
                     items: payloadItems,
                 }
             );
-            const retNo = data?.purchaseReturn?.returnNo || "";
+            const retNo =
+                data?.purchaseReturn?.returnNo ||
+                data?.returnRecords?.[0]?.returnNo ||
+                "";
             toast.success(
-                retNo
-                    ? `Return ${retNo} processed successfully`
-                    : "Supplier return processed successfully"
+                data?.message ||
+                    (retNo
+                        ? `Return ${retNo} processed successfully`
+                        : "Supplier return processed successfully")
             );
             await onReturned?.(data);
             onClose?.();
@@ -1620,15 +1643,55 @@ export default function ReturnToSupplierModal({
                     )}
                 </div>
 
-                {/* Sticky Footer: Settlement Details & Submit */}
+                {/* Sticky Footer: Return Mode, Settlement / Dispatch Details & Submit */}
                 <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/90 space-y-3 shrink-0">
+                    {/* Workflow Mode Toggle */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                        <div className="inline-flex p-1 rounded-xl bg-white border border-slate-200 w-fit">
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => setReturnMode("warranty_claim")}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    returnMode === "warranty_claim"
+                                        ? "bg-indigo-600 text-white shadow-2xs"
+                                        : "text-slate-600 hover:text-slate-900"
+                                }`}
+                            >
+                                <Truck size={13} aria-hidden="true" />
+                                <span>Warranty Claim (Send &amp; Take Back / Settle)</span>
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => setReturnMode("immediate")}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    returnMode === "immediate"
+                                        ? "bg-rose-600 text-white shadow-2xs"
+                                        : "text-slate-600 hover:text-slate-900"
+                                }`}
+                            >
+                                <RotateCcw size={13} aria-hidden="true" />
+                                <span>Immediate Refund / Due Clear</span>
+                            </button>
+                        </div>
+
+                        <p className="text-[11px] text-slate-500">
+                            {returnMode === "warranty_claim"
+                                ? "Removes defective unit from sellable stock; due/cash stays unchanged until Take Back or Refund/Loss."
+                                : "Immediately removes stock and deducts due / records supplier cash refund."}
+                        </p>
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label
                                 htmlFor="return-date-input"
                                 className="block text-[11px] font-semibold text-slate-500 mb-1"
                             >
-                                Return Date
+                                {returnMode === "warranty_claim" && dispatchNow
+                                    ? "Sent Date"
+                                    : "Return Date"}
                             </label>
                             <input
                                 id="return-date-input"
@@ -1639,45 +1702,120 @@ export default function ReturnToSupplierModal({
                             />
                         </div>
 
-                        <div>
-                            <label
-                                htmlFor="return-settlement-select"
-                                className="block text-[11px] font-semibold text-slate-500 mb-1"
-                            >
-                                Refund / Settlement Method
-                            </label>
-                            <select
-                                id="return-settlement-select"
-                                value={settlementMethod}
-                                onChange={(e) =>
-                                    setSettlementMethod(e.target.value)
-                                }
-                                className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
-                            >
-                                {SETTLEMENT_METHODS.map((m) => (
-                                    <option key={m} value={m}>
-                                        {m}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        {returnMode === "warranty_claim" ? (
+                            <div className="flex flex-col justify-end">
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                    <span className="text-[11px] font-semibold text-slate-500">
+                                        Supplier Dispatch Step
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        disabled={submitting}
+                                        onClick={() => setDispatchNow(false)}
+                                        className={`flex-1 h-8 px-2.5 rounded-xl border text-[11px] font-semibold transition-colors cursor-pointer ${
+                                            !dispatchNow
+                                                ? "bg-amber-50 border-amber-400 text-amber-900"
+                                                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"
+                                        }`}
+                                    >
+                                        Pending Send
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={submitting}
+                                        onClick={() => setDispatchNow(true)}
+                                        className={`flex-1 h-8 px-2.5 rounded-xl border text-[11px] font-semibold transition-colors cursor-pointer ${
+                                            dispatchNow
+                                                ? "bg-indigo-50 border-indigo-400 text-indigo-900"
+                                                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"
+                                        }`}
+                                    >
+                                        Send Now
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div>
+                                <label
+                                    htmlFor="return-settlement-select"
+                                    className="block text-[11px] font-semibold text-slate-500 mb-1"
+                                >
+                                    Refund / Settlement Method
+                                </label>
+                                <select
+                                    id="return-settlement-select"
+                                    value={settlementMethod}
+                                    onChange={(e) =>
+                                        setSettlementMethod(e.target.value)
+                                    }
+                                    className="select select-sm w-full h-8 bg-white border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
+                                >
+                                    {SETTLEMENT_METHODS.map((m) => (
+                                        <option key={m} value={m}>
+                                            {m}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
 
-                        <div>
-                            <label
-                                htmlFor="return-reason-input"
-                                className="block text-[11px] font-semibold text-slate-500 mb-1"
-                            >
-                                Reason / Note (Optional)
-                            </label>
-                            <input
-                                id="return-reason-input"
-                                type="text"
-                                value={reason}
-                                onChange={(e) => setReason(e.target.value)}
-                                placeholder="e.g. Defective display, wrong variant..."
-                                className="input input-sm w-full h-8 px-3 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500"
-                            />
-                        </div>
+                        {returnMode === "warranty_claim" && dispatchNow ? (
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label
+                                        htmlFor="return-sending-cost-input"
+                                        className="block text-[11px] font-semibold text-slate-500 mb-1"
+                                    >
+                                        Sending Cost (৳)
+                                    </label>
+                                    <input
+                                        id="return-sending-cost-input"
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        value={totalSendingCost}
+                                        onChange={(e) => setTotalSendingCost(e.target.value)}
+                                        placeholder="0"
+                                        className="input input-sm w-full h-8 px-2.5 text-xs font-mono bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-indigo-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label
+                                        htmlFor="return-reason-input"
+                                        className="block text-[11px] font-semibold text-slate-500 mb-1"
+                                    >
+                                        Reason (Optional)
+                                    </label>
+                                    <input
+                                        id="return-reason-input"
+                                        type="text"
+                                        value={reason}
+                                        onChange={(e) => setReason(e.target.value)}
+                                        placeholder="Defective..."
+                                        className="input input-sm w-full h-8 px-2.5 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500"
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div>
+                                <label
+                                    htmlFor="return-reason-input"
+                                    className="block text-[11px] font-semibold text-slate-500 mb-1"
+                                >
+                                    Reason / Note (Optional)
+                                </label>
+                                <input
+                                    id="return-reason-input"
+                                    type="text"
+                                    value={reason}
+                                    onChange={(e) => setReason(e.target.value)}
+                                    placeholder="e.g. Defective display, wrong variant..."
+                                    className="input input-sm w-full h-8 px-3 text-xs bg-white border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -1696,14 +1834,14 @@ export default function ReturnToSupplierModal({
                                 |
                             </span>
                             <span className="text-slate-600 font-mono tabular-nums">
-                                Total Value:{" "}
+                                {returnMode === "warranty_claim" ? "Claim Cost:" : "Total Value:"}{" "}
                                 <strong className="text-slate-900">
                                     {formatCurrency(
                                         selectionSummary.totalReturnValue
                                     )}
                                 </strong>
                             </span>
-                            {selectionSummary.totalDueAdjusted > 0 && (
+                            {returnMode === "immediate" && selectionSummary.totalDueAdjusted > 0 && (
                                 <span className="text-amber-700 font-semibold font-mono tabular-nums">
                                     Due Adjusted:{" "}
                                     {formatCurrency(
@@ -1711,12 +1849,17 @@ export default function ReturnToSupplierModal({
                                     )}
                                 </span>
                             )}
-                            {selectionSummary.totalCashRefunded > 0 && (
+                            {returnMode === "immediate" && selectionSummary.totalCashRefunded > 0 && (
                                 <span className="text-emerald-700 font-semibold font-mono tabular-nums">
                                     Refund:{" "}
                                     {formatCurrency(
                                         selectionSummary.totalCashRefunded
                                     )}
+                                </span>
+                            )}
+                            {returnMode === "warranty_claim" && (
+                                <span className="text-indigo-700 font-semibold">
+                                    {dispatchNow ? "Status: Sent to Supplier" : "Status: Pending Send (In Shop)"}
                                 </span>
                             )}
                         </div>
@@ -1736,7 +1879,11 @@ export default function ReturnToSupplierModal({
                                     submitting ||
                                     selectionSummary.selectedUnits <= 0
                                 }
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                    returnMode === "warranty_claim"
+                                        ? "bg-indigo-600 hover:bg-indigo-700"
+                                        : "bg-rose-600 hover:bg-rose-700"
+                                }`}
                             >
                                 {submitting ? (
                                     <>
@@ -1749,11 +1896,16 @@ export default function ReturnToSupplierModal({
                                     </>
                                 ) : (
                                     <>
-                                        <RotateCcw
-                                            size={14}
-                                            aria-hidden="true"
-                                        />
-                                        Confirm Return
+                                        {returnMode === "warranty_claim" && dispatchNow ? (
+                                            <Send size={14} aria-hidden="true" />
+                                        ) : (
+                                            <RotateCcw size={14} aria-hidden="true" />
+                                        )}
+                                        {returnMode === "warranty_claim"
+                                            ? dispatchNow
+                                                ? "Send to Supplier"
+                                                : "Save Pending Claim"
+                                            : "Confirm Return"}
                                     </>
                                 )}
                             </button>

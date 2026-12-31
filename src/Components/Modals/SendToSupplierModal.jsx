@@ -310,6 +310,9 @@ export default function SendToSupplierModal({
                 queryClient.invalidateQueries({ queryKey: ["supplier-details"] }),
                 queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
                 queryClient.invalidateQueries({ queryKey: ["sale-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] }),
                 queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
             ]);
 

@@ -34,7 +34,9 @@ import {
     RefreshCw,
     RotateCcw,
     Search,
+    Send,
     ShieldCheck,
+    ShoppingCart,
     SlidersHorizontal,
     Smartphone,
     Tag,
@@ -49,6 +51,9 @@ import customizeImageWidth from "@/app/lib/customizeImageWidth";
 import EditPurchaseModal from "../EditPurchaseModal";
 import ReturnToSupplierModal from "../ReturnToSupplierModal";
 import PaySupplierDueModal from "@/Components/Modals/PaySupplierDueModal";
+import SendToSupplierModal from "@/Components/Modals/SendToSupplierModal";
+import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
+import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 import InfoTooltip, { TooltipWrapper } from "@/Components/InfoTooltip";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
@@ -313,6 +318,8 @@ export default function PurchaseDetailsPage() {
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [isPayDueOpen, setIsPayDueOpen] = useState(false);
     const [isReturnOpen, setIsReturnOpen] = useState(false);
+    const [sendSupplierTarget, setSendSupplierTarget] = useState(null);
+    const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [variantSearch, setVariantSearch] = useState("");
     const [imeiSearch, setImeiSearch] = useState("");
@@ -359,7 +366,11 @@ export default function PurchaseDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ["purchase-details", id] });
         queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
         queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] });
+        queryClient.invalidateQueries({ queryKey: ["returns-list"] });
+        queryClient.invalidateQueries({ queryKey: ["pending-send-returns"] });
+        queryClient.invalidateQueries({ queryKey: ["pending-returns-by-product"] });
         queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["product-details"] });
         queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
         queryClient.invalidateQueries({ queryKey: ["suppliers"] });
         queryClient.invalidateQueries({ queryKey: ["supplier-details"] });
@@ -661,6 +672,9 @@ export default function PurchaseDetailsPage() {
         const supplier = getSafeSupplier(purchase);
         const payments = Array.isArray(purchase.payments) ? purchase.payments : [];
         const returns = Array.isArray(purchase.returns) ? purchase.returns : [];
+        const warrantyClaims = Array.isArray(purchase.warrantyClaims)
+            ? purchase.warrantyClaims
+            : [];
         const rawImage =
             productInfo?.images?.[0]?.url ||
             productInfo?.images?.[0] ||
@@ -679,6 +693,7 @@ export default function PurchaseDetailsPage() {
             allImeiRows,
             payments,
             returns,
+            warrantyClaims,
             subtotal,
             shippingCost,
             extraCost,
@@ -829,6 +844,7 @@ export default function PurchaseDetailsPage() {
     const warrantyMonths = Number(purchase.warranty) || 0;
     const hasReturns =
         analytics.returns.length > 0 ||
+        analytics.warrantyClaims.length > 0 ||
         (Number(purchase.refundAmount) || 0) > 0 ||
         (purchase.returnStatus && purchase.returnStatus !== "none");
 
@@ -2356,6 +2372,102 @@ export default function PurchaseDetailsPage() {
                         </div>
                     </div>
 
+                    {analytics.warrantyClaims.length > 0 && (
+                        <div className="divide-y divide-slate-100 border border-amber-200 rounded-xl overflow-hidden text-xs">
+                            {analytics.warrantyClaims.map((wc, wIdx) => {
+                                const takeBackHref = wc.productIdStr
+                                    ? `/new-purchase?productId=${encodeURIComponent(wc.productIdStr)}${
+                                          wc.supplierIdStr
+                                              ? `&supplierId=${encodeURIComponent(wc.supplierIdStr)}`
+                                              : ""
+                                      }`
+                                    : "/new-purchase";
+
+                                return (
+                                    <div
+                                        key={`${wc._id || wc.returnNo || "wc"}-${wIdx}`}
+                                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-amber-50/30"
+                                    >
+                                        <div className="space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono text-[10px] font-semibold">
+                                                    {wc.returnNo}
+                                                </span>
+                                                <span className="font-semibold text-slate-900">
+                                                    {wc.variantTitle || "Standard"} × {wc.pendingQuantity || wc.quantity}
+                                                </span>
+                                                <ReturnStatusBadge
+                                                    status={wc.status}
+                                                    resolutionType={wc.supplierResolution?.resolutionType}
+                                                />
+                                            </div>
+                                            <div className="text-slate-500">
+                                                {formatDate(wc.returnDate || wc.createdAt)} •{" "}
+                                                {wc.reason || "Pre-sale warranty claim"}
+                                                {Number(wc.sendingCost) > 0
+                                                    ? ` • Sending Cost: ${formatCurrency(wc.sendingCost)}`
+                                                    : ""}
+                                                {wc.supplierDispatch?.dispatchNo
+                                                    ? ` • ${wc.supplierDispatch.dispatchNo}`
+                                                    : ""}
+                                            </div>
+                                            {Array.isArray(wc.imeis) && wc.imeis.length > 0 && (
+                                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                                    {wc.imeis.map((im, imIdx) => (
+                                                        <span
+                                                            key={`${im.imei1 || im}-${imIdx}`}
+                                                            className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-600"
+                                                        >
+                                                            {im.imei1 || im}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                                            {wc.status === "pending_supplier_return" && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSendSupplierTarget(wc)}
+                                                    className="btn btn-xs h-7 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white border-none font-semibold gap-1 cursor-pointer print:hidden"
+                                                >
+                                                    <Send size={11} />
+                                                    Send to Supplier
+                                                </button>
+                                            )}
+                                            {wc.status === "sent_to_supplier" && (
+                                                <div className="flex items-center gap-1.5 print:hidden">
+                                                    <Link
+                                                        href={takeBackHref}
+                                                        className="btn btn-xs h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold gap-1"
+                                                    >
+                                                        <ShoppingCart size={11} />
+                                                        Take Back
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSettleSupplierTarget(wc)}
+                                                        className="btn btn-xs h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none font-semibold gap-1 cursor-pointer"
+                                                    >
+                                                        <RotateCcw size={11} />
+                                                        Refund/Loss
+                                                    </button>
+                                                </div>
+                                            )}
+                                            <span className="font-mono font-bold text-slate-800 tabular-nums">
+                                                {formatCurrency(
+                                                    (Number(wc.unitPurchasePrice || wc.unitCostPrice) || 0) *
+                                                        Math.max(1, Number(wc.quantity) || 1)
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
                     {analytics.returns.length > 0 ? (
                         <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
                             {analytics.returns.map((ret, rIdx) => (
@@ -2402,7 +2514,7 @@ export default function PurchaseDetailsPage() {
                                 </div>
                             ))}
                         </div>
-                    ) : (
+                    ) : analytics.warrantyClaims.length === 0 ? (
                         <p className="text-xs text-slate-600">
                             Return status is marked as{" "}
                             <strong className="font-semibold">
@@ -2410,7 +2522,7 @@ export default function PurchaseDetailsPage() {
                             </strong>
                             .
                         </p>
-                    )}
+                    ) : null}
                 </section>
             )}
 
@@ -2458,6 +2570,34 @@ export default function PurchaseDetailsPage() {
                         purchase={purchase}
                         onClose={() => setIsPayDueOpen(false)}
                         onPaid={async () => {
+                            invalidatePurchaseQueries();
+                            await refetch();
+                        }}
+                    />
+                    <SendToSupplierModal
+                        key={
+                            sendSupplierTarget
+                                ? `pur-send-${sendSupplierTarget._id || sendSupplierTarget.returnNo}`
+                                : "pur-send-closed"
+                        }
+                        isOpen={Boolean(sendSupplierTarget)}
+                        onClose={() => setSendSupplierTarget(null)}
+                        initialRecord={sendSupplierTarget}
+                        onSent={async () => {
+                            invalidatePurchaseQueries();
+                            await refetch();
+                        }}
+                    />
+                    <SettleSupplierReturnModal
+                        key={
+                            settleSupplierTarget
+                                ? `pur-settle-${settleSupplierTarget._id || settleSupplierTarget.returnNo}`
+                                : "pur-settle-closed"
+                        }
+                        isOpen={Boolean(settleSupplierTarget)}
+                        onClose={() => setSettleSupplierTarget(null)}
+                        returnRecord={settleSupplierTarget}
+                        onSettled={async () => {
                             invalidatePurchaseQueries();
                             await refetch();
                         }}

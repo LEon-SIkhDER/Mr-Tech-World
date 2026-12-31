@@ -977,9 +977,14 @@ export default function PurchasesPage() {
                     queryClient.invalidateQueries({ queryKey: ["purchases-report"] });
                     queryClient.invalidateQueries({ queryKey: ["purchase-details"] });
                     queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] });
+                    queryClient.invalidateQueries({ queryKey: ["returns-list"] });
+                    queryClient.invalidateQueries({ queryKey: ["pending-send-returns"] });
+                    queryClient.invalidateQueries({ queryKey: ["pending-returns-by-product"] });
                     queryClient.invalidateQueries({ queryKey: ["products"] });
+                    queryClient.invalidateQueries({ queryKey: ["product-details"] });
                     queryClient.invalidateQueries({ queryKey: ["products-for-exchange-target"] });
                     queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+                    queryClient.invalidateQueries({ queryKey: ["supplier-details"] });
                     queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] });
                     queryClient.invalidateQueries({ queryKey: ["sales-report"] });
                     await refetch();

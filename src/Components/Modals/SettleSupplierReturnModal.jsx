@@ -202,7 +202,9 @@ export default function SettleSupplierReturnModal({
                 queryClient.invalidateQueries({ queryKey: ["overview-dashboard"] }),
                 queryClient.invalidateQueries({ queryKey: ["sales-report"] }),
                 queryClient.invalidateQueries({ queryKey: ["sale-details"] }),
+                queryClient.invalidateQueries({ queryKey: ["purchase-details"] }),
                 queryClient.invalidateQueries({ queryKey: ["purchases-report"] }),
+                queryClient.invalidateQueries({ queryKey: ["returnable-purchases"] }),
             ]);
 
             toast.success(data?.message || "Supplier return settled successfully");
