@@ -290,6 +290,18 @@ const ProductDetails = () => {
                             </span>
                         )}
 
+                        {/* Warranty Badge */}
+                        {Number(product.warranty) > 0 ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <ShieldCheck size={14} className="text-emerald-600" />
+                                {product.warranty} {Number(product.warranty) === 1 ? "Month" : "Months"} Warranty
+                            </span>
+                        ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                No Warranty
+                            </span>
+                        )}
+
                         {Number(product.pendingSupplierReturnQty) > 0 && (
                             <ReturnStatusBadge
                                 status="pending_supplier_return"
@@ -860,6 +872,12 @@ const ProductDetails = () => {
                                                 <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
                                                     Invoice #{batch.invoiceNo || "N/A"}
                                                 </span>
+                                                {Number(batch.warranty) > 0 && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        <ShieldCheck size={11} />
+                                                        {batch.warranty} Mo Warranty
+                                                    </span>
+                                                )}
                                                 <span className="text-xs font-bold text-slate-800">
                                                     Supplier: {batch.supplierName || "Default / Direct Supplier"}
                                                 </span>

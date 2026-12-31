@@ -552,7 +552,7 @@ const ExchangeForm = ({ mode = 'create', initialExchange = null }) => {
             const searchParam = encodeURIComponent(debouncedProductSearch.trim());
             const catParam = encodeURIComponent(selectedProductCategory.trim());
             const { data } = await axiosInstance.get(
-                `/products/pos?search=${searchParam}&category=${catParam}&limit=12&skip=0`,
+                `/products/pos?search=${searchParam}&category=${catParam}&limit=9&skip=0`,
                 { timeout: 3000 }
             );
             return data;

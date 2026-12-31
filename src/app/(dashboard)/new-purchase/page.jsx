@@ -1304,25 +1304,26 @@ const NewPurchaseContent = () => {
                                         return (
                                             <tr
                                                 key={comboKey}
-                                                className={`*:px-3 border-b transition-colors ${
-                                                    hasPendingReturn && isSelected
+                                                className={`*:px-3 border-b transition-colors ${hasPendingReturn && isSelected
                                                         ? "bg-indigo-100/80 hover:bg-indigo-100 border-indigo-300 border-l-4 border-l-blue-600"
                                                         : hasPendingReturn
                                                             ? "bg-indigo-50/75 hover:bg-indigo-50 border-indigo-200 border-l-4 border-l-indigo-500"
                                                             : isSelected
                                                                 ? "bg-blue-50/70 hover:bg-blue-50 border-blue-200"
                                                                 : "hover:bg-slate-50 border-slate-100"
-                                                }`}
+                                                    }`}
                                             >
                                                 {showBulkControls && (
-                                                    <td className="w-10 text-center">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={isSelected}
-                                                            onChange={() => toggleRowSelection(comboKey)}
-                                                            aria-label={`Select variant ${index + 1}`}
-                                                            className="checkbox checkbox-xs checkbox-primary"
-                                                        />
+                                                    <td className=" text-center p-0">
+                                                        <label className='p-3 cursor-pointer'>
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={isSelected}
+                                                                onChange={() => toggleRowSelection(comboKey)}
+                                                                aria-label={`Select variant ${index + 1}`}
+                                                                className="checkbox checkbox-xs checkbox-primary"
+                                                            />
+                                                        </label>
                                                     </td>
                                                 )}
                                                 <th className="text-slate-500 font-normal">{index + 1}</th>
@@ -1564,8 +1565,8 @@ const NewPurchaseContent = () => {
                                                 </td>
                                                 {hasIMEI && (
                                                     <td>
-                                                        <button onClick={() => openModal(combination)} type="button" className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none font-medium text-sm">
-                                                            Add IMEIs
+                                                        <button onClick={() => openModal(combination)} type="button" className="btn btn-xs  bg-blue-600 hover:bg-blue-700 text-white border-none font-medium text-sm">
+                                                            IMEIs
                                                         </button>
                                                     </td>
                                                 )}
@@ -1723,9 +1724,8 @@ const NewPurchaseContent = () => {
                                             placeholder={grandTotal === 0 ? "0 (Already Paid)" : "0.00"}
                                             value={grandTotal === 0 ? "0" : paidAmount}
                                             onChange={(e) => setPaidAmount(e.target.value)}
-                                            className={`w-full input pl-8 border-slate-300 focus:border-blue-400 focus:outline-none text-sm font-bold ${
-                                                grandTotal === 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "text-slate-900"
-                                            }`}
+                                            className={`w-full input pl-8 border-slate-300 focus:border-blue-400 focus:outline-none text-sm font-bold ${grandTotal === 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "text-slate-900"
+                                                }`}
                                         />
                                     </div>
                                 </div>
@@ -1793,11 +1793,10 @@ const NewPurchaseContent = () => {
                                                     : "Replacement Price Credit / Profit"}
                                             </span>
                                             <span
-                                                className={`font-mono font-bold ${
-                                                    liveTotals.totalReplacementPriceDiff > 0
+                                                className={`font-mono font-bold ${liveTotals.totalReplacementPriceDiff > 0
                                                         ? "text-rose-600"
                                                         : "text-emerald-700"
-                                                }`}
+                                                    }`}
                                             >
                                                 {liveTotals.totalReplacementPriceDiff > 0 ? "+" : "-"}৳
                                                 {Math.abs(liveTotals.totalReplacementPriceDiff).toLocaleString()}

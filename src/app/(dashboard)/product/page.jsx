@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
-import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Send, Trash, Power, ShoppingCart } from 'lucide-react';
+import { Edit, Eye, Package, Plus, Trash2, Search, X, FolderTree, Boxes, AlertCircle, ChevronLeft, ChevronRight, SlidersHorizontal, RotateCcw, Send, Trash, Power, ShoppingCart, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
@@ -449,6 +449,12 @@ const Products = () => {
                                                         <div className="text-xs text-slate-500 mt-0.5">
                                                             {[product.brand, product.model].filter(Boolean).join(" • ") || "—"}
                                                         </div>
+                                                        {Number(product.warranty) > 0 && (
+                                                            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                                <ShieldCheck size={11} />
+                                                                {product.warranty} Mo Warranty
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </Link>
                                             </td>

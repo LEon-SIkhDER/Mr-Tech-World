@@ -134,7 +134,7 @@ const buildEditDefaults = (purchase) => {
         purchase?.productType === "simple" ||
         productInfo?.productType === "simple" ||
         (!Array.isArray(purchase?.variantAttributes) || purchase.variantAttributes.length === 0) &&
-            (!Array.isArray(productInfo?.variantAttributes) || productInfo.variantAttributes.length === 0);
+        (!Array.isArray(productInfo?.variantAttributes) || productInfo.variantAttributes.length === 0);
 
     const attrs =
         Array.isArray(productInfo?.variantAttributes) && productInfo.variantAttributes.length > 0
@@ -159,8 +159,8 @@ const buildEditDefaults = (purchase) => {
         const soldImeiKeys =
             soldQty > 0 && activeBatchImeiSet
                 ? normalizedImeis
-                      .filter((x) => !activeBatchImeiSet.has(x.imei1.toLowerCase()))
-                      .map((x) => x.imei1.toLowerCase())
+                    .filter((x) => !activeBatchImeiSet.has(x.imei1.toLowerCase()))
+                    .map((x) => x.imei1.toLowerCase())
                 : [];
 
         const combo =
@@ -169,9 +169,9 @@ const buildEditDefaults = (purchase) => {
                 : isSimple
                     ? ["Standard"]
                     : String(v.title || "Standard")
-                          .split("/")
-                          .map((s) => s.trim())
-                          .filter(Boolean);
+                        .split("/")
+                        .map((s) => s.trim())
+                        .filter(Boolean);
 
         return {
             rowKey: v.variantId || combo.join(",") || `row-${idx}`,
@@ -1307,150 +1307,151 @@ const EditPurchaseForm = ({ initialPurchase }) => {
                                     variantRows.map((row, index) => {
                                         const isSelected = showBulkControls && selectedRowKeys.has(row.rowKey);
                                         return (
-                                        <tr
-                                            key={row.rowKey}
-                                            className={`*:px-3 border-b transition-colors ${
-                                                isSelected
+                                            <tr
+                                                key={row.rowKey}
+                                                className={`*:px-3 border-b transition-colors ${isSelected
                                                     ? "bg-blue-50/70 hover:bg-blue-50 border-blue-200"
                                                     : "hover:bg-slate-50 border-slate-100"
-                                            }`}
-                                        >
-                                            {showBulkControls && (
-                                                <td className="w-10 text-center">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={isSelected}
-                                                        onChange={() => toggleRowSelection(row.rowKey)}
-                                                        aria-label={`Select variant ${index + 1}`}
-                                                        className="checkbox checkbox-xs checkbox-primary"
-                                                    />
+                                                    }`}
+                                            >
+                                                {showBulkControls && (
+                                                    <td className="w-10 text-center p-0">
+                                                        <label className="p-3">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={isSelected}
+                                                                onChange={() => toggleRowSelection(row.rowKey)}
+                                                                aria-label={`Select variant ${index + 1}`}
+                                                                className="checkbox checkbox-xs checkbox-primary"
+                                                            />
+                                                        </label>
+                                                    </td>
+                                                )}
+                                                <th className="text-slate-500 font-normal">{index + 1}</th>
+                                                <td className="min-w-40">
+                                                    {isSimpleProduct ? (
+                                                        <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
+                                                            Standard Item
+                                                        </span>
+                                                    ) : (
+                                                        <div className="flex flex-wrap gap-1.5 items-center">
+                                                            {(row.combination.length > 0 ? row.combination : [row.title || "Variant"]).map((value, i) => (
+                                                                <span key={i} className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">
+                                                                    {value}
+                                                                </span>
+                                                            ))}
+                                                            {Math.max(0, row.soldQty - (Number(row.returnedQuantity) || 0)) > 0 && (
+                                                                <span className="badge badge-xs bg-amber-50 text-amber-800 border-amber-200 font-semibold">
+                                                                    {Math.max(0, row.soldQty - (Number(row.returnedQuantity) || 0))} sold
+                                                                </span>
+                                                            )}
+                                                            {row.returnedQuantity > 0 && (
+                                                                <span className="badge badge-xs bg-rose-50 text-rose-700 border-rose-200 font-semibold">
+                                                                    {row.returnedQuantity} returned
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </td>
-                                            )}
-                                            <th className="text-slate-500 font-normal">{index + 1}</th>
-                                            <td className="min-w-40">
-                                                {isSimpleProduct ? (
-                                                    <span className="badge badge-sm bg-blue-50 text-blue-700 border-blue-200 font-semibold">
-                                                        Standard Item
-                                                    </span>
-                                                ) : (
-                                                    <div className="flex flex-wrap gap-1.5 items-center">
-                                                        {(row.combination.length > 0 ? row.combination : [row.title || "Variant"]).map((value, i) => (
-                                                            <span key={i} className="badge badge-sm bg-slate-100 text-slate-700 border-slate-200 font-medium">
-                                                                {value}
-                                                            </span>
-                                                        ))}
-                                                        {Math.max(0, row.soldQty - (Number(row.returnedQuantity) || 0)) > 0 && (
-                                                            <span className="badge badge-xs bg-amber-50 text-amber-800 border-amber-200 font-semibold">
-                                                                {Math.max(0, row.soldQty - (Number(row.returnedQuantity) || 0))} sold
-                                                            </span>
-                                                        )}
-                                                        {row.returnedQuantity > 0 && (
-                                                            <span className="badge badge-xs bg-rose-50 text-rose-700 border-rose-200 font-semibold">
-                                                                {row.returnedQuantity} returned
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td>
-                                                <input
-                                                    required
-                                                    type="text"
-                                                    value={row.barcode}
-                                                    onChange={(e) => handleRowFieldChange(row.rowKey, "barcode", e.target.value)}
-                                                    placeholder="Scan or enter barcode"
-                                                    className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
-                                                />
-                                            </td>
-                                            <td>
-                                                <input
-                                                    required
-                                                    type="number"
-                                                    step="0.01"
-                                                    min="0"
-                                                    value={row.purchasePrice}
-                                                    onChange={(e) => handleRowFieldChange(row.rowKey, "purchasePrice", e.target.value)}
-                                                    placeholder="0.00"
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
-                                                />
-                                            </td>
-                                            <td>
-                                                <input
-                                                    required
-                                                    type="number"
-                                                    step="0.01"
-                                                    min="0"
-                                                    value={row.retailPrice}
-                                                    onChange={(e) => handleRowFieldChange(row.rowKey, "retailPrice", e.target.value)}
-                                                    placeholder="0.00"
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
-                                                />
-                                            </td>
-                                            <td>
-                                                <input
-                                                    required
-                                                    type="number"
-                                                    step="0.01"
-                                                    min="0"
-                                                    value={row.mrp}
-                                                    onChange={(e) => handleRowFieldChange(row.rowKey, "mrp", e.target.value)}
-                                                    placeholder="0.00"
-                                                    className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
-                                                />
-                                            </td>
-                                            <td>
-                                                {hasIMEI ? (
-                                                    <input
-                                                        value={row.imeis.length}
-                                                        type="number"
-                                                        min="0"
-                                                        readOnly
-                                                        className="input input-sm input-bordered w-20 bg-blue-50 font-bold text-blue-700 border-blue-200 cursor-not-allowed focus:outline-none"
-                                                    />
-                                                ) : (
-                                                    <div className="space-y-0.5">
-                                                        <input
-                                                            required
-                                                            type="number"
-                                                            min={Math.max(1, row.soldQty)}
-                                                            value={row.quantity}
-                                                            onChange={(e) => handleRowFieldChange(row.rowKey, "quantity", e.target.value)}
-                                                            placeholder="0"
-                                                            className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-blue-400 focus:outline-none"
-                                                        />
-                                                        {row.soldQty > 0 && (
-                                                            <span className="text-[10px] text-amber-700 block">Min: {row.soldQty}</span>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            {hasIMEI && (
                                                 <td>
-                                                    <button
-                                                        onClick={() => openImeiModal(row.rowKey)}
-                                                        type="button"
-                                                        className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none font-medium text-xs"
-                                                    >
-                                                        IMEIs ({row.imeis.length})
-                                                    </button>
+                                                    <input
+                                                        required
+                                                        type="text"
+                                                        value={row.barcode}
+                                                        onChange={(e) => handleRowFieldChange(row.rowKey, "barcode", e.target.value)}
+                                                        placeholder="Scan or enter barcode"
+                                                        className="input input-sm input-bordered border-slate-300 w-44 text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none"
+                                                    />
                                                 </td>
-                                            )}
-                                            <td className="text-center">
-                                                {isSimpleProduct || row.soldQty > 0 ? (
-                                                    <span className="text-xs text-slate-400 font-medium" title={row.soldQty > 0 ? "Cannot remove variant with sold units" : ""}>
-                                                        —
-                                                    </span>
-                                                ) : (
-                                                    <button
-                                                        onClick={() => handleRemoveVariantRow(row)}
-                                                        type="button"
-                                                        className="btn btn-ghost btn-xs btn-square text-rose-400 hover:bg-rose-50 hover:text-rose-600"
-                                                    >
-                                                        <X size={15} />
-                                                    </button>
+                                                <td>
+                                                    <input
+                                                        required
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        value={row.purchasePrice}
+                                                        onChange={(e) => handleRowFieldChange(row.rowKey, "purchasePrice", e.target.value)}
+                                                        placeholder="0.00"
+                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                    />
+                                                </td>
+                                                <td>
+                                                    <input
+                                                        required
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        value={row.retailPrice}
+                                                        onChange={(e) => handleRowFieldChange(row.rowKey, "retailPrice", e.target.value)}
+                                                        placeholder="0.00"
+                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                    />
+                                                </td>
+                                                <td>
+                                                    <input
+                                                        required
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        value={row.mrp}
+                                                        onChange={(e) => handleRowFieldChange(row.rowKey, "mrp", e.target.value)}
+                                                        placeholder="0.00"
+                                                        className="input input-sm input-bordered border-slate-300 w-32 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                    />
+                                                </td>
+                                                <td>
+                                                    {hasIMEI ? (
+                                                        <input
+                                                            value={row.imeis.length}
+                                                            type="number"
+                                                            min="0"
+                                                            readOnly
+                                                            className="input input-sm input-bordered w-20 bg-blue-50 font-bold text-blue-700 border-blue-200 cursor-not-allowed focus:outline-none"
+                                                        />
+                                                    ) : (
+                                                        <div className="space-y-0.5">
+                                                            <input
+                                                                required
+                                                                type="number"
+                                                                min={Math.max(1, row.soldQty)}
+                                                                value={row.quantity}
+                                                                onChange={(e) => handleRowFieldChange(row.rowKey, "quantity", e.target.value)}
+                                                                placeholder="0"
+                                                                className="input input-sm input-bordered w-20 border-slate-300 text-slate-800 focus:border-blue-400 focus:outline-none"
+                                                            />
+                                                            {row.soldQty > 0 && (
+                                                                <span className="text-[10px] text-amber-700 block">Min: {row.soldQty}</span>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                {hasIMEI && (
+                                                    <td>
+                                                        <button
+                                                            onClick={() => openImeiModal(row.rowKey)}
+                                                            type="button"
+                                                            className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none font-medium text-xs"
+                                                        >
+                                                            IMEIs ({row.imeis.length})
+                                                        </button>
+                                                    </td>
                                                 )}
-                                            </td>
-                                        </tr>
+                                                <td className="text-center">
+                                                    {isSimpleProduct || row.soldQty > 0 ? (
+                                                        <span className="text-xs text-slate-400 font-medium" title={row.soldQty > 0 ? "Cannot remove variant with sold units" : ""}>
+                                                            —
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => handleRemoveVariantRow(row)}
+                                                            type="button"
+                                                            className="btn btn-ghost btn-xs btn-square text-rose-400 hover:bg-rose-50 hover:text-rose-600"
+                                                        >
+                                                            <X size={15} />
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
                                         );
                                     })
                                 )}
