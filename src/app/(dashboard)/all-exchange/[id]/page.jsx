@@ -691,7 +691,7 @@ export default function ExchangeDetailsPage() {
                                             </span>
                                         )}
                                     {exchange.usedTime && (
-                                        <span className="text-slate-600">Used: {exchange.usedTime}</span>
+                                        <span className="text-slate-600">Used: {exchange.usedTime} M</span>
                                     )}
                                 </div>
                             </div>

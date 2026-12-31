@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { format } from "date-fns";
 import {
@@ -103,6 +103,7 @@ export default function RetailerLedgerPage() {
     };
 
     const clearFilters = () => {
+        if (debounceRef.current) clearTimeout(debounceRef.current);
         setDatePreset("all");
         setStartDate("");
         setEndDate("");
@@ -111,7 +112,7 @@ export default function RetailerLedgerPage() {
         setDebouncedSearch("");
     };
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isPlaceholderData, isError, refetch } = useQuery({
         queryKey: ["retailer-details", id, debouncedSearch, startDate, endDate, paymentStatus],
         queryFn: async () => {
             const params = new URLSearchParams();
@@ -127,6 +128,7 @@ export default function RetailerLedgerPage() {
             return res;
         },
         enabled: Boolean(id),
+        placeholderData: keepPreviousData,
     });
 
     const retailer = data?.retailer || null;
@@ -243,9 +245,10 @@ export default function RetailerLedgerPage() {
                     <button
                         type="button"
                         onClick={() => refetch()}
+                        disabled={isFetching}
                         className="btn btn-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl gap-1.5 cursor-pointer"
                     >
-                        <RefreshCw size={14} /> Refresh
+                        <RefreshCw size={14} className={isFetching ? "animate-spin" : ""} /> Refresh
                     </button>
                     <button
                         type="button"
@@ -479,6 +482,7 @@ export default function RetailerLedgerPage() {
                             <button
                                 type="button"
                                 onClick={() => {
+                                    if (debounceRef.current) clearTimeout(debounceRef.current);
                                     setSearchInput("");
                                     setDebouncedSearch("");
                                 }}
@@ -566,7 +570,13 @@ export default function RetailerLedgerPage() {
                                     <th className="text-right">Running Due</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody
+                                className={
+                                    isPlaceholderData
+                                        ? "opacity-60 transition-opacity duration-150"
+                                        : "transition-opacity duration-150"
+                                }
+                            >
                                 {ledgerRows.length === 0 ? (
                                     <tr>
                                         <td

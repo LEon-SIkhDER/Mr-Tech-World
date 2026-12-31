@@ -133,6 +133,7 @@ export default function RetailerLedgerPdfModal({
     const isClient = useSyncExternalStore(subscribe, () => true, () => false);
     const [storeInfo, setStoreInfo] = useState(() => loadStoreInfo());
     const [showHeaderEditor, setShowHeaderEditor] = useState(false);
+    const [printColorLogo, setPrintColorLogo] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return undefined;
@@ -354,10 +355,7 @@ export default function RetailerLedgerPdfModal({
                     <div className="flex items-center gap-2">
                         <FileText size={17} className="text-blue-600" />
                         <span className="font-bold text-slate-800 text-sm">
-                            A5 Landscape Ledger — {retailerDisplayTitle}
-                        </span>
-                        <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-slate-100 text-slate-600 border border-slate-200">
-                            A5 Landscape
+                            Ledger Account — {retailerDisplayTitle}
                         </span>
                     </div>
 
@@ -365,10 +363,16 @@ export default function RetailerLedgerPdfModal({
                         <button
                             type="button"
                             onClick={() => setShowHeaderEditor((v) => !v)}
-                            className="btn btn-sm bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl gap-1.5 font-semibold cursor-pointer"
-                            title="Customize shop header info"
+                            aria-label="Ledger settings"
+                            aria-expanded={showHeaderEditor}
+                            className={`btn btn-sm btn-square border rounded-xl cursor-pointer ${
+                                showHeaderEditor
+                                    ? "bg-blue-50 text-blue-700 border-blue-300"
+                                    : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                            }`}
+                            title="Settings"
                         >
-                            <Settings2 size={14} /> Header Info
+                            <Settings2 size={15} />
                         </button>
                         <button
                             type="button"
@@ -381,7 +385,7 @@ export default function RetailerLedgerPdfModal({
                             type="button"
                             onClick={triggerPrint}
                             className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-xl gap-1.5 font-bold cursor-pointer"
-                            title="Save as A5 Landscape PDF"
+                            title="Save as PDF"
                         >
                             <Download size={14} /> Save as PDF
                         </button>
@@ -432,6 +436,20 @@ export default function RetailerLedgerPdfModal({
                                 className="input input-xs h-8 w-full bg-white border-slate-300 rounded-lg text-slate-800"
                             />
                         </div>
+                        <div className="sm:col-span-3 pt-1.5 flex items-center border-t border-blue-100">
+                            <label className="inline-flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-700">
+                                <input
+                                    type="checkbox"
+                                    checked={printColorLogo}
+                                    onChange={(e) => setPrintColorLogo(e.target.checked)}
+                                    className="checkbox checkbox-xs checkbox-primary rounded-xs border-slate-400"
+                                />
+                                <span>Print logo in color</span>
+                                <span className="text-[11px] font-normal text-slate-500">
+                                    (Unchecked prints black &amp; white)
+                                </span>
+                            </label>
+                        </div>
                     </div>
                 )}
 
@@ -451,7 +469,9 @@ export default function RetailerLedgerPdfModal({
                                     width={96}
                                     height={40}
                                     unoptimized
-                                    className="h-9 w-auto object-contain rounded-xs"
+                                    className={`h-9 w-auto object-contain rounded-xs transition-all ${
+                                        printColorLogo ? "" : "grayscale"
+                                    }`}
                                     onError={(e) => {
                                         e.currentTarget.style.display = "none";
                                     }}

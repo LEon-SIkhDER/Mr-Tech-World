@@ -1,6 +1,8 @@
 'use client'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/app/lib/axiosInstance';
+import { authClient, useSession } from '@/app/lib/auth-client';
+import { normalizeRole } from '@/app/lib/rbac';
 import { ArrowRight, BangladeshiTaka, Barcode, Check, ChevronLeft, ChevronRight, Layers, Minus, Package, PauseCircle, Phone, Plus, Scan, Search, ShoppingCart, Trash, User, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,6 +18,7 @@ const HELD_ORDERS_STORAGE_KEY = 'pos_held_orders';
 
 const Pos = () => {
     const queryClient = useQueryClient();
+    const { data: session } = useSession();
     const { data: categoriesName, refetch } = useQuery({
         queryKey: ["categoriesName"],
         queryFn: async () => {
@@ -917,6 +920,26 @@ const Pos = () => {
         const toastId = toast.loading("Processing sale and updating inventory...");
         setIsSubmitting(true);
         try {
+            let activeUser = session?.user || null;
+            if (!activeUser) {
+                try {
+                    const { data: freshSession } = await authClient.getSession();
+                    activeUser = freshSession?.user || null;
+                } catch {
+                    activeUser = null;
+                }
+            }
+            if (activeUser) {
+                const role = normalizeRole(activeUser.role);
+                saleData.soldBy = {
+                    id: activeUser.id || null,
+                    name: (activeUser.name || activeUser.email || (role === 'admin' ? 'Admin' : 'Staff')).trim(),
+                    email: (activeUser.email || '').trim(),
+                    role,
+                    image: activeUser.image || '',
+                };
+            }
+
             if (invoicePriceType === 'retailPrice') {
                 const { data: ensureRes } = await axiosInstance.post("/retailers/ensure", {
                     name: trimmedCustomerName,

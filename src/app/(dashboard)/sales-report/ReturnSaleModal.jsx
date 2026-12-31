@@ -343,22 +343,53 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
     const currentDue = round2(Math.max(0, Number(sale?.dueAmount) || 0));
     const currentPaid = round2(Math.max(0, Number(sale?.paidAmount) || 0));
 
-    // Exact actual sold price of the selected items (default & maximum return amount)
-    const actualSelectedSoldAmount = useMemo(() => {
-        if (selectedUnits <= 0) return 0;
-        if (allRemainingSelected) {
-            return remainingInvoiceCredit;
+    // Separate clean whole-Taka prorated default from maximum allowed credit (matching backend)
+    const {
+        selectedGrossTotal,
+        proratedSelectedAmount,
+        maxAllowedSelectedCredit,
+    } = useMemo(() => {
+        if (selectedUnits <= 0) {
+            return {
+                selectedGrossTotal: 0,
+                proratedSelectedAmount: 0,
+                maxAllowedSelectedCredit: 0,
+            };
         }
         const calcGross = itemRows.reduce((sum, r) => sum + r.unitPrice * r.origQty, 0);
         const invoiceSubtotal = Number(sale?.subtotal) > 0 ? Number(sale.subtotal) : calcGross;
-        const selectedGross = itemRows.reduce((sum, r) => {
-            const q = Math.max(0, Number(selections[r.idx]?.qty) || 0);
-            return sum + r.unitPrice * q;
-        }, 0);
+        const grossTotal = round2(
+            itemRows.reduce((sum, r) => {
+                const q = Math.max(0, Number(selections[r.idx]?.qty) || 0);
+                return sum + r.unitPrice * q;
+            }, 0)
+        );
 
-        const ratio = invoiceSubtotal > 0 ? Math.min(1, selectedGross / invoiceSubtotal) : 0;
-        const prorated = round2(netMerchPayable * ratio);
-        return round2(Math.min(remainingInvoiceCredit, Math.max(0, prorated)));
+        if (allRemainingSelected) {
+            return {
+                selectedGrossTotal: grossTotal,
+                proratedSelectedAmount: remainingInvoiceCredit,
+                maxAllowedSelectedCredit: remainingInvoiceCredit,
+            };
+        }
+
+        const ratio = invoiceSubtotal > 0 ? Math.min(1, grossTotal / invoiceSubtotal) : 0;
+        const prorated = Math.min(
+            remainingInvoiceCredit,
+            Math.max(0, Math.round(netMerchPayable * ratio))
+        );
+        const maxAllowed = round2(
+            Math.min(
+                remainingInvoiceCredit,
+                Math.max(prorated, Math.min(remainingInvoiceCredit, grossTotal))
+            )
+        );
+
+        return {
+            selectedGrossTotal: grossTotal,
+            proratedSelectedAmount: prorated,
+            maxAllowedSelectedCredit: maxAllowed,
+        };
     }, [
         selectedUnits,
         allRemainingSelected,
@@ -374,15 +405,24 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
     const dueAdjusted =
         customerAction === "replace"
             ? 0
-            : round2(Math.min(currentDue, actualSelectedSoldAmount));
+            : round2(Math.min(currentDue, proratedSelectedAmount));
     const maxCashAvailable = round2(Math.max(0, currentPaid - existingCashRefunded));
+    const defaultCashRefund =
+        customerAction === "replace"
+            ? 0
+            : round2(
+                  Math.min(
+                      maxCashAvailable,
+                      Math.max(0, proratedSelectedAmount - dueAdjusted)
+                  )
+              );
     const maxCashRefund =
         customerAction === "replace"
             ? 0
             : round2(
                   Math.min(
                       maxCashAvailable,
-                      Math.max(0, actualSelectedSoldAmount - dueAdjusted)
+                      Math.max(0, maxAllowedSelectedCredit - dueAdjusted)
                   )
               );
 
@@ -391,7 +431,7 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
             ? "0"
             : manualRefund !== null
               ? manualRefund
-              : String(maxCashRefund);
+              : String(defaultCashRefund);
 
     const cashRefund =
         customerAction === "replace"
@@ -728,7 +768,7 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
             }
             const finalCashRefund = round2(Math.min(maxCashRefund, parsedManual));
             finalRefundAmount = round2(
-                Math.min(actualSelectedSoldAmount, dueAdjusted + finalCashRefund)
+                Math.min(maxAllowedSelectedCredit, dueAdjusted + finalCashRefund)
             );
         }
 
@@ -1200,7 +1240,7 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                         }}
                                                         className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer tabular-nums"
                                                     >
-                                                        Reset ({fmt(maxCashRefund)})
+                                                        Reset ({fmt(defaultCashRefund)})
                                                     </button>
                                                 )}
                                             </div>
@@ -1222,6 +1262,16 @@ export default function ReturnSaleModal({ sale, isOpen, onClose, onReturned }) {
                                                     ? ` • ${fmt(dueAdjusted)} due auto-cancelled`
                                                     : ""}
                                             </p>
+                                            {Number(sale?.discountAmount) > 0 &&
+                                                selectedUnits > 0 &&
+                                                !allRemainingSelected &&
+                                                proratedSelectedAmount < selectedGrossTotal && (
+                                                    <p className="text-[11px] text-slate-500 tabular-nums">
+                                                        Item price: {fmt(selectedGrossTotal)} • Prorated after{" "}
+                                                        {fmt(sale.discountAmount)} bill discount:{" "}
+                                                        {fmt(proratedSelectedAmount)}
+                                                    </p>
+                                                )}
                                         </div>
 
                                         {cashRefund > 0 ? (

@@ -256,10 +256,10 @@ const DashboardLayout = ({ children }) => {
             {/* ── Sidebar ── */}
             <div className="drawer-side z-40">
                 <label htmlFor="my-drawer-3" aria-label="close sidebar" className="drawer-overlay"></label>
-                <ul className="menu bg-base-100 border-r border-base-300 min-h-full w-64 p-4 text-base gap-1">
+                <ul className="menu bg-base-100 border-r border-base-300 h-dvh w-64 p-4 text-base gap-1 overflow-hidden flex-nowrap">
 
                     {/* Logo */}
-                    <div className='flex items-center gap-3 mb-6 px-2'>
+                    <div className='flex items-center gap-3 mb-6 px-2 shrink-0'>
                         <Image
                             src="/logo.jpeg"
                             alt="Logo"
@@ -280,6 +280,7 @@ const DashboardLayout = ({ children }) => {
 
                     <li className="menu-title text-xs uppercase tracking-widest text-base-content/30 px-2 mb-1">Navigation</li>
 
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-0.5">
                     {visibleNavLinks.map((link, index) => {
                         const Icon = link.icon;
 
@@ -352,9 +353,10 @@ const DashboardLayout = ({ children }) => {
                             </li>
                         );
                     })}
+                    </div>
 
                     {/* Bottom Profile and Dropdown */}
-                    <div ref={dropdownRef} className="mt-auto relative pt-3 border-t border-base-200">
+                    <div ref={dropdownRef} className="mt-auto shrink-0 relative pt-3 border-t border-base-200">
                         <AnimatePresence>
                             {dropdown && (
                                 <motion.div
