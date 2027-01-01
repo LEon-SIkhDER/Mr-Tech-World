@@ -110,7 +110,7 @@ export default function ReturnToSupplierModal({
     const [selectedQtyByRow, setSelectedQtyByRow] = useState({});
 
     const [returnDate, setReturnDate] = useState(() => getDhakaDateStr());
-    const [returnMode, setReturnMode] = useState("warranty_claim"); // 'warranty_claim' | 'immediate'
+    const [returnMode, setReturnMode] = useState("immediate"); // 'immediate' (legacy default) | 'warranty_claim'
     const [dispatchNow, setDispatchNow] = useState(false);
     const [totalSendingCost, setTotalSendingCost] = useState("");
     const [settlementMethod, setSettlementMethod] = useState("Cash");
@@ -1645,9 +1645,10 @@ export default function ReturnToSupplierModal({
 
                 {/* Sticky Footer: Return Mode, Settlement / Dispatch Details & Submit */}
                 <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/90 space-y-3 shrink-0">
+                
                     {/* Workflow Mode Toggle */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
-                        <div className="inline-flex p-1 rounded-xl bg-white border border-slate-200 w-fit">
+                        <div className="inline-flex p-1 rounded-xl bg-white border border-slate-200 w-fit shrink-0">
                             <button
                                 type="button"
                                 disabled={submitting}
@@ -1675,7 +1676,6 @@ export default function ReturnToSupplierModal({
                                 <span>Immediate Refund / Due Clear</span>
                             </button>
                         </div>
-
                         <p className="text-[11px] text-slate-500">
                             {returnMode === "warranty_claim"
                                 ? "Removes defective unit from sellable stock; due/cash stays unchanged until Take Back or Refund/Loss."

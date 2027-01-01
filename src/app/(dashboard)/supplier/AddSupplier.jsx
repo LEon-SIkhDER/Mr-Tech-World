@@ -19,15 +19,25 @@ const AddSupplier = ({ className, children, refetch, onSuccess }) => {
         const form = e.target;
         const formData = Object.fromEntries(new FormData(form));
 
-        if (!formData.name?.trim()) {
+        const trimmedName = formData.name?.trim();
+        const trimmedPhone = formData.phone?.trim();
+        if (!trimmedName) {
             toast.error("Supplier name is required");
+            return;
+        }
+        if (!trimmedPhone) {
+            toast.error("Phone number is required");
             return;
         }
 
         const toastId = toast.loading("Adding supplier...");
         setSubmitting(true);
         try {
-            const { data: result } = await axiosInstance.post("/supplier", formData);
+            const { data: result } = await axiosInstance.post("/supplier", {
+                ...formData,
+                name: trimmedName,
+                phone: trimmedPhone,
+            });
             if (!result.insertedId) {
                 throw new Error("Failed to add supplier");
             }

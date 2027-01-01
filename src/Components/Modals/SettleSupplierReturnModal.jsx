@@ -362,8 +362,15 @@ export default function SettleSupplierReturnModal({
 
                             {activeRecord.reason && (
                                 <p className="text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
-                                    Customer Return Reason: <strong className="text-slate-700">{activeRecord.reason}</strong>
-                                    {activeRecord.invoiceNo ? ` (Sale #${activeRecord.invoiceNo})` : ""}
+                                    {activeRecord.sourceType === "purchase_warranty" ? "Claim Reason" : "Customer Return Reason"}:{" "}
+                                    <strong className="text-slate-700">{activeRecord.reason}</strong>
+                                    {activeRecord.sourceType === "purchase_warranty"
+                                        ? (activeRecord.purchaseInvoiceNo || activeRecord.invoiceNo
+                                              ? ` (Purchase #${activeRecord.purchaseInvoiceNo || activeRecord.invoiceNo})`
+                                              : "")
+                                        : activeRecord.invoiceNo
+                                          ? ` (Sale #${activeRecord.invoiceNo})`
+                                          : ""}
                                 </p>
                             )}
                         </div>
