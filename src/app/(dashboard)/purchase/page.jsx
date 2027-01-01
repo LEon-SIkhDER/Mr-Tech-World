@@ -184,6 +184,34 @@ export default function PurchasesPage() {
         hasPrevPage: false
     };
 
+    const totalPages = Math.max(1, Number(pagination.totalPages) || 1);
+    const paginationRange = useMemo(() => {
+        const delta = 2;
+        const range = [];
+        const rangeWithDots = [];
+        let l;
+
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - delta && i <= currentPage + delta)) {
+                range.push(i);
+            }
+        }
+
+        for (const i of range) {
+            if (l) {
+                if (i - l === 2) {
+                    rangeWithDots.push(l + 1);
+                } else if (i - l !== 1) {
+                    rangeWithDots.push("...");
+                }
+            }
+            rangeWithDots.push(i);
+            l = i;
+        }
+
+        return rangeWithDots;
+    }, [totalPages, currentPage]);
+
     const isFiltered = Boolean(
         debouncedSearch ||
         startDate ||
@@ -921,24 +949,52 @@ export default function PurchasesPage() {
                                 </select>
                             </div>
 
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
                                 <button
+                                    type="button"
                                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                    disabled={!pagination.hasPrevPage}
-                                    className="btn btn-xs bg-white border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg disabled:opacity-40"
+                                    disabled={!pagination.hasPrevPage || currentPage <= 1}
+                                    className="btn btn-xs h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40 disabled:bg-slate-50 gap-1 font-medium cursor-pointer"
                                 >
                                     <ChevronLeft size={14} />
-                                    <span>Prev</span>
+                                    <span className="hidden sm:inline">Prev</span>
                                 </button>
-                                <span className="px-2 font-medium text-slate-700">
-                                    {pagination.currentPage} / {pagination.totalPages}
-                                </span>
+
+                                <div className="flex items-center gap-1">
+                                    {paginationRange.map((item, idx) => {
+                                        if (item === "...") {
+                                            return (
+                                                <span key={`dots-${idx}`} className="px-1 text-slate-400 text-xs font-bold">
+                                                    ...
+                                                </span>
+                                            );
+                                        }
+                                        const pageNum = Number(item);
+                                        const isActive = (pagination.currentPage || currentPage) === pageNum;
+                                        return (
+                                            <button
+                                                key={pageNum}
+                                                type="button"
+                                                onClick={() => setCurrentPage(pageNum)}
+                                                className={`btn btn-xs h-7 w-7 p-0 rounded-lg border font-bold text-xs cursor-pointer ${
+                                                    isActive
+                                                        ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                                }`}
+                                            >
+                                                {pageNum}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
                                 <button
-                                    onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
-                                    disabled={!pagination.hasNextPage}
-                                    className="btn btn-xs bg-white border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg disabled:opacity-40"
+                                    type="button"
+                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                    disabled={!pagination.hasNextPage || currentPage >= totalPages}
+                                    className="btn btn-xs h-7 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40 disabled:bg-slate-50 gap-1 font-medium cursor-pointer"
                                 >
-                                    <span>Next</span>
+                                    <span className="hidden sm:inline">Next</span>
                                     <ChevronRight size={14} />
                                 </button>
                             </div>
