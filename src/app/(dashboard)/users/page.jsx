@@ -237,6 +237,15 @@ const UsersPage = () => {
                     requesterEmail: session?.user?.email || '',
                 }
             );
+            if (nextBlock) {
+                await fetch('/api/users/revoke-sessions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: String(targetUser._id || targetUser.id || ''),
+                    }),
+                }).catch(() => {});
+            }
             await queryClient.invalidateQueries({ queryKey: ['users'] });
             toast.success(
                 `${targetUser.name || targetUser.email} has been ${nextBlock ? 'blocked' : 'unblocked'}`,

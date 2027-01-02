@@ -2,6 +2,8 @@ import { APIError } from "better-auth/api";
 import { ObjectId } from "mongodb";
 
 export const INVITE_TOKEN_COOKIE = "signup_invite_token";
+export const BLOCKED_ACCOUNT_MESSAGE =
+    "Your account has been blocked. Please contact an administrator.";
 
 const readCookieFromContext = (context, cookieName) => {
     const direct = context?.getCookie?.(cookieName);
@@ -124,14 +126,51 @@ export function createAuthHooks(db) {
         }
     };
 
+    const buildUserFilter = (userId) => {
+        const rawId = String(userId || "").trim();
+        if (!rawId) return null;
+        return ObjectId.isValid(rawId)
+            ? { $or: [{ _id: new ObjectId(rawId) }, { _id: rawId }] }
+            : { _id: rawId };
+    };
+
+    const revokeUserSessions = async (userId) => {
+        const rawId = String(userId || "").trim();
+        if (!rawId) return { deletedCount: 0 };
+        const sessionFilter = ObjectId.isValid(rawId)
+            ? { $or: [{ userId: new ObjectId(rawId) }, { userId: rawId }] }
+            : { userId: rawId };
+        const result = await db.collection("session").deleteMany(sessionFilter);
+        return { deletedCount: result?.deletedCount || 0 };
+    };
+
+    const ensureUserNotBlockedBeforeSession = async (session, context) => {
+        const userFilter = buildUserFilter(session?.userId);
+        if (!userFilter) return;
+
+        const userDoc = await db.collection("user").findOne(userFilter, {
+            projection: { isBlock: 1 },
+        });
+
+        if (userDoc?.isBlock === true) {
+            try {
+                context?.setCookie?.(INVITE_TOKEN_COOKIE, "", { path: "/", maxAge: 0 });
+            } catch {
+                // ignore cookie clear failures outside HTTP contexts
+            }
+            await revokeUserSessions(session.userId).catch(() => {});
+            throw new APIError("FORBIDDEN", {
+                code: "USER_BLOCKED",
+                message: BLOCKED_ACCOUNT_MESSAGE,
+            });
+        }
+    };
+
     const touchUserLastActive = async (userId) => {
         if (!userId) return;
         try {
-            const rawId = String(userId).trim();
-            if (!rawId) return;
-            const userFilter = ObjectId.isValid(rawId)
-                ? { $or: [{ _id: new ObjectId(rawId) }, { _id: rawId }] }
-                : { _id: rawId };
+            const userFilter = buildUserFilter(userId);
+            if (!userFilter) return;
             await db.collection("user").updateOne(userFilter, {
                 $set: { lastActiveAt: new Date() },
             });
@@ -149,6 +188,8 @@ export function createAuthHooks(db) {
     return {
         claimInviteTokenAndAssignRole,
         syncMissingProfileFromGoogle,
+        ensureUserNotBlockedBeforeSession,
+        revokeUserSessions,
         touchUserLastActive,
         touchUserLastActiveFromSession,
     };

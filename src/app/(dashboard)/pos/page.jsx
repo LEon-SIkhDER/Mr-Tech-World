@@ -8,6 +8,7 @@ import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Products from './Products';
 import HeldOrdersModal from './HeldOrdersModal';
+import SaleInvoicePreviewModal from '@/Components/Modals/SaleInvoicePreviewModal';
 import toast from 'react-hot-toast';
 import Image from 'next/image';
 import customizeImageWidth from '@/app/lib/customizeImageWidth';
@@ -79,6 +80,7 @@ const Pos = () => {
     const [customerName, setCustomerName] = useState("Walk-In Customer");
     const [customerPhone, setCustomerPhone] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [completedSale, setCompletedSale] = useState(null);
 
     // * retailer autocomplete state (active only in Retail price mode)
     const [isRetailerSuggestOpen, setIsRetailerSuggestOpen] = useState(false);
@@ -951,7 +953,30 @@ const Pos = () => {
             }
 
             const { data } = await axiosInstance.post("/sale", saleData);
-            toast.success(`Sale completed! Invoice: ${data.invoiceNo || ''}`, { id: toastId });
+            const serverSale =
+                data?.sale && typeof data.sale === "object"
+                    ? data.sale
+                    : data && typeof data === "object"
+                      ? data
+                      : {};
+            const resolvedId = String(
+                serverSale._id || data?._id || serverSale.insertedId || data?.insertedId || ""
+            ).trim();
+            const resolvedInvoiceNo = String(
+                serverSale.invoiceNo || data?.invoiceNo || resolvedId || ""
+            ).trim();
+            toast.success(
+                resolvedInvoiceNo
+                    ? `Sale completed! Invoice: ${resolvedInvoiceNo}`
+                    : "Sale completed successfully!",
+                { id: toastId }
+            );
+            setCompletedSale({
+                ...saleData,
+                ...serverSale,
+                ...(resolvedId ? { _id: resolvedId } : {}),
+                invoiceNo: resolvedInvoiceNo,
+            });
             queryClient.invalidateQueries({ queryKey: ["products-for-pos"] });
             queryClient.invalidateQueries({ queryKey: ["sales-report"] });
             queryClient.invalidateQueries({ queryKey: ["retailers-names"] });
@@ -968,7 +993,6 @@ const Pos = () => {
             setPriceType("mrp");
             setIsRetailerSuggestOpen(false);
             setHighlightedRetailerIdx(-1);
-            // (Optional: Open Invoice/Print Modal here)
         } catch (error) {
             console.error("Sale error:", error);
             toast.error(error.response?.data?.message || error.message || "Failed to complete sale", { id: toastId });
@@ -1675,6 +1699,11 @@ const Pos = () => {
                 onResume={handleResumeHeldOrder}
                 resumingOrderId={resumingOrderId}
                 resumeError={resumeErrorState}
+            />
+            <SaleInvoicePreviewModal
+                isOpen={Boolean(completedSale)}
+                sale={completedSale}
+                onClose={() => setCompletedSale(null)}
             />
         </div>
     );

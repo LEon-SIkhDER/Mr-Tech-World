@@ -1,20 +1,36 @@
 'use client'
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import React, { Suspense, useState } from 'react';
+import { Ban, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authClient, useSession } from '../lib/auth-client';
 
-const SignIn = () => {
-    const { refetch } = useSession()
-    const [loading, setLoading] = useState(false)
+const BLOCKED_ACCOUNT_MESSAGE =
+    "Your account has been blocked. Please contact an administrator.";
+
+const SignInContent = () => {
+    const { refetch } = useSession();
+    const searchParams = useSearchParams();
+    const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const router = useRouter()
+    const [blockedError, setBlockedError] = useState("");
+    const router = useRouter();
+
+    const isBlockedFromUrl =
+        searchParams.get("blocked") === "1" ||
+        searchParams.get("error") === "USER_BLOCKED";
+    const rawErrorDesc = searchParams.get("error_description") || "";
+    const urlBlockedMessage = isBlockedFromUrl
+        ? rawErrorDesc.trim() || BLOCKED_ACCOUNT_MESSAGE
+        : "";
+    const activeBlockedMessage = blockedError || urlBlockedMessage;
+
     const handleSingIn = async (e) => {
         e.preventDefault();
+        setBlockedError("");
         setLoading(true);
         try {
             const formData = Object.fromEntries(new FormData(e.target));
@@ -23,6 +39,12 @@ const SignIn = () => {
 
             const { data, error } = await authClient.signIn.email(formData);
             if (error) {
+                const isBlockedErr =
+                    error.code === "USER_BLOCKED" ||
+                    /blocked/i.test(String(error.message || ""));
+                if (isBlockedErr) {
+                    setBlockedError(error.message || BLOCKED_ACCOUNT_MESSAGE);
+                }
                 toast.error(error.message || error.statusText || "Something went wrong");
                 return;
             }
@@ -40,11 +62,13 @@ const SignIn = () => {
     };
 
     const handleGoogleSignIn = async () => {
+        setBlockedError("");
         setGoogleLoading(true);
         try {
             const { error } = await authClient.signIn.social({
                 provider: "google",
                 callbackURL: "/",
+                errorCallbackURL: "/sign-in",
             });
             if (error) {
                 toast.error(error.message || error.statusText || "Failed to continue with Google");
@@ -74,6 +98,19 @@ const SignIn = () => {
                                 <p className="text-sm text-base-content/50 mt-1">Sign in to your account</p>
                             </div>
                         </div>
+
+                        {activeBlockedMessage && (
+                            <div
+                                role="alert"
+                                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-700"
+                            >
+                                <Ban size={16} className="mt-0.5 shrink-0 text-rose-600" aria-hidden="true" />
+                                <div className="space-y-0.5">
+                                    <p className="font-bold text-rose-800">Account Blocked</p>
+                                    <p className="leading-relaxed">{activeBlockedMessage}</p>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Form */}
                         <form onSubmit={handleSingIn} className="space-y-4">
@@ -186,5 +223,11 @@ const SignIn = () => {
         </div>
     );
 };
+
+const SignIn = () => (
+    <Suspense fallback={null}>
+        <SignInContent />
+    </Suspense>
+);
 
 export default SignIn;

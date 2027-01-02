@@ -9,6 +9,7 @@ import InfoTooltip from "@/Components/InfoTooltip";
 import CollectDueModal from "./CollectDueModal";
 import EditSaleModal from "./EditSaleModal";
 import ReturnSaleModal from "./ReturnSaleModal";
+import SaleInvoicePreviewModal from "@/Components/Modals/SaleInvoicePreviewModal";
 import showSwal from "@/utils/showSwal";
 import { getDhakaPresetRange } from "@/utils/dhakaDate";
 import { TrendingUp, Wallet, AlertCircle, Calendar, Search, RotateCcw, FileText, Eye, ChevronLeft, ChevronRight, ShoppingBag, Package, Tag, DollarSign, Filter, X, CheckCircle2, Clock, ArrowUpDown, Download, Printer, SlidersHorizontal, CreditCard, Pencil, Trash2 } from "lucide-react";
@@ -116,6 +117,7 @@ export default function SalesReportPage() {
     const [collectDueSale, setCollectDueSale] = useState(null);
     const [editSaleTarget, setEditSaleTarget] = useState(null);
     const [returnSaleTarget, setReturnSaleTarget] = useState(null);
+    const [invoicePreviewSale, setInvoicePreviewSale] = useState(null);
     const [deletingSaleId, setDeletingSaleId] = useState(null);
 
     // -------------------------------------------------------------
@@ -1231,6 +1233,7 @@ export default function SalesReportPage() {
                                                     <li>
                                                         <button
                                                             type="button"
+                                                            onClick={() => setInvoicePreviewSale(sale)}
                                                             className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
                                                         >
                                                             <Printer size={14} aria-hidden="true" />
@@ -1240,6 +1243,7 @@ export default function SalesReportPage() {
                                                     <li>
                                                         <button
                                                             type="button"
+                                                            onClick={() => setInvoicePreviewSale(sale)}
                                                             className="flex items-center gap-2 py-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium w-full text-left cursor-pointer whitespace-nowrap"
                                                         >
                                                             <Download size={14} aria-hidden="true" />
@@ -1422,6 +1426,12 @@ export default function SalesReportPage() {
                         queryClient.invalidateQueries({ queryKey: ["product-details"] }),
                     ]);
                 }}
+            />
+
+            <SaleInvoicePreviewModal
+                isOpen={Boolean(invoicePreviewSale)}
+                sale={invoicePreviewSale}
+                onClose={() => setInvoicePreviewSale(null)}
             />
         </div>
     );

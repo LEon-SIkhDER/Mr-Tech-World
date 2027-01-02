@@ -96,6 +96,7 @@ const DashboardLayout = ({ children }) => {
     const pathname = usePathname();
 
     const userRole = normalizeRole(user?.user?.role);
+    const isBlockedUser = Boolean(user?.user?.isBlock);
     const visibleNavLinks = useMemo(
         () => filterNavLinksByRole(NAV_LINKS, userRole),
         [userRole]
@@ -130,17 +131,47 @@ const DashboardLayout = ({ children }) => {
     }, [isPending, user, isAuthorizedRoute, router]);
 
     useEffect(() => {
-        const userId = user?.user?.id;
-        if (!userId) return undefined;
+        if (!isPending && isBlockedUser && !hasRedirectedRef.current) {
+            hasRedirectedRef.current = true;
+            authClient
+                .signOut()
+                .catch(() => {})
+                .finally(() => {
+                    router.replace('/sign-in?blocked=1');
+                });
+        }
+    }, [isPending, isBlockedUser, router]);
 
-        const sendHeartbeat = () => {
+    useEffect(() => {
+        const userId = user?.user?.id;
+        if (!userId || isBlockedUser) return undefined;
+
+        const sendHeartbeat = async () => {
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
                 return;
             }
             const now = Date.now();
             if (now - lastHeartbeatRef.current < 30_000) return;
             lastHeartbeatRef.current = now;
-            fetch('/api/users/heartbeat', { method: 'POST', keepalive: true }).catch(() => {});
+            try {
+                const res = await fetch('/api/users/heartbeat', {
+                    method: 'POST',
+                    keepalive: true,
+                });
+                if (res.status === 403 && !hasRedirectedRef.current) {
+                    hasRedirectedRef.current = true;
+                    authClient
+                        .signOut()
+                        .catch(() => {})
+                        .finally(() => {
+                            router.replace('/sign-in?blocked=1');
+                        });
+                } else if (res.status === 401) {
+                    refetch?.();
+                }
+            } catch {
+                // ignore transient network errors
+            }
         };
 
         sendHeartbeat();
@@ -156,7 +187,7 @@ const DashboardLayout = ({ children }) => {
             clearInterval(timer);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [user?.user?.id]);
+    }, [user?.user?.id, isBlockedUser, router, refetch]);
 
     useEffect(() => {
         if (!isPending && !user && !error && !hasRedirectedRef.current) {
@@ -199,7 +230,7 @@ const DashboardLayout = ({ children }) => {
         );
     }
 
-    if (isPending || !user) {
+    if (isPending || !user || isBlockedUser) {
         return <Authenticating></Authenticating>;
     }
 

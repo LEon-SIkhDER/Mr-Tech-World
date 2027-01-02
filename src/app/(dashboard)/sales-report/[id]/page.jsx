@@ -47,6 +47,7 @@ import ReturnSaleModal from "../ReturnSaleModal";
 import ReturnStatusBadge from "@/Components/Returns/ReturnStatusBadge";
 import SendToSupplierModal from "@/Components/Modals/SendToSupplierModal";
 import SettleSupplierReturnModal from "@/Components/Modals/SettleSupplierReturnModal";
+import SaleInvoicePreviewModal from "@/Components/Modals/SaleInvoicePreviewModal";
 import showSwal from "@/utils/showSwal";
 
 const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
@@ -139,6 +140,7 @@ export default function SaleDetailsPage() {
     const [sendSupplierTarget, setSendSupplierTarget] = useState(null);
     const [settleSupplierTarget, setSettleSupplierTarget] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isInvoicePreviewOpen, setIsInvoicePreviewOpen] = useState(false);
 
     const {
         data: sale,
@@ -165,12 +167,6 @@ export default function SaleDetailsPage() {
             }, 1800);
         } catch {
             toast.error("Failed to copy to clipboard");
-        }
-    };
-
-    const handlePrint = () => {
-        if (typeof window !== "undefined") {
-            window.print();
         }
     };
 
@@ -657,7 +653,7 @@ export default function SaleDetailsPage() {
 
                     <button
                         type="button"
-                        onClick={handlePrint}
+                        onClick={() => setIsInvoicePreviewOpen(true)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                     >
                         <Printer size={14} aria-hidden="true" />
@@ -2064,6 +2060,11 @@ export default function SaleDetailsPage() {
                 onClose={() => setSettleSupplierTarget(null)}
                 returnRecord={settleSupplierTarget}
                 onSettled={() => refetch()}
+            />
+            <SaleInvoicePreviewModal
+                isOpen={isInvoicePreviewOpen}
+                sale={sale}
+                onClose={() => setIsInvoicePreviewOpen(false)}
             />
         </div>
     );

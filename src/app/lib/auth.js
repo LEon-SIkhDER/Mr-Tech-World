@@ -12,13 +12,18 @@ const db = client.db("Mr_Tech_World");
 const {
     claimInviteTokenAndAssignRole,
     syncMissingProfileFromGoogle,
+    ensureUserNotBlockedBeforeSession,
+    revokeUserSessions,
     touchUserLastActive,
     touchUserLastActiveFromSession,
 } = createAuthHooks(db);
 
-export { touchUserLastActive };
+export { touchUserLastActive, revokeUserSessions };
 
 export const auth = betterAuth({
+    onAPIError: {
+        errorURL: "/sign-in",
+    },
     emailAndPassword: {
         enabled: true,
     },
@@ -64,6 +69,7 @@ export const auth = betterAuth({
         },
         session: {
             create: {
+                before: ensureUserNotBlockedBeforeSession,
                 after: touchUserLastActiveFromSession,
             },
             update: {
